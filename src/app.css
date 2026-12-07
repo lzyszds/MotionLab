@@ -881,11 +881,13 @@
 /* ---------------- Split (master-detail) view ---------------- */
 
 .split-layout {
+  /* grid items align by their margins, which for `.split-stage-wrap` resolve
+     against the zero-size `.split-key` parent */
+  align-items: start;
   --split-h: clamp(380px, calc(100dvh - 210px), 880px);
   display: grid;
-  grid-template-columns: 372px minmax(0, 1fr);
+  grid-template-columns: clamp(268px, 21vw, 340px) minmax(0, 1fr);
   gap: 16px;
-  align-items: stretch;
   padding-bottom: 24px;
 }
 .split-list {
@@ -937,30 +939,50 @@
   border-radius: 8px;
   text-align: left;
 }
-/* static miniature of the item: the demo's own markup and CSS, scaled down.
-   No init — the list stays inert, the active item's stage is the live one. */
+/* static miniature for the master list: the demo's own markup and CSS, no
+   init, rendered at design size and shrunk with `transform: scale` (so it
+   keeps the component's proportions). The stage on the right is the live one. */
 .split-thumb {
   position: relative;
   flex: none;
-  width: 68px;
-  height: 42px;
+  width: 84px;
+  height: 48px;
   overflow: hidden;
-  border-radius: 7px;
-  border: 1px solid color-mix(in oklab, var(--ink) 8%, transparent);
+  border-radius: 8px;
+  border: 1px solid var(--ml-edge-line);
+  background: var(--ml-glass-strong);
 }
-.split-thumb > [data-demo-root] {
+.split-thumb > .split-thumb-mini {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 240px;
-  height: 140px;
   display: grid;
   place-items: center;
-  transform: translate(-50%, -50%) scale(0.26);
+  /* the design-size box, shrunk by a scale set from the thumb's width (see
+     SplitThumb.tsx): the component keeps its proportions, only the edges of
+     the design are cut off. Static, but its root still reads the live stage's
+     preview marks (ice-wide and the like) so it shows the stage's layout. */
+  pointer-events: none;
+  /* `translate` and `scale` are separate properties so the inline scale does
+     not have to repeat the centring */
+  translate: -50% -50%;
+  transform-origin: center;
+}
+/* the active row: a snapshot of what the stage is showing, filling the thumb.
+   The image is cropped square around the stage's component, so `cover` on the
+   wider thumb keeps the text at its designed size (no letterboxing). */
+.split-thumb > .split-thumb-shot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
   pointer-events: none;
 }
-/* fixed overlays (dialogs, toasts, drawers) must not paint over the list */
-.split-thumb > :not([data-demo-root]) { display: none; }
+.split-item.is-active .split-thumb {
+  border-color: color-mix(in oklab, var(--accent) 55%, transparent);
+}
 .split-item-num {
   font-family: var(--font-mono);
   font-size: 11px;
@@ -992,8 +1014,9 @@
   transition: opacity var(--dur-1) var(--ease);
 }
 .split-item:hover .split-item-actions,
-.split-item.is-active .split-item-actions,
 .split-item:focus-within .split-item-actions { opacity: 1; }
+/* the stage's head already carries both actions for the active item */
+.split-item.is-active .split-item-actions { display: none; }
 
 .split-stage-wrap { min-width: 0; height: var(--split-h); display: flex; flex-direction: column; gap: 10px; }
 .split-stage-head {
@@ -1753,6 +1776,17 @@ dialog.dlg[open] { animation: mlDlgIn var(--dur-3) var(--ease); }
   .format-tabs { grid-template-columns: repeat(2, 1fr); }
 }
 
+@media (max-width: 1080px) {
+  .split-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 280px) minmax(0, 1fr);
+    height: var(--split-h);
+  }
+  .split-list { flex: none; min-height: 0; }
+  .split-stage-wrap { height: auto; min-height: 0; }
+  .split-stage-head { display: none; }
+}
+
 @media (max-width: 860px) {
   .app-sidebar {
     position: fixed;
@@ -1779,8 +1813,10 @@ dialog.dlg[open] { animation: mlDlgIn var(--dur-3) var(--ease); }
   .library-tools { width: 100%; }
   .search-field { width: auto; flex: 1; min-width: 0; }
   .mgrid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
-  /* stack master-detail on narrow screens */
+  /* stack master-detail on narrow screens; the two-column inner grids need a
+     real width, so the master and the stage span both */
   .split-layout { grid-template-columns: 1fr; --split-h: auto; }
+  .split-list, .split-stage-wrap { grid-column: 1 / -1; }
   .split-list { height: 280px; }
   .split-stage-wrap { height: auto; }
   .split-stage { height: clamp(320px, 50vh, 520px); flex: none; }

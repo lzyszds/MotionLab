@@ -3,12 +3,13 @@ import { Search, X, CheckSquare, Download, Package, LayoutGrid, List, Rows3, Che
 import { STYLES, countOfStyle, demosOfStyle, searchText, sectionsOfStyle, type DemoMeta, type DemoSection, type StyleKey } from '../data';
 import { MotionCard } from '../components/MotionCard';
 import { ListPreview } from '../components/ListPreview';
-import { SplitThumb } from '../components/SplitThumb';
+import { FilmThumb, SplitThumb } from '../components/SplitThumb';
+import { captureFilmShot } from '../lib/filmShot';
 import { Segmented } from '../components/ui';
 import { collectionToMarkdown, demoToMarkdown } from '../lib/exporters';
 import { downloadFile } from '../lib/clipboard';
 import { useToast } from '../components/hooks';
-import { useDemoMount, replayDemo, ensureDemo } from '../lib/runtime';
+import { useDemoMount, replayDemo, ensureDemo, exposeDemoCss } from '../lib/runtime';
 
 type ViewMode = 'grid' | 'list' | 'split';
 const VIEW_KEY = 'motionlab.view';
@@ -51,87 +52,111 @@ function SplitPreview({
   const [light, setLight] = useState(false);
   const [mountKey, setMountKey] = useState(0);
   useDemoMount(hostRef, demo, mountKey);
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    // the active row's thumb shows a snapshot of exactly this box; the demo
+    // settles a frame or two after its init runs
+    let timer = 0;
+    const snap = () => {
+      const root = host.querySelector<HTMLElement>('[data-demo-root]');
+      const stage = host.closest<HTMLElement>('.split-stage');
+      if (!root || !stage) return false;
+      return captureFilmShot(root, stage, demo);
+    };
+    const schedule = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(snap, 120);
+    };
+    const raf = requestAnimationFrame(() => requestAnimationFrame(schedule));
+    const ro = new ResizeObserver(schedule);
+    ro.observe(host);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(timer);
+      ro.disconnect();
+    };
+  }, [demo, mountKey]);
 
   return (
-    <div className="split">
-      <div className="split-stage-wrap">
-        <div className="split-stage-head">
-          <div className="split-stage-title">
-            <span className="split-code">{demo.code}</span>
-            <div>
-              <b>{demo.name}</b>
-              <small>{demo.cn}</small>
-            </div>
-          </div>
-          <div className="split-stage-tools">
-            <button
-              type="button"
-              className="btn is-sm"
-              onClick={() => onOpenDetail(demo)}
-            >
-              <FileCode2 size={13} aria-hidden /> 查看代码
-            </button>
-            <button
-              type="button"
-              className="stage-th"
-              title={light ? '切到暗色舞台' : '切到亮色舞台'}
-              aria-label={light ? '切到暗色舞台' : '切到亮色舞台'}
-              onClick={() => {
-                setLight((v) => !v);
-                setMountKey((k) => k + 1);
-              }}
-            >
-              {light ? <Moon size={13} aria-hidden /> : <Sun size={13} aria-hidden />}
-            </button>
-            <button
-              type="button"
-              className="stage-th"
-              title="重播"
-              aria-label="重播动效"
-              onClick={() => replayDemo(hostRef.current, demo)}
-            >
-              <RotateCw size={13} aria-hidden />
-            </button>
+    <div className="split-stage-wrap">
+      <div className="split-stage-head">
+        <div className="split-stage-title">
+          <span className="split-code">{demo.code}</span>
+          <div>
+            <b>{demo.name}</b>
+            <small>{demo.cn}</small>
           </div>
         </div>
-        <div className={`stage mstage split-stage style-${demo.style}${light ? ' is-light' : ''}`}>
-          <div className="ml-card-host" ref={hostRef} />
+        <div className="split-stage-tools">
+          <button
+            type="button"
+            className="btn is-sm"
+            onClick={() => onOpenDetail(demo)}
+          >
+            <FileCode2 size={13} aria-hidden /> 查看代码
+          </button>
+          <button
+            type="button"
+            className="stage-th"
+            title={light ? '切到暗色舞台' : '切到亮色舞台'}
+            aria-label={light ? '切到暗色舞台' : '切到亮色舞台'}
+            onClick={() => {
+              setLight((v) => !v);
+              setMountKey((k) => k + 1);
+            }}
+          >
+            {light ? <Moon size={13} aria-hidden /> : <Sun size={13} aria-hidden />}
+          </button>
+          <button
+            type="button"
+            className="stage-th"
+            title="重播"
+            aria-label="重播动效"
+            onClick={() => replayDemo(hostRef.current, demo)}
+          >
+            <RotateCw size={13} aria-hidden />
+          </button>
         </div>
+      </div>
+      <div className={`stage mstage split-stage style-${demo.style}${light ? ' is-light' : ''}`}>
+        <div className="ml-card-host" ref={hostRef} />
       </div>
     </div>
   );
 }
 
-/* Split view: keep the last picked demo, fall back to the first in the list. */
+/* Split view master list. Rows are native (metadata + a static miniature
+   each); only the stage beside them mounts a live demo, so a family switch
+   never boots every component at once. */
 function SplitBody({
   list,
-  splitSlug,
-  setSplitSlug,
+  activeSlug,
+  onPick,
   selected,
   onToggleSelect,
   onOpenDetail,
 }: {
   list: DemoMeta[];
-  splitSlug: string | null;
-  setSplitSlug: (slug: string) => void;
+  activeSlug: string;
+  onPick: (slug: string) => void;
   selected: string[];
   onToggleSelect: (slug: string) => void;
   onOpenDetail: (demo: DemoMeta) => void;
 }) {
-  const splitDemo = useMemo<DemoMeta | null>(() => {
-    const found = splitSlug ? list.find((d) => d.slug === splitSlug) : undefined;
-    return found ?? list[0] ?? null;
-  }, [list, splitSlug]);
-
   const splitListRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    exposeDemoCss(list);
+  }, [list]);
   // tracks the active row in the master list, like the sidebar glider
-  const splitActive = splitDemo?.slug;
   useEffect(() => {
     const list = splitListRef.current;
     const glider = list?.querySelector<HTMLElement>('.split-glider');
     if (!list || !glider) return;
+    let raf = 0;
     const measure = () => {
-      const item = list.querySelector<HTMLElement>('[data-slug][aria-current="true"], .split-item.is-active');
+      raf = 0;
+      const item = list.querySelector<HTMLElement>(`[data-slug="${CSS.escape(activeSlug)}"]`);
       if (!item || item.offsetParent === null) {
         glider.style.setProperty('--g-vis', '0');
         return;
@@ -140,74 +165,72 @@ function SplitBody({
       glider.style.setProperty('--g-h', `${item.offsetHeight}px`);
       glider.style.setProperty('--g-vis', '1');
     };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(measure);
+    };
     measure();
-    list.addEventListener('scroll', measure, { passive: true });
-    const ro = new ResizeObserver(measure);
+    list.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    // the glider's own spring re-renders nothing, so only layout changes re-measure
+    const ro = new ResizeObserver(schedule);
     ro.observe(list);
     return () => {
-      list.removeEventListener('scroll', measure);
+      cancelAnimationFrame(raf);
+      list.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
       ro.disconnect();
     };
-  }, [splitActive, list]);
+  }, [activeSlug]);
 
   return (
-    <div className="split-layout">
-      <div className="split-list" role="list" aria-label="动效列表" ref={splitListRef}>
-        <span className="split-glider" aria-hidden />
-        {list.map((demo) => {
-          const active = splitDemo?.slug === demo.slug;
-          const isSel = selected.includes(demo.slug);
-          return (
-            <div
-              key={demo.slug}
-              role="listitem"
-              className={`split-item${active ? ' is-active' : ''}${isSel ? ' is-selected' : ''}`}
-              data-slug={demo.slug}
+    <div className="split-list" role="list" aria-label="动效列表" ref={splitListRef}>
+      <span className="split-glider" aria-hidden />
+      {list.map((demo) => {
+        const active = activeSlug === demo.slug;
+        const isSel = selected.includes(demo.slug);
+        return (
+          <div
+            key={demo.slug}
+            role="listitem"
+            className={`split-item${active ? ' is-active' : ''}${isSel ? ' is-selected' : ''}`}
+            data-slug={demo.slug}
+          >
+            <button
+              type="button"
+              className="split-item-main"
+              onClick={() => onPick(demo.slug)}
+              aria-current={active}
             >
+              {active ? <FilmThumb demo={demo} /> : <SplitThumb demo={demo} />}
+              <span className="split-item-num">{demo.num}</span>
+              <span className="split-item-text">
+                <b>{demo.cn}</b>
+                <small>{demo.name}</small>
+              </span>
+            </button>
+            <div className="split-item-actions">
               <button
                 type="button"
-                className="split-item-main"
-                onClick={() => setSplitSlug(demo.slug)}
-                aria-current={active}
+                className={`mlist-select is-sm${isSel ? ' is-on' : ''}`}
+                onClick={() => onToggleSelect(demo.slug)}
+                aria-pressed={isSel}
+                aria-label={isSel ? '取消选择' : '选择'}
               >
-                <SplitThumb demo={demo} />
-                <span className="split-item-num">{demo.num}</span>
-                <span className="split-item-text">
-                  <b>{demo.cn}</b>
-                  <small>{demo.name}</small>
-                </span>
+                {isSel ? <Check size={13} aria-hidden /> : <Plus size={13} aria-hidden />}
               </button>
-              <div className="split-item-actions">
-                <button
-                  type="button"
-                  className={`mlist-select is-sm${isSel ? ' is-on' : ''}`}
-                  onClick={() => onToggleSelect(demo.slug)}
-                  aria-pressed={isSel}
-                  aria-label={isSel ? '取消选择' : '选择'}
-                >
-                  {isSel ? <Check size={13} aria-hidden /> : <Plus size={13} aria-hidden />}
-                </button>
-                <button
-                  type="button"
-                  className="mlist-icon is-sm"
-                  onClick={() => onOpenDetail(demo)}
-                  title="详情与导出"
-                  aria-label="详情与导出"
-                >
-                  <FileCode2 size={14} aria-hidden />
-                </button>
-              </div>
+              <button
+                type="button"
+                className="mlist-icon is-sm"
+                onClick={() => onOpenDetail(demo)}
+                title="详情与导出"
+                aria-label="详情与导出"
+              >
+                <FileCode2 size={14} aria-hidden />
+              </button>
             </div>
-          );
-        })}
-      </div>
-      {/* keyed by slug so switching demos unmounts the old host (its effect
-          cleanup clears the demo root) and remounts into a clean stage */}
-      {splitDemo && (
-        <div key={splitDemo.slug} className="split-key" style={{ display: 'contents' }}>
-          <SplitPreview demo={splitDemo} onOpenDetail={onOpenDetail} />
-        </div>
-      )}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -263,6 +286,11 @@ const LibraryResults = memo(function LibraryResults({
   // a stale result set (previous query still rendering) is not "no results yet"
   const pending = query !== deferredQuery;
   const [splitSlug, setSplitSlug] = useState<string | null>(null);
+  // keep the last picked demo while it is still in the list; else the first one
+  const splitDemo = useMemo<DemoMeta | null>(() => {
+    const found = splitSlug ? demos.find((d) => d.slug === splitSlug) : undefined;
+    return found ?? demos[0] ?? null;
+  }, [demos, splitSlug]);
   const toolsRef = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
 
@@ -474,14 +502,23 @@ const LibraryResults = memo(function LibraryResults({
           })}
         </div>
       ) : (
-        <SplitBody
-          list={list}
-          splitSlug={splitSlug}
-          setSplitSlug={setSplitSlug}
-          selected={selected}
-          onToggleSelect={onToggleSelect}
-          onOpenDetail={onOpenDetail}
-        />
+        <div className="split-layout">
+          <SplitBody
+            list={list}
+            activeSlug={splitDemo?.slug ?? ''}
+            onPick={setSplitSlug}
+            selected={selected}
+            onToggleSelect={onToggleSelect}
+            onOpenDetail={onOpenDetail}
+          />
+          {/* One stage, keyed per demo: switching unmounts the old demo (its
+              cleanup clears the host) and boots only the newly picked one. */}
+          {splitDemo && (
+            <div key={splitDemo.slug} className="split-key" style={{ display: 'contents' }}>
+              <SplitPreview demo={splitDemo} onOpenDetail={onOpenDetail} />
+            </div>
+          )}
+        </div>
       )}
     </>
   );

@@ -67,14 +67,30 @@ function compile(meta: DemoMeta, payload: DemoPayload): (toast: ToastFn) => Init
 
 /* --- CSS injection: each demo's scoped rules + the file's keyframes, once --- */
 
-const injectedCss = new Set<string>();
+const injectedCss = new Map<string, string>();
 function injectDemoCss(meta: DemoMeta, payload: DemoPayload) {
   if (injectedCss.has(meta.slug) || !payload.css) return;
-  injectedCss.add(meta.slug);
+  injectedCss.set(meta.slug, payload.css);
   const style = document.createElement('style');
   style.dataset.motionCss = meta.slug;
   style.textContent = payload.css;
   document.head.appendChild(style);
+}
+
+/* Demo CSS is shared by every mount of that demo (the live stage, the master
+   list's frozen copies). The list injects a family's rules when it builds its
+   list, so a mini can join later without waiting for the stage to mount a
+   demo of the family (which also injects). */
+const exposed = new WeakSet<DemoMeta>();
+export function exposeDemoCss(metas: DemoMeta[]) {
+  for (const meta of metas) {
+    if (exposed.has(meta)) continue;
+    exposed.add(meta);
+    void loadPayload(meta).then((payload) => injectDemoCss(meta, payload), () => {});
+  }
+}
+export function demoCssOf(meta: DemoMeta): string {
+  return injectedCss.get(meta.slug) ?? '';
 }
 
 /** Source shown/copied in the UI: a named `init(root)` the caller invokes. */
@@ -108,13 +124,15 @@ export function clearMount(host: HTMLElement | null) {
   delete root.dataset.demoRoot;
   delete root.dataset.icePreview;
   for (const prop of ['zoom', 'width', 'max-width']) root.style.removeProperty(prop);
+  // the mini's root keeps the stylesheet's position, which would break a live
+  // mount reusing it
+  root.classList.remove(MINI_ROOT);
 }
 
-function render(host: HTMLElement, meta: DemoMeta, payload: DemoPayload, init: boolean) {
+function render(host: HTMLElement, meta: DemoMeta, payload: DemoPayload) {
   injectDemoCss(meta, payload);
   host.innerHTML = payload.html;
   markDemoRoot(host);
-  if (!init) return;
   applyIcePreview(host, meta);
   try {
     compile(meta, payload)(toastBridge)(host);
@@ -136,7 +154,7 @@ export function mountDemo(host: HTMLElement, meta: DemoMeta, alive: () => boolea
   loadPayload(meta).then(
     (payload) => {
       if (cancelled || !alive() || !host.isConnected || mounted.get(host) !== token) return;
-      render(host, meta, payload, true);
+      render(host, meta, payload);
     },
     (err) => console.error('[MotionLab] payload failed', meta.slug, err),
   );
@@ -146,10 +164,36 @@ export function mountDemo(host: HTMLElement, meta: DemoMeta, alive: () => boolea
   };
 }
 
-/** Static rendering for thumbnails: the demo markup and CSS, no init. The
-    root and its overlays are left in place; the caller crops the root. */
-export function staticDemo(host: HTMLElement, meta: DemoMeta) {
-  mountDemo(host, meta);
+/** Static rendering for thumbnails: the demo markup and CSS, no init, into a
+    fresh oversized box (the design size) whose root fills it. Overlays are
+    dropped — a backdrop would tint the whole thumb. Resolves with the box;
+    the caller scales and crops it. */
+export const MINI_W = 300;
+export const MINI_H = 200;
+export const MINI_ROOT = 'split-thumb-mini-root';
+
+export function staticDemo(host: HTMLElement, meta: DemoMeta): Promise<HTMLElement | null> {
+  return loadPayload(meta).then(
+    (payload) => {
+      if (!host.isConnected) return null;
+      host.innerHTML = `<span class="split-thumb-mini" style="width:${MINI_W}px;height:${MINI_H}px">${payload.html}</span>`;
+      const box = host.firstElementChild as HTMLElement;
+      const root = demoRootOf(host);
+      if (root) {
+        for (const overlay of root.querySelectorAll(':scope > .dialog-backdrop, :scope > .drawer-backdrop, :scope > .toast-deck')) {
+          overlay.remove();
+        }
+        root.classList.add(MINI_ROOT);
+      }
+      markDemoRoot(host);
+      root?.setAttribute('data-demo-static', '');
+      return box;
+    },
+    (err) => {
+      console.error('[MotionLab] payload failed', meta.slug, err);
+      return null;
+    },
+  );
 }
 
 /** Re-run a demo from scratch (fresh DOM) — used by the replay button. */
@@ -157,7 +201,7 @@ export function replayDemo(host: HTMLElement | null, meta: DemoMeta | null) {
   if (!host || !meta) return;
   loadPayload(meta).then(
     (payload) => {
-      if (host.isConnected) render(host, meta, payload, true);
+      if (host.isConnected) render(host, meta, payload);
     },
     (err) => console.error('[MotionLab] replay failed', meta.slug, err),
   );
