@@ -1,0 +1,51 @@
+/* =========================================================================
+   Preview policies — a roomier canvas for the large master-detail stage.
+
+   The ice components keep their designed type scale (body 14px). Instead of
+   zooming the root, each policy lets the component use more of the stage:
+   widen-able roots grow to a grand width, one intrinsic widget gets a small
+   lift. Only the split stage applies them (applyIcePreview marks the root
+   only inside `.split-stage`). No font-size, no container-type.
+   ========================================================================= */
+
+/* Widened roots: a grand width as a share of the stage, with a px floor and
+   ceiling (absolute, so they hold at the designed 14px scale). Centred, and
+   any inner tracks share it — grid items default to a content minimum, so a
+   narrower stage would otherwise clip the component. */
+.split-stage [data-ice-wide] {
+  width: min(100%, clamp(480px, 60%, 832px));
+  max-width: none;
+  margin-inline: auto;
+}
+.split-stage [data-ice-wide]:is(.up-wrap) { width: min(100%, clamp(448px, 54%, 768px)); }
+.split-stage [data-ice-wide]:is(.price-wrap) { width: min(100%, clamp(544px, 76%, 960px)); }
+.split-stage [data-ice-wide]:is(.wz-card) { width: min(100%, clamp(480px, 52%, 736px)); }
+.split-stage [data-ice-wide]:is(.acc-wrap) { width: min(100%, clamp(480px, 60%, 768px)); }
+.split-stage [data-ice-wide]:is(.bc-card) { width: min(100%, clamp(480px, 60%, 832px)); }
+.split-stage [data-ice-wide]:is(.ks-card) { width: min(100%, clamp(480px, 56%, 768px)); }
+.split-stage [data-ice-wide]:is(.upm-card) { width: min(100%, clamp(512px, 62%, 864px)); }
+.split-stage [data-ice-wide]:is(.sk-wrap) { width: min(100%, clamp(512px, 60%, 832px)); }
+.split-stage [data-ice-wide]:is(.tr-card) { width: min(100%, clamp(480px, 44%, 704px)); }
+
+.split-stage [data-ice-wide] :is(.price-grid, .sk-grid, .ks-grid) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.split-stage [data-ice-wide] .seg-body {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+/* the accordion's rows stretch to the widened shell instead of hugging text */
+.split-stage [data-ice-wide] .acc-wrap > .acc-item {
+  align-self: stretch;
+}
+
+/* Full-stage tables size to their content, so on a narrow stacked stage they
+   would spill past the host; keep them inside it (their cells wrap, and the
+   sortable table's wrapper can still scroll). This is the only rule applied
+   to an unmarked root, so it stays scoped by the preview root's own class. */
+.split-stage [data-demo-root]:is(.tbl-card, .mx-card) { max-width: 100%; }
+
+/* Intrinsic widgets keep their own sizing. Only the inbox popover felt cramped
+   in the big stage, so it gets a small, bounded lift. */
+.split-stage [data-ice-lift] {
+  max-width: min(100%, 520px);
+}

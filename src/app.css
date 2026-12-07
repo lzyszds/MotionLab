@@ -945,25 +945,16 @@
 .split-stage {
   flex: 1;
   min-height: 0;
+  /* a demo that grows after init (e.g. opened accordion rows) can scroll
+     instead of being clipped on the shorter stacked stage */
+  overflow-y: auto;
   border-radius: 18px;
   border: 1px solid var(--line);
   box-shadow: var(--shadow-md);
 }
-.split-stage .ml-card-host { padding: 40px; }
-/* the enlargement keeps halos, shadows and hover lift inside the stage */
-.split-stage.is-enlarged .ml-card-host { padding: 56px 48px; overflow: hidden; }
-.split-stage.is-enlarged [data-demo-root] {
-  animation: mlZoomIn var(--dur-3) var(--spring);
-}
-@container (min-width: var(--cq-w, 0px)) {
-  .split-stage.is-enlarged [data-demo-root] {
-    zoom: 1 !important;
-  }
-}
-@keyframes mlZoomIn {
-  from { opacity: 0; scale: 0.96; }
-  to { opacity: 1; scale: 1; }
-}
+/* room for halos, shadows and hover lift; shrinks with the stage so the demo
+   root keeps a healthy width on narrow screens */
+.split-stage .ml-card-host { padding: clamp(20px, 4vw, 44px); }
 
 /* ---------------- Motion card ---------------- */
 

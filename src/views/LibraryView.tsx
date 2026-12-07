@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X, CheckSquare, Download, Package, LayoutGrid, List, Rows3, Check, Plus, FileCode2, Sparkles, RotateCw, Sun, Moon } from 'lucide-react';
 import { STYLES, countOfStyle, demosOfStyle, sectionsOfStyle, type Demo, type StyleKey } from '../data';
 import { MotionCard } from '../components/MotionCard';
@@ -35,68 +35,20 @@ function readCols(): GridCols {
 }
 
 /* Master-detail preview: the selected demo on a large stage, its own light /
-   replay controls, and a compact picking list on the left. */
-const ZOOM_MAX = 1.6;
-
-/* Scales the demo root with CSS zoom so it fills the large stage. A component
-   is scaled only when the whole result fits (width, floor and ceiling); the
-   stage's padding leaves room for halos/hover lift, and fixed overlays are
-   siblings of the root so they stay at viewport size. */
-function useStageZoom(hostRef: React.RefObject<HTMLDivElement | null>, stageRef: React.RefObject<HTMLDivElement | null>, on: boolean) {
-  const fit = useCallback(() => {
-    const host = hostRef.current;
-    const stage = stageRef.current;
-    const root = host?.querySelector<HTMLElement>('[data-demo-root]');
-    if (!root) return;
-    if (!on || !host || !stage) {
-      root.style.removeProperty('zoom');
-      return;
-    }
-    const cs = getComputedStyle(stage);
-    const px = (v: string) => parseFloat(v) || 0;
-    const avail = host.clientWidth - px(cs.paddingLeft) - px(cs.paddingRight);
-    const availH = host.clientHeight - px(cs.paddingTop) - px(cs.paddingBottom);
-    // offsets are unzoomed; rects include the zoom applied right now
-    const w = root.offsetWidth;
-    const h = root.offsetHeight;
-    const zNow = root.offsetWidth ? root.getBoundingClientRect().width / w : 1;
-    // largest even step that still fits
-    const cap = Math.min(avail / Math.max(w, 1), availH / Math.max(h, 1), ZOOM_MAX);
-    const zoom = Math.floor(cap * 20) / 20;
-    const next = zoom >= 1.05 ? zoom : 1;
-    if (Math.abs(zNow - next) > 0.001) root.style.setProperty('zoom', String(next));
-  }, [hostRef, stageRef, on]);
-  useLayoutEffect(fit, [fit]);
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage || typeof ResizeObserver === 'undefined') return;
-    // the demo's own resize (e.g. list reflow after scaling) must re-fit too
-    const ro = new ResizeObserver(fit);
-    ro.observe(stage.querySelector('.ml-card-host') ?? stage);
-    const mo = new MutationObserver(fit);
-    if (stageRef.current) mo.observe(stageRef.current, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
-    return () => {
-      ro.disconnect();
-      mo.disconnect();
-    };
-  }, [fit, stageRef]);
-}
-
+   replay controls, and a compact picking list on the left. Type stays at the
+   designed size; the ice preview policies (components/preview/icePolicies.ts)
+   give each component a roomier root instead of scaling it. */
 function SplitPreview({
   demo,
-  enlarge,
   onOpenDetail,
 }: {
   demo: Demo;
-  enlarge: boolean;
   onOpenDetail: (demo: Demo) => void;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
   const [light, setLight] = useState(false);
   const [mountKey, setMountKey] = useState(0);
   useDemoMount(hostRef, demo, mountKey);
-  useStageZoom(hostRef, stageRef, enlarge);
 
   return (
     <div className="split">
@@ -140,10 +92,7 @@ function SplitPreview({
             </button>
           </div>
         </div>
-        <div
-          ref={stageRef}
-          className={`stage mstage split-stage style-${demo.style}${light ? ' is-light' : ''}${enlarge ? ' is-enlarged' : ''}`}
-        >
+        <div className={`stage mstage split-stage style-${demo.style}${light ? ' is-light' : ''}`}>
           <div className="ml-card-host" ref={hostRef} />
         </div>
       </div>
@@ -493,12 +442,7 @@ export function LibraryView({
           </div>
           {/* keyed by slug so switching demos remounts to a clean stage state */}
           {splitDemo && (
-            <SplitPreview
-              key={splitDemo.slug}
-              demo={splitDemo}
-              enlarge={lockedSplit}
-              onOpenDetail={onOpenDetail}
-            />
+            <SplitPreview key={splitDemo.slug} demo={splitDemo} onOpenDetail={onOpenDetail} />
           )}
         </div>
       )}
