@@ -380,7 +380,7 @@ const LibraryResults = memo(function LibraryResults({
         </div>
       ) : viewMode === 'grid' ? (
         <div
-          className={`mgrid mgrid-fixed${pending ? ' is-pending' : ''}`}
+          className="mgrid mgrid-fixed"
           style={{ '--grid-cols': cols } as React.CSSProperties}
           aria-busy={pending || undefined}
         >

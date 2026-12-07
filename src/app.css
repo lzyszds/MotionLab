@@ -1214,7 +1214,7 @@
 
 .ml-card-actions { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
 /* while a far card is unrendered its meta line is not there: keep the box */
-.ml-card.is-far .ml-card-actions { margin-top: 34px; }
+
 .ml-card-select {
   display: inline-flex;
   align-items: center;

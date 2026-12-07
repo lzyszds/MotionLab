@@ -105,63 +105,72 @@ function useGlow(ref: React.RefObject<HTMLElement | null>) {
 }
 
 /* =========================================================================
-   Demos mount eagerly (as they always did) and are cleared again once their
-   card is more than a screen away. Mounting eagerly is deliberate: a mount
-   gated on an observer never lands on the first paint (the observer has not
-   run yet) nor on a card React 19 prewarms, while an eager mount survives
-   prewarming and can be cleared right after. The far band arrives as a class
-   on the card (`is-far`, for CSS); the state below is one update per frame.
+   Proximity. The stage wrapper is always rendered (only its content
+   switches), so a demo mounts into a host that already has its final size and
+   position — clearing it later never resizes the card, and no scroll position
+   depends on React deciding whether to render a subtree. Mounting follows the
+   viewport with a small margin and a short quiet period, so a long scroll only
+   boots the demos that settle nearby.
    ========================================================================= */
-const nearCards = new Set<Element>();
-const farCards = new Set<Element>();
-let bands: IntersectionObserver[] | null = null;
-let bandFlush = 0;
-const bandPosts = new Set<() => void>();
-function flushBands() {
-  if (bandFlush) return;
-  bandFlush = requestAnimationFrame(() => {
-    bandFlush = 0;
-    for (const post of bandPosts) post();
-  });
-}
-function observeBands(el: Element, post: () => void) {
-  if (typeof IntersectionObserver === 'undefined') return () => {};
-  bands ??= [
-    new IntersectionObserver((es) => {
-      for (const e of es) {
-        if (e.isIntersecting) nearCards.add(e.target);
-        else nearCards.delete(e.target);
-      }
-      flushBands();
-    }, { rootMargin: '240px 0px' }),
-    new IntersectionObserver((es) => {
-      for (const e of es) {
-        if (e.isIntersecting) farCards.delete(e.target);
-        else farCards.add(e.target);
-      }
-      flushBands();
-    }, { rootMargin: '200% 0px' }),
-  ];
-  for (const io of bands) io.observe(el);
-  bandPosts.add(post);
-  return () => {
-    for (const io of bands ?? []) io.unobserve(el);
-    nearCards.delete(el);
-    farCards.delete(el);
-    bandPosts.delete(post);
-  };
-}
+const NEAR_PX = 240;
+const KEEP_PX = 720;
+const SETTLE_MS = 120;
 
-/* `active` = the card's demo should stay mounted (the card is not far away). */
+/* `active` = the demo should be mounted. */
 function useProximity(ref: React.RefObject<HTMLElement | null>) {
   const [active, setActive] = useState(true);
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
-    const post = () => setActive(!farCards.has(el));
-    return observeBands(el, post);
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let timer = 0;
+    let checked = 0;
+    const evaluate = () => {
+      if (!el.isConnected) return;
+      const r = el.getBoundingClientRect();
+      const v = viewport();
+      // hysteresis: mount within the margin, keep until clearly past it, so a
+      // card straddling the edge neither flickers nor unmounts mid-scroll
+      const inView = r.bottom > v.top - NEAR_PX && r.top < v.bottom + NEAR_PX;
+      const near = r.bottom > v.top - KEEP_PX && r.top < v.bottom + KEEP_PX;
+      setActive((on) => (on ? near : inView));
+    };
+    const settle = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        // let the frame's layout (and its side effects) finish first
+        requestAnimationFrame(() => {
+          checked = performance.now();
+          evaluate();
+        });
+      }, SETTLE_MS);
+    };
+    // layout changes during a scroll (a demo loading into its host) must not
+    // restart the quiet period; only a settle after a real quiet pause counts
+    const onLayout = () => {
+      if (performance.now() - checked < SETTLE_MS) return;
+      settle();
+    };
+    settle();
+    // layout changes (a card settling into its place after the grid fills in)
+    // also start demos, so nothing waits on a scroll that never comes
+    const ro = new ResizeObserver(onLayout);
+    ro.observe(el);
+    const scroller = el.closest('.app-scroll');
+    scroller?.addEventListener('scroll', settle, { passive: true });
+    window.addEventListener('resize', settle);
+    return () => {
+      clearTimeout(timer);
+      ro.disconnect();
+      scroller?.removeEventListener('scroll', settle);
+      window.removeEventListener('resize', settle);
+    };
   }, [ref]);
   return active;
+}
+
+function viewport() {
+  const s = document.querySelector('.app-scroll');
+  return s ? s.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
 }
 
 function useDelayedFlag(key: unknown) {
@@ -193,7 +202,7 @@ export const MotionCard = memo(function MotionCard({
   const cardRef = useRef<HTMLElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   // far cards drop their demo (and are skipped by CSS) until they scroll back
-  const active = useProximity(hostRef);
+  const active = useProximity(cardRef);
   const [light, setLight] = useState(false);
   // Remembers where/what the gesture started on, so operating an inner widget
   // (slider, fader, draggable card) never opens the detail sheet by accident.
@@ -213,7 +222,7 @@ export const MotionCard = memo(function MotionCard({
   return (
     <article
       ref={cardRef}
-      className={`ml-card${selected ? ' is-selected' : ''}${isIn ? ' is-in' : ''}`}
+      className={`ml-card${selected ? ' is-selected' : ''}${isIn ? ' is-in' : ''}${far ? ' is-far' : ''}`}
       data-demo-card
       data-slug={demo.slug}
       style={{ '--i': Math.min(index, 12) } as React.CSSProperties}
@@ -281,15 +290,19 @@ export const MotionCard = memo(function MotionCard({
             className="stage-th"
             title="重播"
             aria-label="重播动效"
-            // mounted demos only replay (a far card without a demo is left alone)
+            // a card whose demo is not mounted has nothing to replay
             onClick={() => replayDemo(active ? hostRef.current : null, demo)}
           >
             <RotateCw size={12} aria-hidden />
           </button>
         </div>
-        {/* placeholder while scrolled far away and the demo is unmounted */}
-        {far && <div className="ml-card-skel" aria-hidden="true" />}
+        {/* one host node for every card: near ones mount into it, far ones
+            show the placeholder instead */}
         <div className="ml-card-host" ref={hostRef} />
+        {/* React owns no node inside the host (the runtime writes into it), so
+            the placeholder waits for the next frame instead of swapping in
+            React's own node next to the demo DOM */}
+        {far && <div className="ml-card-skel" aria-hidden="true" />}
       </div>
 
       <div className="ml-card-body">
