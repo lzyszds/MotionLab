@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X, CheckSquare, Download, Package, LayoutGrid, List, Rows3, Check, Plus, FileCode2, Sparkles, RotateCw, Sun, Moon } from 'lucide-react';
 import { STYLES, countOfStyle, demosOfStyle, sectionsOfStyle, type Demo, type StyleKey } from '../data';
 import { MotionCard } from '../components/MotionCard';
+import { Segmented } from '../components/ui';
 import { collectionToMarkdown, demoToMarkdown } from '../lib/exporters';
 import { downloadFile } from '../lib/clipboard';
 import { useToast } from '../components/hooks';
@@ -109,6 +110,8 @@ export function LibraryView({
   const [view, setView] = useState<ViewMode>(readView);
   const [cols, setCols] = useState<GridCols>(readCols);
   const [splitSlug, setSplitSlug] = useState<string | null>(null);
+  const [stuck, setStuck] = useState(false);
+  const toolsRef = useRef<HTMLDivElement>(null);
   const toast = useToast();
 
   useEffect(() => {
@@ -131,6 +134,30 @@ export function LibraryView({
   // master-detail stage, so the family pins the split view and hides others.
   const lockedSplit = style === 'ice';
   const viewMode: ViewMode = lockedSplit ? 'split' : view;
+
+  // the tools row frosts once it pins under the topbar
+  useEffect(() => {
+    const el = toolsRef.current;
+    const scroller = el?.closest<HTMLElement>('.app-scroll');
+    if (!el || !scroller) return;
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const rootTop = scroller.getBoundingClientRect().top;
+      setStuck(el.getBoundingClientRect().top < rootTop);
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(check);
+    };
+    check();
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      scroller.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
 
   const demos = useMemo(() => demosOfStyle(style), [style]);
   const total = countOfStyle(style);
@@ -156,12 +183,12 @@ export function LibraryView({
 
   return (
     <div className="library">
-      <header className="library-head">
+      <header className={`library-head${stuck ? ' is-stuck' : ''}`}>
         <div className="library-title">
           <h1>{sectionMeta ? sectionMeta.name : '全部微动效'}</h1>
           <p>{sectionMeta?.desc ?? STYLES[style].desc}</p>
         </div>
-        <div className="library-tools">
+        <div ref={toolsRef} className={`library-tools${stuck ? ' is-stuck' : ''}`}>
           <label className="search-field">
             <Search size={15} aria-hidden />
             <input
@@ -176,55 +203,34 @@ export function LibraryView({
                 <X size={14} aria-hidden />
               </button>
             )}
+            <span className="search-kbd" aria-hidden>
+              <kbd>⌘K</kbd>
+            </span>
           </label>
 
           {viewMode === 'grid' && (
-            <div className="cols-switch" role="group" aria-label="每行列数">
-              {GRID_COLS.map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  className={`cols-opt${cols === n ? ' is-on' : ''}`}
-                  onClick={() => setCols(n)}
-                  aria-label={`每行 ${n} 个`}
-                  aria-pressed={cols === n}
-                >
-                  {n}
-                </button>
-              ))}
-            </div>
+            <Segmented
+              className="cols-switch"
+              label="每行列数"
+              thumb="accent"
+              value={cols}
+              onChange={setCols}
+              items={GRID_COLS.map((n) => ({ value: n, label: String(n), ariaLabel: `每行 ${n} 个` }))}
+            />
           )}
 
           {!lockedSplit && (
-          <div className="view-switch" role="group" aria-label="视图方式">
-            <button
-              type="button"
-              className={`view-opt${view === 'grid' ? ' is-on' : ''}`}
-              onClick={() => setView('grid')}
-              aria-label="网格视图"
-              aria-pressed={view === 'grid'}
-            >
-              <LayoutGrid size={15} aria-hidden />
-            </button>
-            <button
-              type="button"
-              className={`view-opt${view === 'list' ? ' is-on' : ''}`}
-              onClick={() => setView('list')}
-              aria-label="列表视图"
-              aria-pressed={view === 'list'}
-            >
-              <List size={15} aria-hidden />
-            </button>
-            <button
-              type="button"
-              className={`view-opt${view === 'split' ? ' is-on' : ''}`}
-              onClick={() => setView('split')}
-              aria-label="主从预览"
-              aria-pressed={view === 'split'}
-            >
-              <Rows3 size={15} aria-hidden />
-            </button>
-          </div>
+            <Segmented
+              className="view-switch"
+              label="视图方式"
+              value={view}
+              onChange={setView}
+              items={[
+                { value: 'grid', ariaLabel: '网格视图', icon: <LayoutGrid size={15} aria-hidden /> },
+                { value: 'list', ariaLabel: '列表视图', icon: <List size={15} aria-hidden /> },
+                { value: 'split', ariaLabel: '主从预览', icon: <Rows3 size={15} aria-hidden /> },
+              ]}
+            />
           )}
         </div>
       </header>

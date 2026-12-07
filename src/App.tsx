@@ -4,6 +4,7 @@ import { Sidebar, type NavState } from './components/Sidebar';
 import { LibraryView } from './views/LibraryView';
 import { StudioView } from './views/StudioView';
 import { DetailModal } from './components/DetailModal';
+import { Segmented } from './components/ui';
 import { useStyle, useTheme, useToast } from './components/hooks';
 import { DEMO_BY_SLUG, STYLES, type Demo, type StyleKey } from './data';
 import { setToastBridge } from './lib/runtime';
@@ -154,7 +155,7 @@ export default function App() {
       </div>
 
       <main className="app-main">
-        <header className="topbar">
+        <header className="topbar ml-specular" data-specular>
           <button
             type="button"
             className="icon-btn is-ghost topbar-burger"
@@ -166,11 +167,14 @@ export default function App() {
           </button>
 
           <div className="topbar-crumb">
-            <span>MotionLab</span>
-            <em>/</em>
-            <b>{nav.view === 'studio' ? '导出 Studio' : (nav.section ? '动效库' : '全部动效')}</b>
-            <em>·</em>
-            <span>{STYLES[style].label}</span>
+            <span className="crumb-pill">MotionLab</span>
+            <b className="crumb-pill is-current">
+              {nav.view === 'studio' ? '导出 Studio' : nav.section ? '动效库' : '全部动效'}
+            </b>
+            <span className="crumb-family">
+              <i className="crumb-swatch" aria-hidden />
+              {STYLES[style].label}
+            </span>
           </div>
 
           <div className="topbar-spacer" />
@@ -185,7 +189,7 @@ export default function App() {
             {nav.view === 'library' && (
               <button
                 type="button"
-                className={`btn is-sm topbar-studio-btn${selected.length ? ' is-primary' : ''}`}
+                className={`btn is-sm topbar-studio-btn${selected.length ? ' is-primary is-live' : ''}`}
                 onClick={addAllSelected}
                 disabled={!selected.length}
                 title="把已选动效加入 Studio"
@@ -194,35 +198,18 @@ export default function App() {
               </button>
             )}
 
-            <div className="theme-switch" role="group" aria-label="配色模式">
-              <button
-                type="button"
-                className={`theme-opt${theme === 'light' ? ' is-on' : ''}`}
-                onClick={() => setTheme('light')}
-                aria-label="浅色"
-                aria-pressed={theme === 'light'}
-              >
-                <Sun size={14} aria-hidden />
-              </button>
-              <button
-                type="button"
-                className={`theme-opt${theme === 'system' ? ' is-on' : ''}`}
-                onClick={() => setTheme('system')}
-                aria-label="跟随系统"
-                aria-pressed={theme === 'system'}
-              >
-                <Monitor size={14} aria-hidden />
-              </button>
-              <button
-                type="button"
-                className={`theme-opt${theme === 'dark' ? ' is-on' : ''}`}
-                onClick={() => setTheme('dark')}
-                aria-label="深色"
-                aria-pressed={theme === 'dark'}
-              >
-                <Moon size={14} aria-hidden />
-              </button>
-            </div>
+            <Segmented
+              className="theme-switch"
+              label="配色模式"
+              thumb="theme"
+              value={theme}
+              onChange={setTheme}
+              items={[
+                { value: 'light', ariaLabel: '浅色', icon: <Sun size={14} aria-hidden /> },
+                { value: 'system', ariaLabel: '跟随系统', icon: <Monitor size={14} aria-hidden /> },
+                { value: 'dark', ariaLabel: '深色', icon: <Moon size={14} aria-hidden /> },
+              ]}
+            />
           </div>
         </header>
 

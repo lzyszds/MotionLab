@@ -148,9 +148,9 @@ export function Sidebar({ nav, style, onStyleChange, onNavigate }: Props) {
 
   return (
     <aside
-      className="sidebar"
+      className="sidebar ml-specular"
       aria-label="主导航"
-
+      data-specular
     >
       <div className="sidebar-brand-wrap" ref={pickerRef}>
         <button
