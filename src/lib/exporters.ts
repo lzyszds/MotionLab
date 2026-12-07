@@ -443,11 +443,13 @@ export function demosToStandaloneHtml(demos: Demo[], title = 'MotionLab Export')
     )
     .join('\n');
 
+  // studio demos' rules are stage-scoped when the payload is built (see
+  // scripts/gen-demo.mjs): the standalone page shares one sheet
   const css = demos.map((d) => `/* ${d.name} */\n${d.css}`).join('\n\n');
   const runners = demos
     .map(
       (d, i) =>
-        `// ${d.name}\n(() => {\n  const el = document.querySelectorAll('.mstage')[${i}];\n  ${d.init.replace(/\n/g, '\n  ')}\n})();`,
+        `// ${d.name}\n(() => {\n  const el = document.querySelectorAll('.mstage')[${i}];\n  ${d.init.replace(/\n/g, '\n  ')}\n  init(el);\n})();`,
     )
     .join('\n\n');
 
@@ -462,9 +464,14 @@ export function demosToStandaloneHtml(demos: Demo[], title = 'MotionLab Export')
 ${DESIGN_SYSTEM.tokens}
 * { box-sizing: border-box; }
 body { margin: 0; background: #09090b; color: #f4f4f5; font-family: Inter, -apple-system, sans-serif; padding: 32px; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; max-width: 1200px; margin: 0 auto; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; max-width: 1280px; margin: 0 auto; }
 .mcard { border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; overflow: hidden; background: #101013; }
-.mstage { height: 204px; display: grid; place-items: center; position: relative; overflow: hidden; background: var(--s-bg); color: var(--s-fg); }
+/* a minimum, not a fixed height: a widget taller than the card's usual stage
+   grows it rather than being cut off */
+.mstage { min-height: 204px; display: grid; place-items: center; position: relative; overflow: hidden; background: var(--s-bg); color: var(--s-fg); padding: 16px; }
+/* a narrow card must let the widget's grid/flex children shrink too, or their
+   min-content width pushes the layout past the card */
+.mstage > *, .mstage > * * { min-width: 0; max-width: 100%; }
 .mmeta { display: flex; justify-content: space-between; gap: 8px; padding: 10px 14px; font-size: 12px; }
 .mmeta b { color: var(--s-fg); }
 .mmeta span { color: var(--s-muted); }

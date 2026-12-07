@@ -1,10 +1,10 @@
-import { useMemo, useRef, useState } from 'react';
+import { createElement, useMemo, useRef, useState } from 'react';
 import { X, ExternalLink, Sun, Moon } from 'lucide-react';
 import type { Demo } from '../data';
 import { Modal, CodeBlock, Segmented } from './ui';
 import { demoToMarkdown, DESIGN_SYSTEM } from '../lib/exporters';
 import { copyText } from '../lib/clipboard';
-import { useDemoMount, demoInitSource } from '../lib/runtime';
+import { useDemoMount, demoInitSource, hostProps } from '../lib/runtime';
 import { useToast } from './hooks';
 
 type Tab = 'live' | 'prompt' | 'html' | 'css' | 'js' | 'md';
@@ -20,10 +20,12 @@ const TABS: { key: Tab; label: string }[] = [
 
 function LivePreview({ demo, light }: { demo: Demo; light: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
-  useDemoMount(ref, demo);
+  const markup = useDemoMount(ref, demo);
   return (
     <div className={`stage detail-live mstage style-${demo.style}${light ? ' is-light' : ''}`}>
-      <div className="ml-card-host" ref={ref} />
+      <div className="ml-card-host" ref={ref}>
+        {markup && createElement(markup.tag, hostProps(markup))}
+      </div>
     </div>
   );
 }

@@ -208,11 +208,119 @@
   --ml-glow: rgba(56, 189, 248, 0.2);
   --ml-sheen: rgba(255, 255, 255, 0.7);
 }
+:root[data-style='neu'] {
+  --ml-veil: #09090b;
+  --paper: #eaeff5;
+  --panel: #eef3f8;
+  --panel-solid: #f4f8fc;
+  --ink: #1e293b;
+  --ink-soft: #3b4a5f;
+  --muted: #5f6c80;
+  --line: rgba(30, 41, 59, 0.1);
+  --line-strong: rgba(30, 41, 59, 0.18);
+  --accent: #2563eb;
+  --accent-ink: #ffffff;
+  --ml-glass: rgba(241, 246, 251, 0.66);
+  --ml-glass-strong: rgba(245, 249, 253, 0.9);
+  --ml-glass-fallback: #eef3f8;
+  --ml-edge: rgba(255, 255, 255, 0.85);
+  --ml-edge-line: rgba(30, 41, 59, 0.09);
+  --ml-edge-glow: rgba(59, 130, 246, 0.65);
+  --ml-track: rgba(30, 41, 59, 0.07);
+  --ml-glow: rgba(148, 163, 184, 0.3);
+  --ml-sheen: rgba(255, 255, 255, 0.75);
+}
+:root[data-style='geo'] {
+  --ml-veil: #09090b;
+  --paper: #f2f1ec;
+  --panel: #f6f5f0;
+  --panel-solid: #fbfaf6;
+  --ink: #141418;
+  --ink-soft: #3f3f46;
+  --muted: #64646e;
+  --line: rgba(20, 20, 24, 0.1);
+  --line-strong: rgba(20, 20, 24, 0.2);
+  --accent: #2653f5;
+  --accent-ink: #ffffff;
+  --ml-glass: rgba(250, 249, 244, 0.7);
+  --ml-glass-strong: rgba(252, 251, 247, 0.9);
+  --ml-glass-fallback: #f6f5f0;
+  --ml-edge: rgba(255, 255, 255, 0.8);
+  --ml-edge-line: rgba(20, 20, 24, 0.08);
+  --ml-edge-glow: rgba(255, 224, 71, 0.95);
+  --ml-track: rgba(20, 20, 24, 0.06);
+  --ml-glow: rgba(255, 224, 71, 0.28);
+  --ml-sheen: rgba(255, 255, 255, 0.55);
+}
+:root[data-style='comic'] {
+  --ml-veil: #09090b;
+  --paper: #fff3cc;
+  --panel: #fffdf7;
+  --panel-solid: #fffdf7;
+  --ink: #121212;
+  --ink-soft: #2b2b2b;
+  --muted: #5a5a5a;
+  --line: rgba(18, 18, 18, 0.16);
+  --line-strong: rgba(18, 18, 18, 0.55);
+  --accent: #ff6b9d;
+  --accent-ink: #121212;
+  --ml-glass: rgba(255, 253, 247, 0.82);
+  --ml-glass-strong: rgba(255, 253, 247, 0.95);
+  --ml-glass-fallback: #fffdf7;
+  --ml-edge: rgba(255, 255, 255, 0.9);
+  --ml-edge-line: rgba(18, 18, 18, 0.55);
+  --ml-edge-glow: rgba(76, 201, 240, 0.9);
+  --ml-track: rgba(18, 18, 18, 0.08);
+  --ml-glow: rgba(255, 107, 157, 0.22);
+  --ml-sheen: rgba(255, 255, 255, 0.7);
+}
 
 /* dark skins: an explicit dark theme applies everywhere; the media query
    adds the system-dark case only when the user hasn't chosen light. */
-/* dark skins: an explicit dark theme applies everywhere; the media query
-   adds the system-dark case only when the user hasn't chosen light. */
+:root[data-theme='dark'][data-style='neu'],
+:root[data-theme='dark'][data-style='geo'],
+:root[data-theme='dark'][data-style='comic'] {
+  --paper: #0f1116;
+  --panel: #161920;
+  --panel-solid: #1b1f27;
+  --ink: #eef1f5;
+  --ink-soft: #c3c8d1;
+  --muted: #8d95a3;
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  --ml-glass: rgba(22, 25, 32, 0.66);
+  --ml-glass-strong: rgba(27, 31, 39, 0.9);
+  --ml-glass-fallback: #161920;
+  --ml-edge: rgba(255, 255, 255, 0.12);
+  --ml-edge-line: rgba(255, 255, 255, 0.08);
+  --ml-sheen: rgba(255, 255, 255, 0.08);
+}
+:root[data-theme='dark'][data-style='neu'] { --accent: #7aa2ff; --accent-ink: #0b1020; }
+:root[data-theme='dark'][data-style='geo'] { --accent: #ffe047; --accent-ink: #141418; }
+:root[data-theme='dark'][data-style='comic'] { --accent: #ff6b9d; --accent-ink: #121212; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light'])[data-style='neu'],
+  :root:not([data-theme='light'])[data-style='geo'],
+  :root:not([data-theme='light'])[data-style='comic'] {
+    --paper: #0f1116;
+    --panel: #161920;
+    --panel-solid: #1b1f27;
+    --ink: #eef1f5;
+    --ink-soft: #c3c8d1;
+    --muted: #8d95a3;
+    --line: rgba(255, 255, 255, 0.09);
+    --line-strong: rgba(255, 255, 255, 0.18);
+    --ml-glass: rgba(22, 25, 32, 0.66);
+    --ml-glass-strong: rgba(27, 31, 39, 0.9);
+    --ml-glass-fallback: #161920;
+    --ml-edge: rgba(255, 255, 255, 0.12);
+    --ml-edge-line: rgba(255, 255, 255, 0.08);
+    --ml-sheen: rgba(255, 255, 255, 0.08);
+  }
+  :root:not([data-theme='light'])[data-style='neu'] { --accent: #7aa2ff; --accent-ink: #0b1020; }
+  :root:not([data-theme='light'])[data-style='geo'] { --accent: #ffe047; --accent-ink: #141418; }
+  :root:not([data-theme='light'])[data-style='comic'] { --accent: #ff6b9d; --accent-ink: #121212; }
+}
 :root[data-theme='dark'][data-style='studio'] {
   --ml-veil: #09090b;
   --paper: #0b0c0f;
@@ -890,6 +998,63 @@ button {
   --subtle: #64748b;
   --line: rgba(255, 255, 255, 0.1);
   --line-strong: rgba(255, 255, 255, 0.18);
+}
+
+/* Neu family: ceramic hardware on a cool light deck with an OLED screen. */
+.stage.style-neu,
+.stage.style-geo,
+.stage.style-comic {
+  --s-bg: #eaeff5;
+  --s-surface: #f4f8fc;
+  --s-surface-2: #e6ecf3;
+  --s-fg: #1e293b;
+  --s-inv: #ffffff;
+  --s-muted: #64748b;
+  --s-border: rgba(30, 41, 59, 0.1);
+  --s-border-strong: rgba(30, 41, 59, 0.2);
+  --s-glow: rgba(59, 130, 246, 0.08);
+  --s-shadow: 30, 41, 59;
+  --ink: #1e293b;
+  --muted: #64748b;
+  --line: rgba(30, 41, 59, 0.1);
+  --line-strong: rgba(30, 41, 59, 0.2);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+/* Geo family: off-white canvas, ink-black type, butter-yellow light. */
+.stage.style-geo {
+  --s-bg: #f2f1ec;
+  --s-surface: #ffffff;
+  --s-surface-2: #e8e7e0;
+  --s-fg: #141418;
+  --s-muted: #64646e;
+  --s-border: rgba(20, 20, 24, 0.08);
+  --s-border-strong: rgba(20, 20, 24, 0.16);
+  --s-glow: rgba(255, 224, 71, 0.16);
+  --s-shadow: 20, 20, 24;
+  --ink: #141418;
+  --muted: #64646e;
+  --line: rgba(20, 20, 24, 0.08);
+  --line-strong: rgba(20, 20, 24, 0.16);
+}
+/* Comic family: halftone-dot paper with heavy ink borders. */
+.stage.style-comic {
+  --s-bg: #fff3cc;
+  --s-surface: #ffffff;
+  --s-surface-2: #fff3cc;
+  --s-fg: #121212;
+  --s-muted: #5a5a5a;
+  --s-border: rgba(18, 18, 18, 0.6);
+  --s-border-strong: #121212;
+  --s-glow: rgba(76, 201, 240, 0.16);
+  --s-shadow: 18, 18, 18;
+  --ink: #121212;
+  --muted: #5a5a5a;
+  --line: rgba(18, 18, 18, 0.5);
+  --line-strong: #121212;
+}
+.stage.style-comic.mstage {
+  background-image: radial-gradient(rgba(18, 18, 18, 0.1) 1.2px, transparent 1.2px);
+  background-size: 14px 14px;
 }
 
 /* Demos converted from sources that carry their own light-only canvas

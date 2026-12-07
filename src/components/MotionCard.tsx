@@ -1,7 +1,7 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { createElement, memo, useEffect, useRef, useState } from 'react';
 import { Check, Download, FileCode2, RotateCw, Sparkles, Sun, Moon, Plus, Maximize2 } from 'lucide-react';
 import type { DemoMeta } from '../data';
-import { useDemoMount, replayDemo, ensureDemo } from '../lib/runtime';
+import { useDemoMount, ensureDemo, hostProps } from '../lib/runtime';
 import { demoToMarkdown } from '../lib/exporters';
 import { downloadFile } from '../lib/clipboard';
 import { useToast } from './hooks';
@@ -210,7 +210,7 @@ export const MotionCard = memo(function MotionCard({
   // remount key forces a fresh DOM + init() so theme switches start clean
   const [mountKey, setMountKey] = useState(0);
   const toast = useToast();
-  useDemoMount(hostRef, demo, mountKey, active);
+  const markup = useDemoMount(hostRef, demo, mountKey, active);
 
   // Entrance runs once per view switch: two frames to let the browser paint
   // the hidden state, then the CSS animation takes over.
@@ -291,17 +291,21 @@ export const MotionCard = memo(function MotionCard({
             title="重播"
             aria-label="重播动效"
             // a card whose demo is not mounted has nothing to replay
-            onClick={() => replayDemo(active ? hostRef.current : null, demo)}
+            onClick={() => active && setMountKey((k) => k + 1)}
           >
             <RotateCw size={12} aria-hidden />
           </button>
         </div>
-        {/* one host node for every card: near ones mount into it, far ones
-            show the placeholder instead */}
-        <div className="ml-card-host" ref={hostRef} />
-        {/* React owns no node inside the host (the runtime writes into it), so
-            the placeholder waits for the next frame instead of swapping in
-            React's own node next to the demo DOM */}
+        {/* one host node for every card: near ones render and run their demo,
+            far ones show the placeholder instead. The keyed wrapper is not a
+            child of the host (the host itself renders the demo's root). */}
+        {active && markup ? (
+          <div className="ml-card-host" ref={hostRef} key={mountKey}>
+            {createElement(markup.tag, hostProps(markup))}
+          </div>
+        ) : (
+          <div className="ml-card-host" ref={hostRef} />
+        )}
         {far && <div className="ml-card-skel" aria-hidden="true" />}
       </div>
 

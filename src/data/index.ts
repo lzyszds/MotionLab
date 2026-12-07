@@ -14,13 +14,16 @@ import {
 } from './demos.generated';
 import { DEMOS as MACARON_DEMOS, SECTIONS as MACARON_SECTIONS } from './macaron.generated';
 import { DEMOS as ICE_DEMOS, SECTIONS as ICE_SECTIONS } from './ice.generated';
+import { DEMOS as NEU_DEMOS, SECTIONS as NEU_SECTIONS } from './neu.generated';
+import { DEMOS as GEO_DEMOS, SECTIONS as GEO_SECTIONS } from './geo.generated';
+import { DEMOS as COMIC_DEMOS, SECTIONS as COMIC_SECTIONS } from './comic.generated';
 import { STYLE_KEYS, type StyleKey } from './styles';
 
 export type { Demo, DemoInit, DemoMeta, DemoPayload, DemoSection, DemoType } from './demos.generated';
 export type { StyleKey, StyleMeta } from './styles';
 export { STYLES } from './styles';
 
-export const ALL_DEMOS: DemoMeta[] = [...STUDIO_DEMOS, ...MACARON_DEMOS, ...ICE_DEMOS];
+export const ALL_DEMOS: DemoMeta[] = [...STUDIO_DEMOS, ...MACARON_DEMOS, ...ICE_DEMOS, ...NEU_DEMOS, ...GEO_DEMOS, ...COMIC_DEMOS];
 
 export const DEMO_BY_SLUG: Record<string, DemoMeta> = Object.fromEntries(ALL_DEMOS.map((d) => [d.slug, d]));
 
@@ -28,12 +31,18 @@ const SECTIONS_BY_STYLE: Record<StyleKey, DemoSection[]> = {
   studio: STUDIO_SECTIONS,
   macaron: MACARON_SECTIONS,
   ice: ICE_SECTIONS,
+  neu: NEU_SECTIONS,
+  geo: GEO_SECTIONS,
+  comic: COMIC_SECTIONS,
 };
 
 const DEMOS_BY_STYLE: Record<StyleKey, DemoMeta[]> = {
   studio: STUDIO_DEMOS,
   macaron: MACARON_DEMOS,
   ice: ICE_DEMOS,
+  neu: NEU_DEMOS,
+  geo: GEO_DEMOS,
+  comic: COMIC_DEMOS,
 };
 
 export function demosOfStyle(style: StyleKey): DemoMeta[] {

@@ -1,4 +1,4 @@
-import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { createElement, memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X, CheckSquare, Download, Package, LayoutGrid, List, Rows3, Check, Plus, FileCode2, Sparkles, RotateCw, Sun, Moon } from 'lucide-react';
 import { STYLES, countOfStyle, demosOfStyle, searchText, sectionsOfStyle, type DemoMeta, type DemoSection, type StyleKey } from '../data';
 import { MotionCard } from '../components/MotionCard';
@@ -9,7 +9,7 @@ import { Segmented } from '../components/ui';
 import { collectionToMarkdown, demoToMarkdown } from '../lib/exporters';
 import { downloadFile } from '../lib/clipboard';
 import { useToast } from '../components/hooks';
-import { useDemoMount, replayDemo, ensureDemo, exposeDemoCss } from '../lib/runtime';
+import { useDemoMount, ensureDemo, exposeDemoCss, hostProps } from '../lib/runtime';
 
 type ViewMode = 'grid' | 'list' | 'split';
 const VIEW_KEY = 'motionlab.view';
@@ -51,7 +51,7 @@ function SplitPreview({
   const hostRef = useRef<HTMLDivElement>(null);
   const [light, setLight] = useState(false);
   const [mountKey, setMountKey] = useState(0);
-  useDemoMount(hostRef, demo, mountKey);
+  const markup = useDemoMount(hostRef, demo, mountKey);
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
@@ -113,14 +113,16 @@ function SplitPreview({
             className="stage-th"
             title="重播"
             aria-label="重播动效"
-            onClick={() => replayDemo(hostRef.current, demo)}
+            onClick={() => setMountKey((k) => k + 1)}
           >
             <RotateCw size={13} aria-hidden />
           </button>
         </div>
       </div>
       <div className={`stage mstage split-stage style-${demo.style}${light ? ' is-light' : ''}`}>
-        <div className="ml-card-host" ref={hostRef} />
+        <div className="ml-card-host" ref={hostRef} key={mountKey}>
+          {markup && createElement(markup.tag, hostProps(markup))}
+        </div>
       </div>
     </div>
   );

@@ -8,6 +8,7 @@ const TYPE_BY_CAT = {
   ai: 'ai', control: 'control', layout: 'layout', picker: 'picker',
   pocket: 'pocket', sticker: 'sticker', tactile: 'tactile', ui: 'ui',
   'ext-nav': 'nav', 'ext-feedback': 'feedback', 'ext-form': 'form',
+  command: 'control', upload: 'form', commerce: 'pocket', gallery: 'layout',
 };
 
 const PACK_META = {
@@ -18,6 +19,9 @@ const PACK_META = {
   tactile2: { label: 'Tactile Vol.2', vol: 5 },
   ice: { label: 'Ice Glass', vol: 6 },
   liquid: { label: 'Ice Liquid', vol: 7 },
+  neu: { label: 'Neu Ceramic', vol: 8 },
+  geo: { label: 'Geo Contrast', vol: 9 },
+  comic: { label: 'Pop Comic', vol: 10 },
 };
 
 // Section labels can differ per pack even for the same cat code.
@@ -56,6 +60,18 @@ const SECTION_LABEL = {
   'ice:layout': { label: '布局与抽屉', desc: '液态玻璃手风琴、景深侧滑编辑抽屉与弹簧骨架屏' },
   'ice:control': { label: '控制矩阵', desc: 'RBAC 权限矩阵与按键实时点亮的快捷键速查' },
   'liquid:feedback': { label: '冰蓝液态', desc: '呼吸感空状态与液态吞噬拖拽区' },
+  'neu:command': { label: '指令与输入', desc: '凹槽搜索与 OLED 驱动的命令行交互' },
+  'neu:control': { label: '硬件控制', desc: '键盘、开关、滑块与混音器的拟物手感' },
+  'neu:upload': { label: '上传与标签', desc: '上传队列、标签输入与数据采集' },
+  'neu:data': { label: '数据与反馈', desc: '手风琴、分页、告警、密钥与未保存栏' },
+  'geo:command': { label: '指令与导航', desc: '曜黑指令面板、分页与多语言代码' },
+  'geo:commerce': { label: '价格与表单', desc: '定价切换、额度看板与多步向导' },
+  'geo:data': { label: '数据与表格', desc: '状态筛选、批量操作与日期区间' },
+  'geo:feedback': { label: '反馈与内容', desc: '横幅堆栈、通知、手风琴与骨架' },
+  'comic:command': { label: '表单与输入', desc: '密码强度、双滑块与多选标签' },
+  'comic:data': { label: '数据与分页', desc: '仪表、分页与目录树' },
+  'comic:feedback': { label: '反馈与状态', desc: '通知、横幅、评分与骨架' },
+  'comic:gallery': { label: '展示与流程', desc: '上传队列、向导、头像与视图切换' },
 };
 
 // Keyword-driven motion tags
@@ -79,7 +95,7 @@ function tags(d) {
   return [...t];
 }
 
-const CODE_PREFIX = { pro: 'P', curated: 'C', pro2: 'V2', tactile: 'T', tactile2: 'T2', ice: 'I', liquid: 'L' };
+const CODE_PREFIX = { pro: 'P', curated: 'C', pro2: 'V2', tactile: 'T', tactile2: 'T2', ice: 'I', liquid: 'L', neu: 'N', geo: 'G', comic: 'K' };
 
 const out = [];
 for (const d of all) {
@@ -93,14 +109,14 @@ for (const d of all) {
     code: `${CODE_PREFIX[d.pack]}${d.num}`,
     num: d.num,
     name: d.name,
-    cn: d.cn,
+    cn: d.catName ?? d.cn,
     cat: d.cat,
     type: TYPE_BY_CAT[d.cat],
     sectionLabel: (SECTION_LABEL[`${d.pack}:${d.cat}`] || {}).label || d.cat,
     packLabel: meta.label,
     tags: tags(d),
     html: d.html,
-    css: d.css,
+    css: d.cssScoped ? d.css.replace(/(^|\})\s*body\s*(?=[,{])/g, '$1 .mstage body') : d.css,
     init: d.init,
   });
 }
@@ -111,13 +127,15 @@ const PACKS = Object.keys(PACK_META);
 const SECTIONS_ORDERED = [
   'ice-picker', 'ice-nav', 'ice-feedback', 'ice-form', 'ice-ext-form', 'ice-pocket',
   'ice-data', 'ice-control', 'ice-layout', 'ice-ext-nav', 'liquid-feedback',
+  'neu-command', 'neu-control', 'neu-upload', 'neu-data',
+  'geo-command', 'geo-commerce', 'geo-data', 'geo-feedback',
+  'comic-command', 'comic-data', 'comic-feedback', 'comic-gallery',
 ];
 const sections = [];
 for (const pack of PACKS) {
   const present = [...new Set(out.filter((x) => x.pack === pack).map((x) => x.cat))];
-  const keys = pack === 'ice'
-    ? SECTIONS_ORDERED.filter((k) => k.startsWith('ice-'))
-    : present.map((cat) => `${pack}-${cat}`);
+  const ordered = SECTIONS_ORDERED.filter((k) => k.startsWith(pack + '-'));
+  const keys = ordered.length ? ordered : present.map((cat) => `${pack}-${cat}`);
   for (const key of keys) {
     const cat = key.slice(key.indexOf('-') + 1);
     const items = out.filter((x) => x.pack === pack && x.cat === cat);
@@ -228,6 +246,9 @@ const MODULE_BY_STYLE = {
   studio: './src/data/demos.generated.ts',
   macaron: './src/data/macaron.generated.ts',
   ice: './src/data/ice.generated.ts',
+  neu: './src/data/neu.generated.ts',
+  geo: './src/data/geo.generated.ts',
+  comic: './src/data/comic.generated.ts',
 };
 
 for (const [style, path] of Object.entries(MODULE_BY_STYLE)) {

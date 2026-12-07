@@ -226,6 +226,12 @@
     radial-gradient(circle at 15% 85%, #c7b8ff, transparent 55%), #fff7ef;
 }
 .ml-swatch-ice { background: radial-gradient(120% 120% at 28% 22%, #f0f9ff, #7dd3fc 58%, #0369a1); }
+.ml-swatch-neu {
+  background: linear-gradient(145deg, #f5f8fc, #dfe6f0 60%, #c8d2df);
+  box-shadow: inset 2px 2px 4px #fff, inset -2px -2px 4px #b9c4d3, inset 0 0 0 3px transparent;
+}
+.ml-swatch-geo { background: linear-gradient(90deg, #141418 50%, #2653f5 50%); }
+.ml-swatch-comic { background: linear-gradient(135deg, #ffe156, #4cc9f0 55%, #ff6b9d); border-color: #121212; }
 
 .style-dot {
   width: 10px;
@@ -818,16 +824,32 @@
   cursor: pointer;
 }
 .mlist-live-host {
-  position: relative;
+  position: absolute;
+  inset: 0;
   z-index: 1;
-  display: grid;
-  place-items: center;
-  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 6px;
+  /* the demo is rendered at its designed size and shrunk by a transform: it
+     must neither size the host nor spill a scrollbar into it. Centred by
+     `margin: auto` on both axes (flex), since the host may have been sized
+     before the demo's content landed. */
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
 }
-/* below-narrow rows drop the code column, so release the fixed width there */
-@media (max-width: 560px) {
-  .mlist-live-host { width: 100%; }
+/* the row's snapshot: drawn at the demo's designed size and scaled to fit
+   (see lib/listShot.ts), centred in the thumb */
+.mlist-shot {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  max-width: calc(100% - 12px);
+  max-height: calc(100% - 12px);
+  object-fit: contain;
+  border-radius: 2px;
+  background: #fff;
 }
 /* only the widget itself takes the pointer; the stage margin opens detail */
 .mlist-live .mlist-live-host { pointer-events: none; }
@@ -939,9 +961,9 @@
   border-radius: 8px;
   text-align: left;
 }
-/* static miniature for the master list: the demo's own markup and CSS, no
-   init, rendered at design size and shrunk with `transform: scale` (so it
-   keeps the component's proportions). The stage on the right is the live one. */
+/* static miniature for the master list: the demo's painted snapshot (see
+   lib/listShot.ts), cropped to fill the thumb. The stage on the right is the
+   live one. */
 .split-thumb {
   position: relative;
   flex: none;
@@ -952,25 +974,9 @@
   border: 1px solid var(--ml-edge-line);
   background: var(--ml-glass-strong);
 }
-.split-thumb > .split-thumb-mini {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  display: grid;
-  place-items: center;
-  /* the design-size box, shrunk by a scale set from the thumb's width (see
-     SplitThumb.tsx): the component keeps its proportions, only the edges of
-     the design are cut off. Static, but its root still reads the live stage's
-     preview marks (ice-wide and the like) so it shows the stage's layout. */
-  pointer-events: none;
-  /* `translate` and `scale` are separate properties so the inline scale does
-     not have to repeat the centring */
-  translate: -50% -50%;
-  transform-origin: center;
-}
-/* the active row: a snapshot of what the stage is showing, filling the thumb.
-   The image is cropped square around the stage's component, so `cover` on the
-   wider thumb keeps the text at its designed size (no letterboxing). */
+/* the thumb's picture: the widget painted at its designed size and scaled to
+   the thumb, centred with `cover` so no letterboxing remains. The active row
+   swaps in a snapshot of what the stage is showing. */
 .split-thumb > .split-thumb-shot {
   position: absolute;
   inset: 0;

@@ -12,6 +12,9 @@ const FILES = [
   { file: './scripts/ice/swiss.json', pack: 'ice', style: 'ice', structured: true },
   { file: './scripts/ice/ext.json', pack: 'ice', style: 'ice', structured: true },
   { file: './scripts/ice/liquid.json', pack: 'liquid', style: 'ice', structured: true },
+  { file: './scripts/ice/neu.json', pack: 'neu', style: 'neu', structured: true },
+  { file: './scripts/ice/geo.json', pack: 'geo', style: 'geo', structured: true },
+  { file: './scripts/ice/comic.json', pack: 'comic', style: 'comic', structured: true },
 ];
 
 function findBlock(src, startMarker) {
@@ -81,7 +84,7 @@ function loadStructured(file, pack, designStyle) {
     num: d.num,
     cat: d.cat,
     name: d.name,
-    cn: d.cn,
+    cn: d.cn ?? d.catName,
     html: d.html,
     css: d.css,
     keyframes: '',
@@ -137,7 +140,12 @@ for (const entry of FILES) {
       // their @keyframes present in the same sheet).
       css: [owned.join('\n'), keyframes].filter(Boolean).join('\n'),
       keyframes,
-      init: (d.init || function () {}).toString(),
+      // the source files write inits as method shorthand; stored as a plain
+      // declaration, both the runtime and the standalone export can call it
+      init: `function ${(d.init || function () {}).toString()}`,
+      // studio demos keep bare selectors; the standalone export needs them
+      // under their stage
+      cssScoped: designStyle === 'studio',
       prefixes,
     });
   }

@@ -1,6 +1,45 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { createElement, memo, useEffect, useRef, useState } from 'react';
 import type { DemoMeta } from '../data';
-import { useDemoMount } from '../lib/runtime';
+import { useDemoMount, hostProps } from '../lib/runtime';
+import type { HostMarkup } from '../lib/runtime';
+import { loadListShot } from '../lib/listShot';
+
+/* Only the row in the scroller's reading band runs its demo; the rest show
+   snapshots, so a 60-row list boots one component instead of a dozen. */
+const liveRow: { slug: string | null; listeners: Set<() => void> } = { slug: null, listeners: new Set() };
+function setLiveRow(slug: string | null) {
+  if (liveRow.slug === slug) return;
+  liveRow.slug = slug;
+  for (const fn of liveRow.listeners) fn();
+}
+function useIsLiveRow(ref: React.RefObject<HTMLElement | null>, slug: string) {
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    const fn = () => setLive(liveRow.slug === slug);
+    liveRow.listeners.add(fn);
+    const el = ref.current;
+    const io =
+      el && typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              for (const e of entries) if (e.isIntersecting && liveRow.slug !== slug) setLiveRow(slug);
+            },
+            { root: el.closest('.app-scroll'), rootMargin: '-15% 0px -60% 0px' },
+          )
+        : null;
+    if (el) io?.observe(el);
+    fn();
+    return () => {
+      liveRow.listeners.delete(fn);
+      io?.disconnect();
+    };
+  }, [ref, slug]);
+  return live;
+}
+
+export function Markup({ markup }: { markup: HostMarkup }) {
+  return createElement(markup.tag, hostProps(markup));
+}
 
 /* =========================================================================
    Inline live preview for the list view. One small stage per row; only rows
@@ -52,13 +91,35 @@ export const ListPreview = memo(function ListPreview({
 }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
+
+  // the row's snapshot; the row in the reading band swaps in the live demo
+  const [shot, setShot] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void loadListShot(demo).then((s) => {
+      if (alive && s) setShot(s.svg);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [demo]);
   const active = useNearViewport(stageRef);
-  useDemoMount(hostRef, demo, 0, active);
+  const live = useIsLiveRow(stageRef, demo.slug);
+  const markup = useDemoMount(hostRef, demo, 0, live);
+  // the live widget is shrunk by a scale (it keeps the stage's proportions),
+  // so it is fitted to the thumb in both directions: it must not hold itself
+  // to the thumb's height either
+  useEffect(() => {
+    const el = live ? hostRef.current?.firstElementChild : null;
+    if (!(el instanceof HTMLElement)) return;
+    el.style.height = 'max-content';
+    el.style.maxHeight = 'none';
+  });
 
   return (
     <div
       ref={stageRef}
-      className={`stage mstage style-${demo.style} mlist-live`}
+      className={`stage mstage style-${demo.style} mlist-live${live ? ' is-live' : ''}`}
       // same rule as the grid stage: a plain tap on empty stage space opens it,
       // a press that lands on the widget belongs to the widget
       onClick={(e) => {
@@ -66,7 +127,13 @@ export const ListPreview = memo(function ListPreview({
         if (host && (e.target === host || e.target === e.currentTarget)) onOpenDetail(demo);
       }}
     >
-      <div className="mlist-live-host" ref={hostRef} />
+      {live ? (
+        <div className="mlist-live-host" ref={hostRef}>
+          {markup && <Markup markup={markup} />}
+        </div>
+      ) : shot ? (
+        <img className="mlist-shot" src={shot} alt="" draggable={false} />
+      ) : null}
       {!active && <span className="mlist-live-skel" aria-hidden />}
     </div>
   );
