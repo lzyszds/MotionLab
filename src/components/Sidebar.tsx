@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   LayoutGrid,
   Wand2,
@@ -24,6 +24,45 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { STYLE_KEYS, STYLES, countOfStyle, sectionsOfStyle, type StyleKey } from '../data';
+import { FamilySwatch } from './FamilySwatch';
+
+/* One spring glider per nav container. It measures the active item in the
+   container's own coordinates, so it scrolls with the content. */
+function useNavGlider(deps: readonly unknown[]) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const gliderRef = useRef<HTMLSpanElement>(null);
+  const depsKey = JSON.stringify(deps);
+  const measure = useCallback(() => {
+    const root = rootRef.current;
+    const glider = gliderRef.current;
+    if (!root || !glider) return;
+    const item = root.querySelector<HTMLElement>('[data-nav-active]');
+    if (!item || item.offsetParent === null) {
+      glider.style.setProperty('--g-vis', '0');
+      return;
+    }
+    glider.style.setProperty('--g-top', `${item.offsetTop}px`);
+    glider.style.setProperty('--g-h', `${item.offsetHeight}px`);
+    const first = glider.style.getPropertyValue('--g-vis') !== '1';
+    glider.style.setProperty('--g-vis', '1');
+    // The very first placement (open / family switch) is a cut, not a sweep.
+    if (first) {
+      glider.style.setProperty('--g-instant', '1');
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => glider.style.removeProperty('--g-instant')),
+      );
+    }
+  }, []);
+  useLayoutEffect(measure, [measure, depsKey]);
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(root);
+    return () => ro.disconnect();
+  }, [measure]);
+  return { rootRef, gliderRef };
+}
 
 const ICON_BY_TYPE: Record<string, LucideIcon> = {
   feedback: Layers,
@@ -84,6 +123,9 @@ export function Sidebar({ nav, style, onStyleChange, onNavigate }: Props) {
   const packOrder = [...new Set(sections.map((s) => s.pack))];
   const total = countOfStyle(style);
 
+  const navGlider = useNavGlider([nav.view, nav.section, style, sections.length]);
+  const sectionGlider = useNavGlider([nav.view, nav.section, style, sections.length, total]);
+
   const [pickerOpen, setPickerOpen] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
 
@@ -105,7 +147,11 @@ export function Sidebar({ nav, style, onStyleChange, onNavigate }: Props) {
   }, [pickerOpen]);
 
   return (
-    <aside className="sidebar" aria-label="主导航">
+    <aside
+      className="sidebar"
+      aria-label="主导航"
+
+    >
       <div className="sidebar-brand-wrap" ref={pickerRef}>
         <button
           type="button"
@@ -119,6 +165,7 @@ export function Sidebar({ nav, style, onStyleChange, onNavigate }: Props) {
             <span />
             <span />
             <span />
+            <span className="sidebar-logo-glint" />
           </div>
           <div className="sidebar-brand-text">
             <b>MotionLab</b>
@@ -141,7 +188,7 @@ export function Sidebar({ nav, style, onStyleChange, onNavigate }: Props) {
                   setPickerOpen(false);
                 }}
               >
-                <span className={`style-dot style-dot-${key}`} aria-hidden />
+                <FamilySwatch family={key} />
                 <span className="ml-style-menu-text">
                   <b>{STYLES[key].label}</b>
                   <small>{STYLES[key].desc}</small>
@@ -153,10 +200,13 @@ export function Sidebar({ nav, style, onStyleChange, onNavigate }: Props) {
         )}
       </div>
 
-      <nav className="sidebar-nav">
+      <nav className="sidebar-nav" ref={navGlider.rootRef}>
+        <span className="nav-glider" ref={navGlider.gliderRef} aria-hidden />
         <button
           type="button"
           className={`nav-item${nav.view === 'library' && !nav.section ? ' is-active' : ''}`}
+          data-nav-active={nav.view === 'library' && !nav.section ? '' : undefined}
+          aria-current={nav.view === 'library' && !nav.section ? 'page' : undefined}
           onClick={() => onNavigate({ view: 'library', section: null })}
         >
           <LayoutGrid size={16} aria-hidden />
@@ -166,6 +216,8 @@ export function Sidebar({ nav, style, onStyleChange, onNavigate }: Props) {
         <button
           type="button"
           className={`nav-item${nav.view === 'studio' ? ' is-active' : ''}`}
+          data-nav-active={nav.view === 'studio' ? '' : undefined}
+          aria-current={nav.view === 'studio' ? 'page' : undefined}
           onClick={() => onNavigate({ view: 'studio', section: null })}
         >
           <Wand2 size={16} aria-hidden />
@@ -173,7 +225,8 @@ export function Sidebar({ nav, style, onStyleChange, onNavigate }: Props) {
         </button>
       </nav>
 
-      <div className="sidebar-sections">
+      <div className="sidebar-sections" ref={sectionGlider.rootRef}>
+        <span className="nav-glider" ref={sectionGlider.gliderRef} aria-hidden />
         {total === 0 && (
           <p className="style-empty">「{STYLES[style].label}」风格暂无组件，往里添加即可出现在这里。</p>
         )}
@@ -192,6 +245,8 @@ export function Sidebar({ nav, style, onStyleChange, onNavigate }: Props) {
                     key={s.key}
                     type="button"
                     className={`nav-item is-sub${active ? ' is-active' : ''}`}
+                    data-nav-active={active ? '' : undefined}
+                    aria-current={active ? 'page' : undefined}
                     onClick={() => onNavigate({ view: 'library', section: s.key })}
                     title={s.desc}
                   >

@@ -33,13 +33,24 @@
   height: 100%;
 }
 
+.app-sidebar { padding: 10px 8px; }
 .sidebar {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
   overflow: hidden;
-  padding: 16px 12px 20px;
+  padding: 12px 10px 14px;
   gap: 4px;
+  border-radius: var(--radius-4);
+  border: 1px solid var(--ml-edge-line);
+  background: var(--ml-glass);
+  box-shadow: var(--ml-shadow-3), inset 0 1px 0 var(--ml-sheen);
+  -webkit-backdrop-filter: blur(24px) saturate(var(--ml-sat));
+  backdrop-filter: blur(24px) saturate(var(--ml-sat));
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .sidebar { background: var(--ml-glass-fallback); }
 }
 
 /* Brand doubles as the style picker: a family list can grow without eating
@@ -73,18 +84,20 @@
 
 .ml-style-menu {
   position: absolute;
-  top: calc(100% + 2px);
-  left: 4px;
-  right: 4px;
+  top: calc(100% + 4px);
+  left: 2px;
+  right: 2px;
   z-index: 50;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 5px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: var(--panel-solid);
-  box-shadow: var(--shadow-lg);
+  padding: 6px;
+  border-radius: 16px;
+  border: 1px solid var(--ml-edge-line);
+  background: var(--ml-glass-strong);
+  box-shadow: var(--ml-shadow-3), inset 0 1px 0 var(--ml-sheen);
+  -webkit-backdrop-filter: blur(28px) saturate(var(--ml-sat));
+  backdrop-filter: blur(28px) saturate(var(--ml-sat));
   animation: mlMenuIn var(--dur-2) var(--ease);
 }
 @keyframes mlMenuIn {
@@ -102,7 +115,11 @@
   transition: background-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
 }
 .ml-style-menu-item:hover { background: color-mix(in oklab, var(--ink) 5%, transparent); color: var(--ink); }
-.ml-style-menu-item.is-on { color: var(--ink); }
+.ml-style-menu-item.is-on {
+  color: var(--ink);
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 40%, transparent);
+}
 .ml-style-menu-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .ml-style-menu-text b { font-size: 12.5px; font-weight: 600; }
 .ml-style-menu-text small {
@@ -115,18 +132,29 @@
 .ml-style-menu-item > svg { color: var(--accent); flex: none; }
 
 /* Sections scroll on their own; brand, top nav and footer stay put. */
+.sidebar :where(button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .sidebar-sections {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   margin: 0 -4px;
   padding: 0 4px;
+  scrollbar-width: thin;
+  mask-image: linear-gradient(180deg, transparent 0, #000 10px, #000 calc(100% - 12px), transparent 100%);
 }
 .sidebar-logo {
+  position: relative;
+  overflow: hidden;
   width: 32px;
   height: 32px;
   border-radius: 10px;
-  background: var(--ink);
+  background:
+    linear-gradient(150deg, color-mix(in oklab, var(--accent) 40%, #1b1d23), #101116);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 16px -8px var(--accent);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -134,15 +162,27 @@
   padding-bottom: 8px;
   flex: none;
 }
-.sidebar-logo span {
+.sidebar-logo-glint {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.65) 48%, transparent 64%);
+  transform: translateX(-130%);
+  animation: mlLogoGlint 6s var(--ease) 1.2s infinite;
+  pointer-events: none;
+}
+@keyframes mlLogoGlint {
+  0%, 70% { transform: translateX(-130%); }
+  88%, 100% { transform: translateX(130%); }
+}
+.sidebar-logo > span:not(.sidebar-logo-glint) {
   width: 4px;
   border-radius: 2px 2px 0 0;
   background: var(--panel-solid);
   animation: mlSidebarBar 1.8s var(--ease) infinite;
 }
-.sidebar-logo span:nth-child(1) { height: 7px; animation-delay: 0s; }
-.sidebar-logo span:nth-child(2) { height: 12px; animation-delay: 0.18s; background: var(--accent); }
-.sidebar-logo span:nth-child(3) { height: 9px; animation-delay: 0.36s; }
+.sidebar-logo > span:nth-child(1) { height: 7px; animation-delay: 0s; }
+.sidebar-logo > span:nth-child(2) { height: 12px; animation-delay: 0.18s; background: color-mix(in oklab, var(--accent) 70%, #7dd3fc); }
+.sidebar-logo > span:nth-child(3) { height: 9px; animation-delay: 0.36s; }
 @keyframes mlSidebarBar {
   0%, 100% { transform: scaleY(0.55); }
   50% { transform: scaleY(1); }
@@ -170,6 +210,23 @@
 
 /* ---------------- Style (design family) swatches ---------------- */
 
+.ml-swatch {
+  width: var(--sw, 22px);
+  height: var(--sw, 22px);
+  flex: none;
+  border-radius: 7px;
+  border: 1px solid var(--ml-edge-line);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 2px 6px -2px rgba(15, 20, 34, 0.25);
+}
+.ml-swatch-studio { background: linear-gradient(145deg, #4a4d57, #111216 70%); }
+.ml-swatch-macaron {
+  background: radial-gradient(circle at 25% 25%, #ffe5a3, transparent 55%),
+    radial-gradient(circle at 80% 30%, #ffb3c6, transparent 55%),
+    radial-gradient(circle at 50% 90%, #a8e6cf, transparent 60%),
+    radial-gradient(circle at 15% 85%, #c7b8ff, transparent 55%), #fff7ef;
+}
+.ml-swatch-ice { background: radial-gradient(120% 120% at 28% 22%, #f0f9ff, #7dd3fc 58%, #0369a1); }
+
 .style-dot {
   width: 10px;
   height: 10px;
@@ -195,16 +252,25 @@
   color: var(--muted);
 }
 
-.sidebar-nav { display: flex; flex-direction: column; gap: 2px; flex: none; }
+.sidebar-nav { position: relative; display: flex; flex-direction: column; gap: 2px; flex: none; }
 
 .sidebar-group { margin-top: 16px; }
 .sidebar-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
   padding: 0 10px 6px;
+}
+.sidebar-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--ml-edge-line), transparent);
 }
 
 .nav-item {
@@ -221,13 +287,45 @@
   text-align: left;
   transition: background-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
 }
-.nav-item:hover { background: color-mix(in oklab, var(--ink) 5%, transparent); color: var(--ink); }
+.nav-item { position: relative; z-index: 1; }
+.nav-item:hover:not(.is-active) {
+  background: color-mix(in oklab, var(--ink) 5%, transparent);
+  color: var(--ink);
+  transform: translateX(1px);
+}
+.nav-item:active { transform: scale(0.985); }
+.nav-glider {
+  --g-instant: 0;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--g-top, 0px);
+  height: var(--g-h, 0px);
+  border-radius: 10px;
+  z-index: 0;
+  pointer-events: none;
+  opacity: var(--g-vis, 0);
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--accent) 16%, var(--ml-glass-strong)),
+    color-mix(in oklab, var(--accent) 9%, transparent)
+  );
+  border: 1px solid color-mix(in oklab, var(--accent) 42%, transparent);
+  box-shadow: inset 0 1px 0 var(--ml-sheen), 0 8px 20px -10px color-mix(in oklab, var(--accent) 55%, transparent);
+  transition: top 0.42s var(--spring), height 0.42s var(--spring), opacity var(--dur-2) var(--ease);
+  will-change: top, height;
+}
+.nav-glider[style*='--g-instant: 1'] { transition: opacity var(--dur-2) var(--ease); }
 .nav-item.is-sub { height: 32px; font-size: 12.5px; font-weight: 500; padding-left: 12px; }
 .nav-item.is-active {
-  background: var(--ink);
-  color: var(--panel-solid);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 600;
 }
-.nav-item.is-active .nav-count { background: rgba(255, 255, 255, 0.16); color: inherit; }
+.nav-item.is-active .nav-count {
+  background: color-mix(in oklab, var(--accent) 18%, transparent);
+  color: color-mix(in oklab, var(--accent) 80%, var(--ink));
+}
 .nav-item span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-count {
   font-style: normal;
