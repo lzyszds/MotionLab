@@ -1236,8 +1236,11 @@ dialog.dlg {
   max-height: 88vh;
   border-radius: 20px;
   overflow: visible;
+  overscroll-behavior: contain;
 }
 dialog.dlg::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
   background: color-mix(in oklab, var(--ml-veil, #09090b) 58%, transparent);
   -webkit-backdrop-filter: blur(10px) saturate(1.2);
   backdrop-filter: blur(10px) saturate(1.2);
