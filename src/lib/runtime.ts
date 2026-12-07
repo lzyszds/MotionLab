@@ -68,6 +68,19 @@ function markDemoRoot(host: HTMLElement) {
   if (root) root.dataset.demoRoot = '';
 }
 
+/** Unmount: empty the host and strip mount-time inline styles from the root
+    that was just discarded. The demo's CSS is shared by every instance, so it
+    is intentionally never removed here. */
+export function clearMount(host: HTMLElement | null) {
+  if (!host) return;
+  const root = host.querySelector<HTMLElement>('[data-demo-root]');
+  host.innerHTML = '';
+  if (!root) return;
+  delete root.dataset.demoRoot;
+  delete root.dataset.icePreview;
+  for (const prop of ['zoom', 'width', 'max-width']) root.style.removeProperty(prop);
+}
+
 export function mountDemo(host: HTMLElement, demo: Demo): () => void {
   injectDemoCss(demo);
   host.innerHTML = demo.html;
@@ -79,9 +92,7 @@ export function mountDemo(host: HTMLElement, demo: Demo): () => void {
   } catch (err) {
     console.error('[MotionLab] failed to mount', demo.slug, err);
   }
-  return () => {
-    host.innerHTML = '';
-  };
+  return () => clearMount(host);
 }
 
 /** Re-run a demo from scratch (fresh DOM) — used by the replay button. */
@@ -97,10 +108,21 @@ export function replayDemo(host: HTMLElement | null, demo: Demo) {
   }
 }
 
-export function useDemoMount(hostRef: React.RefObject<HTMLElement | null>, demo: Demo | null, mountKey = 0) {
+/** Mounts `demo` into the host while `active`; setting active false clears the
+    host instead of mounting, so off-screen demos can be gated by callers. */
+export function useDemoMount(
+  hostRef: React.RefObject<HTMLElement | null>,
+  demo: Demo | null,
+  mountKey = 0,
+  active = true,
+) {
   useEffect(() => {
     const host = hostRef.current;
-    if (!host || !demo) return;
+    if (!host) return;
+    if (!active || !demo) {
+      if (host.firstChild) clearMount(host);
+      return;
+    }
     return mountDemo(host, demo);
-  }, [hostRef, demo, mountKey]);
+  }, [hostRef, demo, mountKey, active]);
 }

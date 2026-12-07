@@ -58,4 +58,17 @@ export function countOfStyle(style: StyleKey): number {
   return demosOfStyle(style).length;
 }
 
+/* Search helpers: the haystack is built once per demo and reused for every
+   keystroke, so filtering only pays for `includes` on the deferred query. */
+const SEARCH_TEXT = new WeakMap<Demo, string>();
+
+export function searchText(demo: Demo): string {
+  let text = SEARCH_TEXT.get(demo);
+  if (text === undefined) {
+    text = `${demo.name} ${demo.cn} ${demo.cat} ${demo.code} ${demo.tags.join(' ')}`.toLowerCase();
+    SEARCH_TEXT.set(demo, text);
+  }
+  return text;
+}
+
 export { STYLE_KEYS };
