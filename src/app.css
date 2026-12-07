@@ -619,25 +619,31 @@
   flex-direction: column;
   gap: 4px;
   padding-bottom: 80px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ml-edge-line);
   border-radius: var(--radius-2);
-  background: var(--panel-solid);
+  background: var(--ml-glass-strong);
+  box-shadow: inset 0 1px 0 var(--ml-sheen), var(--shadow-sm);
   overflow: hidden;
 }
 .mlist-row {
+  position: relative;
   display: grid;
   grid-template-columns: 52px minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1.4fr) auto;
   align-items: center;
   gap: 14px;
   padding: 10px 14px;
   border-bottom: 1px solid var(--line);
-  transition: background-color var(--dur-1) var(--ease);
+  box-shadow: inset 0 0 0 0 var(--accent);
+  transition: background-color var(--dur-1) var(--ease), box-shadow var(--dur-2) var(--spring);
 }
 .mlist-row:last-child { border-bottom: 0; }
-.mlist-row:hover { background: color-mix(in oklab, var(--ink) 4%, transparent); }
+.mlist-row:hover {
+  background: color-mix(in oklab, var(--ink) 4%, transparent);
+  box-shadow: inset 3px 0 0 color-mix(in oklab, var(--accent) 45%, transparent);
+}
 .mlist-row.is-selected {
   background: color-mix(in oklab, var(--accent) 8%, transparent);
-  box-shadow: inset 2px 0 0 var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 .mlist-code {
   font-family: var(--font-mono);
@@ -711,30 +717,44 @@
   padding-bottom: 24px;
 }
 .split-list {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--ml-edge-line);
   border-radius: var(--radius-2);
-  background: var(--panel-solid);
+  background: var(--ml-glass-strong);
+  box-shadow: inset 0 1px 0 var(--ml-sheen), var(--shadow-sm);
   padding: 6px;
   height: var(--split-h);
   overflow-y: auto;
 }
+.split-glider {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: var(--g-top, 0);
+  height: var(--g-h, 0);
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--accent) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 32%, transparent);
+  opacity: var(--g-vis, 0);
+  pointer-events: none;
+  transition: top var(--dur-3) var(--spring), height var(--dur-3) var(--spring),
+    opacity var(--dur-2) var(--ease);
+}
 .split-item {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 6px;
   padding: 2px 4px 2px 2px;
   border-radius: 10px;
-  border: 1px solid transparent;
-  transition: background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
+  transition: background-color var(--dur-1) var(--ease);
 }
-.split-item:hover { background: color-mix(in oklab, var(--ink) 4%, transparent); }
-.split-item.is-active {
-  background: color-mix(in oklab, var(--accent) 6%, transparent);
-  border-color: color-mix(in oklab, var(--accent) 35%, transparent);
-}
+.split-item:hover:not(.is-active) { background: color-mix(in oklab, var(--ink) 4%, transparent); }
+.split-item:focus-within { background: color-mix(in oklab, var(--ink) 4%, transparent); }
 .split-item-main {
   display: flex;
   align-items: center;
@@ -812,24 +832,64 @@
 /* ---------------- Motion card ---------------- */
 
 .ml-card {
+  --card-edge: transparent;
+  position: relative;
   display: flex;
   flex-direction: column;
   border-radius: 18px;
   border: 1px solid var(--line);
-  background: var(--panel-solid);
-  overflow: hidden;
-  box-shadow: var(--shadow-sm);
-  transition: border-color var(--dur-2) var(--ease), transform var(--dur-2) var(--ease),
+  background: var(--ml-glass-strong);
+  box-shadow: inset 0 1px 0 var(--ml-sheen), var(--shadow-sm);
+  transition: border-color var(--dur-2) var(--ease), transform var(--dur-2) var(--spring),
     box-shadow var(--dur-2) var(--ease);
 }
-.ml-card:hover {
-  border-color: var(--line-strong);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
+/* staggered entrance: only the first screenful, only on view switches */
+.ml-card.is-in {
+  animation: mlCardIn var(--dur-3) var(--ease) both;
+  animation-delay: calc(min(var(--i, 0), 12) * 28ms);
 }
+@keyframes mlCardIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+/* 1px edge light that follows the pointer across the card (not the widgets) */
+.ml-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  padding: 1px;
+  background: radial-gradient(240px circle at var(--cx, -100px) var(--cy, -100px), var(--ml-edge-glow), transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: var(--card-edge);
+  pointer-events: none;
+  transition: opacity var(--dur-2) var(--ease);
+}
+.ml-card:hover { --card-edge: 1; border-color: var(--line-strong); }
 .ml-card.is-selected {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent), var(--shadow-md);
+  border-color: color-mix(in oklab, var(--accent) 70%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 60%, transparent),
+    0 0 26px -6px color-mix(in oklab, var(--accent) 35%, transparent), var(--shadow-md);
+}
+/* selection badge, mirroring the "选择" button state */
+.ml-card.is-selected .ml-card-stage::after {
+  content: '✓ 已选';
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  z-index: 5;
+  translate: -50% 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  background: var(--accent);
+  color: var(--accent-ink);
+  pointer-events: none;
 }
 
 .mstage {
@@ -849,6 +909,12 @@
   inset: 0;
   background: radial-gradient(circle at 50% 0%, var(--s-glow), transparent 68%);
   pointer-events: none;
+}
+/* pointer-lit floor on top of the stage's own gradient */
+.ml-card-stage::before {
+  background:
+    radial-gradient(180px circle at var(--mx, 50%) var(--my, 30%), color-mix(in oklab, var(--s-fg) 9%, transparent), transparent 70%),
+    radial-gradient(circle at 50% 0%, var(--s-glow), transparent 68%);
 }
 /* light override lives with the motion stage tokens in index.css */
 .ml-card-host {
@@ -881,12 +947,15 @@
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  background: color-mix(in oklab, var(--s-fg) 10%, transparent);
+  border: 1px solid color-mix(in oklab, var(--s-fg) 14%, transparent);
+  background: color-mix(in oklab, var(--s-fg) 8%, transparent);
+  -webkit-backdrop-filter: blur(8px) saturate(1.2);
+  backdrop-filter: blur(8px) saturate(1.2);
   color: color-mix(in oklab, var(--s-fg) 65%, transparent);
   /* Stands in for "click the stage to open" — the stage itself is now owned by
      the demo widget, so this is the explicit way into the detail sheet. */
   transition: background-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease),
-    transform var(--dur-1) var(--ease);
+    border-color var(--dur-1) var(--ease), transform var(--dur-1) var(--ease);
 }
 /* 24px hit area without enlarging the pill visually (WCAG 2.5.8) */
 .stage-hint::before { content: ''; position: absolute; inset: -6px; border-radius: 999px; }
@@ -944,9 +1013,13 @@
   width: 26px;
   height: 26px;
   border-radius: 999px;
-  background: color-mix(in oklab, var(--s-fg, #f4f4f5) 10%, transparent);
+  border: 1px solid color-mix(in oklab, var(--s-fg, #f4f4f5) 14%, transparent);
+  background: color-mix(in oklab, var(--s-fg, #f4f4f5) 8%, transparent);
+  -webkit-backdrop-filter: blur(8px) saturate(1.2);
+  backdrop-filter: blur(8px) saturate(1.2);
   color: color-mix(in oklab, var(--s-fg, #f4f4f5) 72%, transparent);
-  transition: background-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+  transition: background-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease);
 }
 .stage-th:hover {
   background: color-mix(in oklab, var(--s-fg, #f4f4f5) 20%, transparent);
@@ -1006,11 +1079,19 @@
   gap: 16px;
   padding: 8px 8px 8px 16px;
   border-radius: 999px;
-  background: var(--ink);
-  color: var(--panel-solid);
-  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--ml-edge);
+  background: color-mix(in oklab, var(--panel) 72%, transparent);
+  -webkit-backdrop-filter: blur(var(--ml-blur)) saturate(var(--ml-sat));
+  backdrop-filter: blur(var(--ml-blur)) saturate(var(--ml-sat));
+  color: var(--ink);
+  box-shadow: inset 0 1px 0 var(--ml-sheen), var(--ml-shadow-3);
   z-index: 40;
+  /* clears the toast stack when one is up */
+  /* clear of the toast stack */
+  margin-bottom: calc(var(--toasts, 0) * 44px);
+  transition: margin-bottom var(--dur-2) var(--ease);
   animation: mlSelbarIn var(--dur-3) var(--spring);
+  transition: margin-bottom var(--dur-2) var(--ease);
   max-width: calc(100vw - 32px);
 }
 @keyframes mlSelbarIn {
@@ -1021,24 +1102,45 @@
 .selbar-count b { font-family: var(--font-mono); }
 .selbar-actions { display: flex; gap: 6px; }
 .selbar .btn {
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in oklab, var(--ink) 7%, transparent);
   border-color: transparent;
   color: inherit;
   box-shadow: none;
 }
-.selbar .btn:hover { background: rgba(255, 255, 255, 0.18); transform: none; }
-.selbar .btn.is-ghost:hover { background: rgba(255, 255, 255, 0.1); }
+.selbar .btn:hover { background: color-mix(in oklab, var(--ink) 13%, transparent); transform: none; }
+.selbar .btn.is-ghost { background: transparent; }
+.selbar .btn.is-ghost:hover { background: color-mix(in oklab, var(--ink) 7%, transparent); }
 .selbar .btn.is-accent { background: var(--accent); color: var(--accent-ink); }
+.selbar .btn.is-accent:hover { background: color-mix(in oklab, var(--accent) 88%, var(--ink)); }
+.selbar-count b {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
 
 .empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  padding: 80px 20px;
+  margin-top: 12px;
+  padding: 64px 20px;
+  border: 1px dashed var(--ml-edge-line);
+  border-radius: var(--radius-3);
+  background:
+    radial-gradient(60% 80% at 50% 0%, color-mix(in oklab, var(--accent) 8%, transparent), transparent 70%),
+    var(--ml-glass);
   color: var(--muted);
   font-size: 14px;
+  text-align: center;
 }
+.empty-state p { color: var(--ink); font-weight: 600; }
+.empty-state small { max-width: 46ch; line-height: 1.6; }
 
 /* ---------------- Code block ---------------- */
 

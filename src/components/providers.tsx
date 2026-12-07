@@ -35,7 +35,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   return (
     <ToastCtx.Provider value={{ toast }}>
-      {children}
+      {/* wraps the page so the selection bar can lift clear of the toast stack */}
+      <div className="toast-layer" style={{ '--toasts': items.length } as React.CSSProperties}>
+        {children}
+      </div>
       <div className="toast-stack" role="status" aria-live="polite">
         {items.map((t) => (
           <div key={t.id} className={`toast toast-${t.tone}`}>

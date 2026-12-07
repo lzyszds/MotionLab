@@ -1,4 +1,4 @@
-import { memo, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { Check, Download, FileCode2, RotateCw, Sparkles, Sun, Moon, Plus, Maximize2 } from 'lucide-react';
 import type { Demo } from '../data';
 import { useDemoMount, replayDemo } from '../lib/runtime';
@@ -12,6 +12,63 @@ interface Props {
   onToggleSelect: (slug: string) => void;
   onOpenDetail: (demo: Demo) => void;
   onAddToStudio: (demo: Demo) => void;
+  /** position in the grid — drives the staggered entrance */
+  index?: number;
+  /** key of the current view; a change replays the entrance */
+  viewKey?: number;
+}
+
+/* Pointer-following light: the card edge and the stage floor. Skipped over the
+   widget itself, so demos that read --mx/--my (ice) keep their own values. */
+function useGlow(ref: React.RefObject<HTMLElement | null>) {
+  const raf = useRef(0);
+  return (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType === 'touch') return;
+    const el = ref.current;
+    if (!el) return;
+    const t = e.target as HTMLElement;
+    const stage = el.querySelector<HTMLElement>('.ml-card-stage');
+    const overWidget = !!t.closest('.ml-card-host');
+    const leave = e.type === 'pointerleave' || !el.contains(t);
+    if (!overWidget) {
+      if (stage) {
+        const r = stage.getBoundingClientRect();
+        stage.style.setProperty('--mx', leave ? '50%' : `${e.clientX - r.left}px`);
+        stage.style.setProperty('--my', leave ? '30%' : `${e.clientY - r.top}px`);
+      }
+      if (!leave && t.closest('.ml-card-stage') && !t.closest('.ml-card-body')) {
+        const r = el.getBoundingClientRect();
+        const x = e.clientX - r.left;
+        const y = e.clientY - r.top;
+        cancelAnimationFrame(raf.current);
+        raf.current = requestAnimationFrame(() => {
+          el.style.setProperty('--cx', `${x}px`);
+          el.style.setProperty('--cy', `${y}px`);
+        });
+      }
+    }
+    if (leave) {
+      el.style.setProperty('--cx', '-100px');
+      el.style.setProperty('--cy', '-100px');
+    }
+  };
+}
+
+function useDelayedFlag(key: unknown) {
+  const [state, setState] = useState({ key, on: false });
+  if (state.key !== key) setState({ key, on: false });
+  const on = state.key === key && state.on;
+  useEffect(() => {
+    let b = 0;
+    const a = requestAnimationFrame(() => {
+      b = requestAnimationFrame(() => setState((s) => ({ ...s, on: true })));
+    });
+    return () => {
+      cancelAnimationFrame(a);
+      if (b) cancelAnimationFrame(b);
+    };
+  }, [key]);
+  return on;
 }
 
 export const MotionCard = memo(function MotionCard({
@@ -20,6 +77,8 @@ export const MotionCard = memo(function MotionCard({
   onToggleSelect,
   onOpenDetail,
   onAddToStudio,
+  index = 0,
+  viewKey,
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [light, setLight] = useState(false);
@@ -31,8 +90,23 @@ export const MotionCard = memo(function MotionCard({
   const toast = useToast();
   useDemoMount(hostRef, demo, mountKey);
 
+  // Entrance runs once per view switch: two frames to let the browser paint
+  // the hidden state, then the CSS animation takes over.
+  const isIn = useDelayedFlag(viewKey);
+
+  const cardRef = useRef<HTMLElement>(null);
+  const glow = useGlow(cardRef);
+
   return (
-    <article className={`ml-card${selected ? ' is-selected' : ''}`} data-demo-card data-slug={demo.slug}>
+    <article
+      ref={cardRef}
+      className={`ml-card${selected ? ' is-selected' : ''}${isIn ? ' is-in' : ''}`}
+      data-demo-card
+      data-slug={demo.slug}
+      style={{ '--i': Math.min(index, 12) } as React.CSSProperties}
+      onPointerMove={glow}
+      onPointerLeave={glow}
+    >
       <div
         className={`stage mstage ml-card-stage style-${demo.style}${light ? ' is-light' : ''}`}
         onClick={(e) => {

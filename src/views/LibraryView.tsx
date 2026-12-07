@@ -134,6 +134,7 @@ export function LibraryView({
   // master-detail stage, so the family pins the split view and hides others.
   const lockedSplit = style === 'ice';
   const viewMode: ViewMode = lockedSplit ? 'split' : view;
+  const [viewTick, setViewTick] = useState(0);
 
   // the tools row frosts once it pins under the topbar
   useEffect(() => {
@@ -181,6 +182,33 @@ export function LibraryView({
     return found ?? list[0] ?? null;
   }, [list, splitSlug]);
 
+  const splitListRef = useRef<HTMLDivElement>(null);
+  // tracks the active row in the master list, like the sidebar glider
+  const splitActive = splitDemo?.slug;
+  useEffect(() => {
+    const list = splitListRef.current;
+    const glider = list?.querySelector<HTMLElement>('.split-glider');
+    if (!list || !glider) return;
+    const measure = () => {
+      const item = list.querySelector<HTMLElement>('[data-slug][aria-current="true"], .split-item.is-active');
+      if (!item || item.offsetParent === null) {
+        glider.style.setProperty('--g-vis', '0');
+        return;
+      }
+      glider.style.setProperty('--g-top', `${item.offsetTop}px`);
+      glider.style.setProperty('--g-h', `${item.offsetHeight}px`);
+      glider.style.setProperty('--g-vis', '1');
+    };
+    measure();
+    list.addEventListener('scroll', measure, { passive: true });
+    const ro = new ResizeObserver(measure);
+    ro.observe(list);
+    return () => {
+      list.removeEventListener('scroll', measure);
+      ro.disconnect();
+    };
+  }, [splitActive, list, viewMode]);
+
   return (
     <div className="library">
       <header className={`library-head${stuck ? ' is-stuck' : ''}`}>
@@ -224,7 +252,11 @@ export function LibraryView({
               className="view-switch"
               label="视图方式"
               value={view}
-              onChange={setView}
+              onChange={(v) => {
+                setView(v);
+                // replay the grid entrance on every switch, even back to the same view
+                setViewTick((t) => t + 1);
+              }}
               items={[
                 { value: 'grid', ariaLabel: '网格视图', icon: <LayoutGrid size={15} aria-hidden /> },
                 { value: 'list', ariaLabel: '列表视图', icon: <List size={15} aria-hidden /> },
@@ -258,10 +290,12 @@ export function LibraryView({
         </div>
       ) : viewMode === 'grid' ? (
         <div className="mgrid mgrid-fixed" style={{ '--grid-cols': cols } as React.CSSProperties}>
-          {list.map((demo) => (
+          {list.map((demo, i) => (
             <MotionCard
               key={demo.slug}
               demo={demo}
+              index={i}
+              viewKey={viewTick}
               selected={selected.includes(demo.slug)}
               onToggleSelect={onToggleSelect}
               onOpenDetail={onOpenDetail}
@@ -343,7 +377,8 @@ export function LibraryView({
         </div>
       ) : (
         <div className="split-layout">
-          <div className="split-list" role="list" aria-label="动效列表">
+          <div className="split-list" role="list" aria-label="动效列表" ref={splitListRef}>
+            <span className="split-glider" aria-hidden />
             {list.map((demo) => {
               const active = splitDemo?.slug === demo.slug;
               const isSel = selected.includes(demo.slug);
