@@ -19,39 +19,149 @@ interface Props {
 }
 
 /* Pointer-following light: the card edge and the stage floor. Skipped over the
-   widget itself, so demos that read --mx/--my (ice) keep their own values. */
+   widget itself, so demos that read --mx/--my (ice) keep their own values.
+   Rects are measured on enter, on resize and on a mid-hover scroll; each move
+   is then arithmetic plus one rAF carrying the latest position. Position is a
+   ref, not state, so moving never re-renders the card. */
+const NO_STOP = () => {};
 function useGlow(ref: React.RefObject<HTMLElement | null>) {
   const raf = useRef(0);
-  return (e: React.PointerEvent<HTMLElement>) => {
-    if (e.pointerType === 'touch') return;
-    const el = ref.current;
-    if (!el) return;
-    const t = e.target as HTMLElement;
-    const stage = el.querySelector<HTMLElement>('.ml-card-stage');
-    const overWidget = !!t.closest('.ml-card-host');
-    const leave = e.type === 'pointerleave' || !el.contains(t);
-    if (!overWidget) {
-      if (stage) {
-        const r = stage.getBoundingClientRect();
-        stage.style.setProperty('--mx', leave ? '50%' : `${e.clientX - r.left}px`);
-        stage.style.setProperty('--my', leave ? '30%' : `${e.clientY - r.top}px`);
-      }
-      if (!leave && t.closest('.ml-card-stage') && !t.closest('.ml-card-body')) {
-        const r = el.getBoundingClientRect();
-        const x = e.clientX - r.left;
-        const y = e.clientY - r.top;
-        cancelAnimationFrame(raf.current);
-        raf.current = requestAnimationFrame(() => {
-          el.style.setProperty('--cx', `${x}px`);
-          el.style.setProperty('--cy', `${y}px`);
-        });
-      }
+  const geo = useRef<{ stage: HTMLElement | null; cardRect: DOMRect; stageRect: DOMRect | null } | null>(null);
+  const ptr = useRef({ x: 0, y: 0, edge: false, overWidget: false });
+  const stop = useRef<() => void>(NO_STOP);
+
+  const enter = (card: HTMLElement) => {
+    const stage = card.querySelector<HTMLElement>('.ml-card-stage');
+    const measure = () => {
+      geo.current = { stage, cardRect: card.getBoundingClientRect(), stageRect: stage?.getBoundingClientRect() ?? null };
+    };
+    measure();
+    const leave = () => {
+      stop.current();
+      stop.current = NO_STOP;
+    };
+    // Bound to window, not just React's onPointerLeave: remounting a demo swaps
+    // the node under the pointer (an inner pointerleave looks like leaving).
+    const onOver = (e: PointerEvent) => {
+      if (!card.contains(e.target as Node)) leave();
+      else if (raf.current === 0) measure(); // e.g. re-entering over the fresh node
+    };
+    const onOut = (e: PointerEvent) => {
+      if (!e.relatedTarget) leave(); // pointer left the window
+    };
+    // live only while the pointer is inside this card
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    ro?.observe(card);
+    window.addEventListener('scroll', measure, { passive: true, capture: true });
+    window.addEventListener('pointerover', onOver, { passive: true, capture: true });
+    window.addEventListener('pointerout', onOut, { passive: true, capture: true });
+    window.addEventListener('blur', leave);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('scroll', measure, { capture: true });
+      window.removeEventListener('pointerover', onOver, { capture: true });
+      window.removeEventListener('pointerout', onOut, { capture: true });
+      window.removeEventListener('blur', leave);
+      cancelAnimationFrame(raf.current);
+      raf.current = 0;
+      geo.current = null;
+      card.style.setProperty('--cx', '-100px');
+      card.style.setProperty('--cy', '-100px');
+      stage?.style.removeProperty('--mx');
+      stage?.style.removeProperty('--my');
+    };
+  };
+
+  const flush = () => {
+    raf.current = 0;
+    const g = geo.current;
+    if (!g) return;
+    const { x, y, edge, overWidget } = ptr.current;
+    // over the widget: hold the floor light, like the previous behaviour
+    if (!overWidget && g.stage) {
+      const r = g.stageRect!;
+      g.stage.style.setProperty('--mx', `${x - r.left}px`);
+      g.stage.style.setProperty('--my', `${y - r.top}px`);
     }
-    if (leave) {
-      el.style.setProperty('--cx', '-100px');
-      el.style.setProperty('--cy', '-100px');
+    if (edge) {
+      const card = ref.current;
+      if (!card) return;
+      card.style.setProperty('--cx', `${x - g.cardRect.left}px`);
+      card.style.setProperty('--cy', `${y - g.cardRect.top}px`);
     }
   };
+
+  useEffect(() => () => stop.current(), []);
+
+  // pointerenter starts the tracking, pointermove feeds it; leaving ends it (enter())
+  return (e: React.PointerEvent<HTMLElement>) => {
+    const card = ref.current;
+    if (e.pointerType === 'touch' || !card) return;
+    if (stop.current === NO_STOP) stop.current = enter(card);
+    const t = e.target as Element;
+    ptr.current = { x: e.clientX, y: e.clientY, edge: !!t.closest('.ml-stage-bg'), overWidget: !!t.closest('.ml-card-host') };
+    if (!raf.current) raf.current = requestAnimationFrame(flush);
+  };
+}
+
+/* =========================================================================
+   Demos mount eagerly (as they always did) and are cleared again once their
+   card is more than a screen away. Mounting eagerly is deliberate: a mount
+   gated on an observer never lands on the first paint (the observer has not
+   run yet) nor on a card React 19 prewarms, while an eager mount survives
+   prewarming and can be cleared right after. The far band arrives as a class
+   on the card (`is-far`, for CSS); the state below is one update per frame.
+   ========================================================================= */
+const nearCards = new Set<Element>();
+const farCards = new Set<Element>();
+let bands: IntersectionObserver[] | null = null;
+let bandFlush = 0;
+const bandPosts = new Set<() => void>();
+function flushBands() {
+  if (bandFlush) return;
+  bandFlush = requestAnimationFrame(() => {
+    bandFlush = 0;
+    for (const post of bandPosts) post();
+  });
+}
+function observeBands(el: Element, post: () => void) {
+  if (typeof IntersectionObserver === 'undefined') return () => {};
+  bands ??= [
+    new IntersectionObserver((es) => {
+      for (const e of es) {
+        if (e.isIntersecting) nearCards.add(e.target);
+        else nearCards.delete(e.target);
+      }
+      flushBands();
+    }, { rootMargin: '240px 0px' }),
+    new IntersectionObserver((es) => {
+      for (const e of es) {
+        if (e.isIntersecting) farCards.delete(e.target);
+        else farCards.add(e.target);
+      }
+      flushBands();
+    }, { rootMargin: '200% 0px' }),
+  ];
+  for (const io of bands) io.observe(el);
+  bandPosts.add(post);
+  return () => {
+    for (const io of bands ?? []) io.unobserve(el);
+    nearCards.delete(el);
+    farCards.delete(el);
+    bandPosts.delete(post);
+  };
+}
+
+/* `active` = the card's demo should stay mounted (the card is not far away). */
+function useProximity(ref: React.RefObject<HTMLElement | null>) {
+  const [active, setActive] = useState(true);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const post = () => setActive(!farCards.has(el));
+    return observeBands(el, post);
+  }, [ref]);
+  return active;
 }
 
 function useDelayedFlag(key: unknown) {
@@ -80,7 +190,10 @@ export const MotionCard = memo(function MotionCard({
   index = 0,
   viewKey,
 }: Props) {
+  const cardRef = useRef<HTMLElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
+  // far cards drop their demo (and are skipped by CSS) until they scroll back
+  const active = useProximity(hostRef);
   const [light, setLight] = useState(false);
   // Remembers where/what the gesture started on, so operating an inner widget
   // (slider, fader, draggable card) never opens the detail sheet by accident.
@@ -88,14 +201,14 @@ export const MotionCard = memo(function MotionCard({
   // remount key forces a fresh DOM + init() so theme switches start clean
   const [mountKey, setMountKey] = useState(0);
   const toast = useToast();
-  useDemoMount(hostRef, demo, mountKey);
+  useDemoMount(hostRef, demo, mountKey, active);
 
   // Entrance runs once per view switch: two frames to let the browser paint
   // the hidden state, then the CSS animation takes over.
   const isIn = useDelayedFlag(viewKey);
 
-  const cardRef = useRef<HTMLElement>(null);
   const glow = useGlow(cardRef);
+  const far = !active;
 
   return (
     <article
@@ -104,11 +217,12 @@ export const MotionCard = memo(function MotionCard({
       data-demo-card
       data-slug={demo.slug}
       style={{ '--i': Math.min(index, 12) } as React.CSSProperties}
+      onPointerEnter={glow}
       onPointerMove={glow}
       onPointerLeave={glow}
     >
       <div
-        className={`stage mstage ml-card-stage style-${demo.style}${light ? ' is-light' : ''}`}
+        className={`stage mstage ml-card-stage ml-stage-bg style-${demo.style}${light ? ' is-light' : ''}`}
         onClick={(e) => {
           // Operating an inner widget must never open the sheet.
           if (pd.current.onWidget) return;
@@ -167,11 +281,14 @@ export const MotionCard = memo(function MotionCard({
             className="stage-th"
             title="重播"
             aria-label="重播动效"
-            onClick={() => replayDemo(hostRef.current, demo)}
+            // mounted demos only replay (a far card without a demo is left alone)
+            onClick={() => replayDemo(active ? hostRef.current : null, demo)}
           >
             <RotateCw size={12} aria-hidden />
           </button>
         </div>
+        {/* placeholder while scrolled far away and the demo is unmounted */}
+        {far && <div className="ml-card-skel" aria-hidden="true" />}
         <div className="ml-card-host" ref={hostRef} />
       </div>
 
