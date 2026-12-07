@@ -1,0 +1,411 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Search, X, CheckSquare, Download, Package, LayoutGrid, List, Rows3, Check, Plus, FileCode2, Sparkles, RotateCw, Sun, Moon } from 'lucide-react';
+import { STYLES, countOfStyle, demosOfStyle, sectionsOfStyle, type Demo, type StyleKey } from '../data';
+import { MotionCard } from '../components/MotionCard';
+import { collectionToMarkdown, demoToMarkdown } from '../lib/exporters';
+import { downloadFile } from '../lib/clipboard';
+import { useToast } from '../components/hooks';
+import { useDemoMount, replayDemo } from '../lib/runtime';
+
+type ViewMode = 'grid' | 'list' | 'split';
+const VIEW_KEY = 'motionlab.view';
+const COLS_KEY = 'motionlab.gridCols';
+const GRID_COLS = [2, 3, 4, 5] as const;
+type GridCols = (typeof GRID_COLS)[number];
+
+function readView(): ViewMode {
+  try {
+    const v = localStorage.getItem(VIEW_KEY);
+    if (v === 'list' || v === 'split') return v;
+  } catch {
+    /* noop */
+  }
+  return 'grid';
+}
+
+function readCols(): GridCols {
+  try {
+    const n = Number(localStorage.getItem(COLS_KEY));
+    if ((GRID_COLS as readonly number[]).includes(n)) return n as GridCols;
+  } catch {
+    /* noop */
+  }
+  return 4;
+}
+
+/* Master-detail preview: the selected demo on a large stage, its own light /
+   replay controls, and a compact picking list on the left. */
+function SplitPreview({ demo }: { demo: Demo }) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const [light, setLight] = useState(false);
+  const [mountKey, setMountKey] = useState(0);
+  useDemoMount(hostRef, demo, mountKey);
+
+  return (
+    <div className="split">
+      <div className="split-stage-wrap">
+        <div className="split-stage-head">
+          <div className="split-stage-title">
+            <span className="split-code">{demo.code}</span>
+            <div>
+              <b>{demo.name}</b>
+              <small>{demo.cn}</small>
+            </div>
+          </div>
+          <div className="split-stage-tools">
+            <button
+              type="button"
+              className="stage-th"
+              title={light ? '切到暗色舞台' : '切到亮色舞台'}
+              aria-label={light ? '切到暗色舞台' : '切到亮色舞台'}
+              onClick={() => {
+                setLight((v) => !v);
+                setMountKey((k) => k + 1);
+              }}
+            >
+              {light ? <Moon size={13} aria-hidden /> : <Sun size={13} aria-hidden />}
+            </button>
+            <button
+              type="button"
+              className="stage-th"
+              title="重播"
+              aria-label="重播动效"
+              onClick={() => replayDemo(hostRef.current, demo)}
+            >
+              <RotateCw size={13} aria-hidden />
+            </button>
+          </div>
+        </div>
+        <div className={`stage mstage split-stage style-${demo.style}${light ? ' is-light' : ''}`}>
+          <div className="ml-card-host" ref={hostRef} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface Props {
+  style: StyleKey;
+  section: string | null;
+  selected: string[];
+  onToggleSelect: (slug: string) => void;
+  onClearSelection: () => void;
+  onOpenDetail: (demo: Demo) => void;
+  onAddToStudio: (demo: Demo) => void;
+  onExportSelection: () => void;
+}
+
+export function LibraryView({
+  style,
+  section,
+  selected,
+  onToggleSelect,
+  onClearSelection,
+  onOpenDetail,
+  onAddToStudio,
+  onExportSelection,
+}: Props) {
+  const [query, setQuery] = useState('');
+  const [view, setView] = useState<ViewMode>(readView);
+  const [cols, setCols] = useState<GridCols>(readCols);
+  const [splitSlug, setSplitSlug] = useState<string | null>(null);
+  const toast = useToast();
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(VIEW_KEY, view);
+    } catch {
+      /* noop */
+    }
+  }, [view]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(COLS_KEY, String(cols));
+    } catch {
+      /* noop */
+    }
+  }, [cols]);
+
+  const demos = useMemo(() => demosOfStyle(style), [style]);
+  const total = countOfStyle(style);
+  const sectionMeta = sectionsOfStyle(style).find((s) => s.key === section) ?? null;
+
+  const list = useMemo(() => {
+    const base = sectionMeta ? demos.filter((d) => sectionMeta.slugs.includes(d.slug)) : demos;
+    const q = query.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter((d) => {
+      const hay = `${d.name} ${d.cn} ${d.cat} ${d.code} ${d.tags.join(' ')}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [demos, sectionMeta, query]);
+
+  const selectedDemos = useMemo(() => demos.filter((d) => selected.includes(d.slug)), [demos, selected]);
+
+  // split view: keep the last picked demo, fall back to the first in the list
+  const splitDemo = useMemo<Demo | null>(() => {
+    const found = splitSlug ? list.find((d) => d.slug === splitSlug) : undefined;
+    return found ?? list[0] ?? null;
+  }, [list, splitSlug]);
+
+  return (
+    <div className="library">
+      <header className="library-head">
+        <div className="library-title">
+          <h1>{sectionMeta ? sectionMeta.name : '全部微动效'}</h1>
+          <p>{sectionMeta?.desc ?? STYLES[style].desc}</p>
+        </div>
+        <div className="library-tools">
+          <label className="search-field">
+            <Search size={15} aria-hidden />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="搜索名称 / 编号 / 标签…"
+              aria-label="搜索动效"
+            />
+            {query && (
+              <button type="button" className="search-clear" onClick={() => setQuery('')} aria-label="清空搜索">
+                <X size={14} aria-hidden />
+              </button>
+            )}
+          </label>
+
+          {view === 'grid' && (
+            <div className="cols-switch" role="group" aria-label="每行列数">
+              {GRID_COLS.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  className={`cols-opt${cols === n ? ' is-on' : ''}`}
+                  onClick={() => setCols(n)}
+                  aria-label={`每行 ${n} 个`}
+                  aria-pressed={cols === n}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="view-switch" role="group" aria-label="视图方式">
+            <button
+              type="button"
+              className={`view-opt${view === 'grid' ? ' is-on' : ''}`}
+              onClick={() => setView('grid')}
+              aria-label="网格视图"
+              aria-pressed={view === 'grid'}
+            >
+              <LayoutGrid size={15} aria-hidden />
+            </button>
+            <button
+              type="button"
+              className={`view-opt${view === 'list' ? ' is-on' : ''}`}
+              onClick={() => setView('list')}
+              aria-label="列表视图"
+              aria-pressed={view === 'list'}
+            >
+              <List size={15} aria-hidden />
+            </button>
+            <button
+              type="button"
+              className={`view-opt${view === 'split' ? ' is-on' : ''}`}
+              onClick={() => setView('split')}
+              aria-label="主从预览"
+              aria-pressed={view === 'split'}
+            >
+              <Rows3 size={15} aria-hidden />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="library-stats">
+        <span className="chip mono">
+          {list.length} / {sectionMeta?.count ?? total}
+        </span>
+        <span className="library-hint">点击组件直接交互 · 舞台右上角切换明暗与重播</span>
+      </div>
+
+      {total === 0 ? (
+        <div className="empty-state">
+          <p>「{STYLES[style].label}」风格还没有组件</p>
+          <small>新组件会按类型分别设计，新增到该风格后出现在这里。</small>
+        </div>
+      ) : list.length === 0 ? (
+        <div className="empty-state">
+          <p>没有匹配「{query}」的动效</p>
+          <button type="button" className="btn is-sm" onClick={() => setQuery('')}>
+            清空搜索
+          </button>
+        </div>
+      ) : view === 'grid' ? (
+        <div className="mgrid mgrid-fixed" style={{ '--grid-cols': cols } as React.CSSProperties}>
+          {list.map((demo) => (
+            <MotionCard
+              key={demo.slug}
+              demo={demo}
+              selected={selected.includes(demo.slug)}
+              onToggleSelect={onToggleSelect}
+              onOpenDetail={onOpenDetail}
+              onAddToStudio={onAddToStudio}
+            />
+          ))}
+        </div>
+      ) : view === 'list' ? (
+        <div className="mlist" role="list">
+          {list.map((demo) => {
+            const isSel = selected.includes(demo.slug);
+            return (
+              <div
+                key={demo.slug}
+                role="listitem"
+                className={`mlist-row${isSel ? ' is-selected' : ''}`}
+                data-slug={demo.slug}
+              >
+                <span className="mlist-code">{demo.code}</span>
+                <button
+                  type="button"
+                  className="mlist-name"
+                  onClick={() => onOpenDetail(demo)}
+                  title="打开体验与代码"
+                >
+                  <b>{demo.name}</b>
+                  <small>{demo.cn}</small>
+                </button>
+                <span className="mlist-cat chip mono is-quiet">{demo.sectionLabel}</span>
+                <span className="mlist-tags">
+                  {demo.tags.slice(0, 2).map((t) => (
+                    <span key={t} className="chip mono is-quiet">#{t}</span>
+                  ))}
+                </span>
+                <div className="mlist-actions">
+                  <button
+                    type="button"
+                    className={`mlist-select${isSel ? ' is-on' : ''}`}
+                    onClick={() => onToggleSelect(demo.slug)}
+                    aria-pressed={isSel}
+                    aria-label={isSel ? '取消选择' : '选择'}
+                  >
+                    {isSel ? <Check size={14} aria-hidden /> : <Plus size={14} aria-hidden />}
+                  </button>
+                  <button
+                    type="button"
+                    className="mlist-icon"
+                    onClick={() => onOpenDetail(demo)}
+                    title="查看详情与导出"
+                    aria-label="查看详情与导出"
+                  >
+                    <FileCode2 size={15} aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    className="mlist-icon"
+                    onClick={() => onAddToStudio(demo)}
+                    title="加入 Studio"
+                    aria-label="加入工作台"
+                  >
+                    <Sparkles size={15} aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    className="mlist-icon"
+                    onClick={() => {
+                      downloadFile(`${demo.slug}.md`, demoToMarkdown(demo), 'text/markdown;charset=utf-8');
+                      toast(`已下载 ${demo.slug}.md`);
+                    }}
+                    title="下载 Markdown"
+                    aria-label="下载 Markdown"
+                  >
+                    <Download size={15} aria-hidden />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="split-layout">
+          <div className="split-list" role="list" aria-label="动效列表">
+            {list.map((demo) => {
+              const active = splitDemo?.slug === demo.slug;
+              const isSel = selected.includes(demo.slug);
+              return (
+                <div
+                  key={demo.slug}
+                  role="listitem"
+                  className={`split-item${active ? ' is-active' : ''}${isSel ? ' is-selected' : ''}`}
+                  data-slug={demo.slug}
+                >
+                  <button
+                    type="button"
+                    className="split-item-main"
+                    onClick={() => setSplitSlug(demo.slug)}
+                    aria-current={active}
+                  >
+                    <span className="split-item-num">{demo.num}</span>
+                    <span className="split-item-text">
+                      <b>{demo.cn}</b>
+                      <small>{demo.name}</small>
+                    </span>
+                  </button>
+                  <div className="split-item-actions">
+                    <button
+                      type="button"
+                      className={`mlist-select is-sm${isSel ? ' is-on' : ''}`}
+                      onClick={() => onToggleSelect(demo.slug)}
+                      aria-pressed={isSel}
+                      aria-label={isSel ? '取消选择' : '选择'}
+                    >
+                      {isSel ? <Check size={13} aria-hidden /> : <Plus size={13} aria-hidden />}
+                    </button>
+                    <button
+                      type="button"
+                      className="mlist-icon is-sm"
+                      onClick={() => onOpenDetail(demo)}
+                      title="详情与导出"
+                      aria-label="详情与导出"
+                    >
+                      <FileCode2 size={14} aria-hidden />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          {/* keyed by slug so switching demos remounts to a clean stage state */}
+          {splitDemo && <SplitPreview key={splitDemo.slug} demo={splitDemo} />}
+        </div>
+      )}
+
+      {selected.length > 0 && (
+        <div className="selbar" role="region" aria-label="已选动效操作">
+          <span className="selbar-count">
+            <CheckSquare size={15} aria-hidden />
+            已选 <b>{selected.length}</b> 个动效
+          </span>
+          <div className="selbar-actions">
+            <button type="button" className="btn is-sm is-ghost" onClick={onClearSelection}>
+              清空
+            </button>
+            <button
+              type="button"
+              className="btn is-sm"
+              onClick={() => {
+                downloadFile('motionlab-selection.md', collectionToMarkdown(selectedDemos), 'text/markdown;charset=utf-8');
+                toast('已下载组合 Markdown');
+              }}
+            >
+              <Download size={13} aria-hidden /> Markdown
+            </button>
+            <button type="button" className="btn is-sm is-accent" onClick={onExportSelection}>
+              <Package size={13} aria-hidden /> 导出给 AI
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

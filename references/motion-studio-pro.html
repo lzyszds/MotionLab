@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Motion Studio Pro — 24 高质感实战微交互组件</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root {
+    --bg: #0a0a0c;
+    --panel: #111114;
+    --surface: #18181c;
+    --fg: #f4f4f5;
+    --muted: #71717a;
+    --border: rgba(255,255,255,0.08);
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    margin: 0;
+  }
+
+  /* Card Chrome */
+  .mcard {
+    background: #101013;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 18px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: border-color .24s var(--ease), transform .32s var(--ease), box-shadow .32s var(--ease);
+  }
+  .mcard:hover {
+    border-color: rgba(255,255,255,0.18);
+    transform: translateY(-2px);
+    box-shadow: 0 20px 40px -24px rgba(var(--s-shadow), 0.85);
+  }
+  .mcard-stage {
+    position: relative;
+    height: 204px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    transition: background-color .28s var(--ease), color .28s var(--ease);
+    --s-bg: #0c0c0e;
+    --s-surface: #17171b;
+    --s-surface-2: #222228;
+    --s-fg: #f4f4f5;
+    --s-inv: #0c0c0e;
+    --s-muted: #8a8a95;
+    --s-border: rgba(255,255,255,0.1);
+    --s-border-strong: rgba(255,255,255,0.22);
+    background: var(--s-bg);
+    color: var(--s-fg);
+  }
+  .mcard-stage.is-light {
+    --s-bg: #f3f4f6;
+    --s-surface: #ffffff;
+    --s-surface-2: #e5e7eb;
+    --s-fg: #111215;
+    --s-inv: #ffffff;
+    --s-muted: #6b7280;
+    --s-border: rgba(15,20,34,0.1);
+    --s-border-strong: rgba(15,20,34,0.24);
+  }
+  .mcard-stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 0%, var(--s-glow), transparent 68%);
+    pointer-events: none;
+  }
+  .mcard-th {
+    opacity: 0;
+    transition: opacity .2s, background-color .2s, transform .25s var(--spring);
+  }
+  .mcard:hover .mcard-th { opacity: 1; }
+  .mcard-th:active { transform: scale(0.88); }
+
+  /* Filter Pills */
+  .mcat {
+    height: 32px; padding: 0 14px; border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.08); background: #141418;
+    font-size: 12.5px; font-weight: 500; color: #a1a1aa;
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    transition: all .22s var(--ease);
+  }
+  .mcat:hover { color: #fff; border-color: rgba(255,255,255,0.2); }
+  .mcat.is-on { background: #f4f4f5; color: #0a0a0c; border-color: #f4f4f5; font-weight: 600; }
+
+  /* ================= 01 Morphing Submit Button ================= */
+  .d01-btn {
+    position: relative; height: 38px; width: 122px; border-radius: 999px;
+    background: var(--s-fg); color: var(--s-inv); border: 0; cursor: pointer;
+    font-size: 12.5px; font-weight: 600; overflow: hidden;
+    box-shadow: 0 10px 24px -10px rgba(var(--s-shadow), 0.6);
+    transition: width .46s var(--spring), background-color .35s var(--ease), color .35s, transform .25s var(--spring), box-shadow .35s;
+  }
+  .d01-btn:active { transform: scale(0.94); }
+  .d01-btn[data-state="loading"] { width: 42px; }
+  .d01-btn[data-state="done"] { width: 112px; background: var(--s-ok); color: var(--s-bg); box-shadow: 0 10px 26px -8px color-mix(in srgb, var(--s-ok) 55%, transparent); }
+  .d01-layer {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px;
+    transition: transform .42s var(--spring), opacity .28s var(--ease), filter .28s var(--ease);
+  }
+  .d01-layer.is-hide-up { transform: translateY(-16px) scale(0.9); opacity: 0; filter: blur(4px); pointer-events: none; }
+  .d01-layer.is-hide-down { transform: translateY(16px) scale(0.9); opacity: 0; filter: blur(4px); pointer-events: none; }
+  .d01-spin {
+    width: 16px; height: 16px; border-radius: 50%;
+    border: 2px solid currentColor; border-top-color: transparent;
+    animation: spin .65s linear infinite;
+  }
+  .d01-check path { stroke-dasharray: 24; stroke-dashoffset: 24; transition: stroke-dashoffset .4s var(--ease) .1s; }
+  .d01-btn[data-state="done"] .d01-check path { stroke-dashoffset: 0; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ================= 02 Inline Confirm Morph ================= */
+  .d02-shell {
+    position: relative; height: 38px; width: 92px; border-radius: 999px;
+    background: var(--s-surface); border: 1px solid var(--s-border);
+    overflow: hidden; transition: width .48s var(--spring), border-color .28s, background-color .28s;
+  }
+  .d02-shell.is-confirm { width: 186px; border-color: rgba(239,68,68,0.4); }
+  .d02-init {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px;
+    font-size: 12px; font-weight: 600; color: #ef4444; background: none; border: 0; cursor: pointer;
+    transition: transform .38s var(--spring), opacity .22s, filter .22s;
+  }
+  .d02-shell.is-confirm .d02-init { transform: translateX(-24px) scale(0.9); opacity: 0; filter: blur(4px); pointer-events: none; }
+  .d02-acts {
+    position: absolute; inset: 0; padding: 4px; display: flex; align-items: center; justify-content: space-between; gap: 5px;
+    transform: translateX(24px) scale(0.92); opacity: 0; filter: blur(4px); pointer-events: none;
+    transition: transform .42s var(--spring), opacity .26s, filter .26s;
+  }
+  .d02-shell.is-confirm .d02-acts { transform: translateX(0) scale(1); opacity: 1; filter: blur(0); pointer-events: auto; }
+  .d02-yes {
+    flex: 1; height: 28px; border-radius: 999px; background: #ef4444; color: #fff;
+    font-size: 11.5px; font-weight: 600; border: 0; cursor: pointer; transition: transform .25s var(--spring), background .2s;
+  }
+  .d02-yes:active { transform: scale(0.93); }
+  .d02-no {
+    width: 28px; height: 28px; border-radius: 50%; background: var(--s-surface-2); color: var(--s-fg);
+    font-size: 11px; border: 0; cursor: pointer; display: grid; place-items: center; transition: transform .25s var(--spring);
+  }
+  .d02-no:active { transform: scale(0.88); }
+
+  /* ================= 03 Undo Toast (Hover Pause) ================= */
+  .d03-toast {
+    position: relative; width: 220px; padding: 9px 12px; border-radius: 12px;
+    background: var(--s-surface); border: 1px solid var(--s-border);
+    box-shadow: 0 14px 28px -12px rgba(var(--s-shadow), 0.55); overflow: hidden;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    transform: translateY(14px) scale(0.92); opacity: 0; filter: blur(4px); pointer-events: none;
+    transition: transform .44s var(--spring), opacity .28s var(--ease), filter .28s;
+  }
+  .d03-toast.is-show { transform: translateY(0) scale(1); opacity: 1; filter: blur(0); pointer-events: auto; }
+  .d03-bar { position: absolute; left: 0; bottom: 0; height: 2.5px; width: 100%; background: var(--s-fg); transform-origin: left; }
+
+  /* ================= 04 Live Status Pill ================= */
+  .d04-pill {
+    height: 34px; padding: 0 13px; border-radius: 999px;
+    background: var(--s-surface); border: 1px solid var(--s-border);
+    display: inline-flex; align-items: center; gap: 8px; overflow: hidden;
+    transition: width .46s var(--spring), border-color .3s;
+    cursor: pointer;
+  }
+  .d04-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex: none;
+    transition: background-color .3s, transform .4s var(--spring), box-shadow .3s;
+  }
+  .d04-vp { position: relative; height: 18px; overflow: hidden; flex: 1; }
+  .d04-tx {
+    position: absolute; left: 0; top: 0; line-height: 18px; font-size: 11.5px; font-weight: 600; white-space: nowrap;
+    transition: transform .42s var(--spring), opacity .26s, filter .26s;
+  }
+
+  /* ================= 05 Copy Button + Micro Sparks ================= */
+  .d05-btn {
+    position: relative; height: 36px; padding: 0 14px; border-radius: 10px;
+    background: var(--s-surface); border: 1px solid var(--s-border); color: var(--s-fg);
+    display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: border-color .25s, transform .28s var(--spring), background-color .25s;
+  }
+  .d05-btn:active { transform: scale(0.93); }
+  .d05-btn.is-ok { border-color: color-mix(in srgb, var(--s-ok) 45%, transparent); color: var(--s-ok); }
+  .d05-ic { position: relative; width: 15px; height: 15px; }
+  .d05-ic svg { position: absolute; inset: 0; transition: transform .38s var(--spring), opacity .22s, filter .22s; }
+  .d05-btn.is-ok .d05-ic-copy { transform: scale(0.4) rotate(-25deg); opacity: 0; filter: blur(2px); }
+  .d05-btn:not(.is-ok) .d05-ic-ok { transform: scale(0.4) rotate(25deg); opacity: 0; filter: blur(2px); }
+  .d05-spark {
+    position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; border-radius: 50%;
+    background: var(--s-ok); pointer-events: none; opacity: 0;
+  }
+
+  /* ================= 06 Floating Selection Dock ================= */
+  .d06-row {
+    width: 196px; padding: 6px 10px; border-radius: 9px;
+    background: var(--s-surface); border: 1px solid var(--s-border);
+    display: flex; align-items: center; justify-content: space-between; font-size: 11.5px;
+    cursor: pointer; transition: border-color .2s, background-color .2s, transform .25s var(--spring);
+  }
+  .d06-row:active { transform: scale(0.97); }
+  .d06-row.is-sel { border-color: var(--s-fg); }
+  .d06-chk {
+    width: 15px; height: 15px; border-radius: 5px; border: 1.5px solid var(--s-muted);
+    display: grid; place-items: center; font-size: 9px; font-weight: 800; color: var(--s-inv);
+    transition: all .28s var(--spring);
+  }
+  .d06-row.is-sel .d06-chk { background: var(--s-fg); border-color: var(--s-fg); transform: scale(1.06); }
+  .d06-dock {
+    position: absolute; bottom: 12px; left: 50%;
+    height: 34px; padding: 0 6px 0 12px; border-radius: 999px;
+    background: var(--s-fg); color: var(--s-inv);
+    display: flex; align-items: center; gap: 10px; font-size: 11px; font-weight: 600;
+    box-shadow: 0 12px 26px -8px rgba(var(--s-shadow), 0.65);
+    transform: translate(-50%, 48px) scale(0.86); opacity: 0; filter: blur(4px); pointer-events: none;
+    transition: transform .46s var(--spring), opacity .28s, filter .28s;
+  }
+  .d06-dock.is-open { transform: translate(-50%, 0) scale(1); opacity: 1; filter: blur(0); pointer-events: auto; }
+
+  /* ================= 07 Vercel Dual-Track Tabs ================= */
+  .d07-nav {
+    position: relative; display: inline-flex; align-items: center; gap: 2px;
+    padding: 4px 4px 8px; border-bottom: 1px solid var(--s-border);
+  }
+  .d07-hover {
+    position: absolute; top: 4px; height: 28px; left: 0; border-radius: 7px;
+    background: var(--s-surface-2); opacity: 0; pointer-events: none;
+    transition: transform .28s var(--ease), width .28s var(--ease), opacity .18s;
+  }
+  .d07-line {
+    position: absolute; bottom: -1px; left: 0; height: 2px; border-radius: 2px;
+    background: var(--s-fg); pointer-events: none;
+    transition: transform .42s var(--spring), width .42s var(--spring);
+  }
+  .d07-nav button {
+    position: relative; z-index: 1; height: 28px; padding: 0 11px; border: 0; background: none;
+    font-size: 12px; font-weight: 500; color: var(--s-muted); cursor: pointer; transition: color .2s;
+  }
+  .d07-nav button.is-on, .d07-nav button:hover { color: var(--s-fg); }
+
+  /* ================= 08 Rubber Segmented Control ================= */
+  .d08-bar {
+    position: relative; display: grid; grid-template-columns: repeat(3, 56px); padding: 4px;
+    border-radius: 12px; background: var(--s-surface); border: 1px solid var(--s-border);
+  }
+  .d08-pill {
+    position: absolute; top: 4px; left: 4px; width: 56px; height: 30px; border-radius: 8px;
+    background: var(--s-fg); box-shadow: 0 4px 12px -4px rgba(var(--s-shadow), 0.5);
+    transition: transform .44s var(--spring);
+  }
+  .d08-bar button {
+    position: relative; z-index: 1; height: 30px; border: 0; background: none; cursor: pointer;
+    font-size: 12px; font-weight: 600; color: var(--s-muted); transition: color .25s;
+  }
+  .d08-bar button.is-on { color: var(--s-inv); }
+
+  /* ================= 09 Spring Accordion ================= */
+  .d09-box {
+    width: 214px; border-radius: 12px; background: var(--s-surface); border: 1px solid var(--s-border);
+    transition: border-color .28s;
+  }
+  .d09-box.is-open { border-color: var(--s-border-strong); }
+  .d09-grid { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .42s var(--ease); }
+  .d09-box.is-open .d09-grid { grid-template-rows: 1fr; }
+  .d09-inner { overflow: hidden; }
+  .d09-txt {
+    padding: 0 13px 12px; font-size: 11px; line-height: 1.55; color: var(--s-muted);
+    transform: translateY(-6px); opacity: 0; filter: blur(3px);
+    transition: transform .36s var(--ease), opacity .3s, filter .3s;
+  }
+  .d09-box.is-open .d09-txt { transform: translateY(0); opacity: 1; filter: blur(0); }
+
+  /* ================= 10 Directional Popover Menu ================= */
+  .d10-menu {
+    position: absolute; left: 50%; top: 42px; width: 152px; padding: 5px;
+    border-radius: 12px; background: var(--s-surface); border: 1px solid var(--s-border);
+    box-shadow: 0 18px 36px -14px rgba(var(--s-shadow), 0.65);
+    transform-origin: top center;
+    transform: translateX(-50%) translateY(-8px) scale(0.9); opacity: 0; filter: blur(5px); pointer-events: none;
+    transition: transform .38s var(--spring), opacity .22s var(--ease), filter .22s;
+  }
+  .d10-menu.is-open { transform: translateX(-50%) translateY(0) scale(1); opacity: 1; filter: blur(0); pointer-events: auto; }
+  .d10-hl {
+    position: absolute; left: 5px; right: 5px; top: 5px; height: 28px; border-radius: 7px;
+    background: var(--s-surface-2); opacity: 0; pointer-events: none;
+    transition: transform .24s var(--ease), opacity .16s;
+  }
+  .d10-it {
+    position: relative; z-index: 1; height: 28px; padding: 0 9px; border-radius: 7px;
+    display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; cursor: pointer;
+    color: var(--s-fg);
+  }
+  .d10-it span:last-child { white-space: nowrap; }
+
+  /* ================= 11 Morphing Search Bar ================= */
+  .d11-box {
+    position: relative; height: 38px; width: 38px; border-radius: 999px;
+    background: var(--s-surface); border: 1px solid var(--s-border);
+    display: flex; align-items: center; padding: 0 11px; overflow: hidden; cursor: pointer;
+    transition: width .48s var(--spring), border-color .25s, box-shadow .25s;
+  }
+  .d11-box.is-open { width: 204px; border-color: var(--s-border-strong); box-shadow: 0 10px 24px -12px rgba(var(--s-shadow), 0.6); }
+  .d11-in {
+    width: 100%; margin-left: 8px; background: transparent; border: 0; outline: none;
+    font-size: 12px; color: var(--s-fg); opacity: 0; transition: opacity .25s .08s;
+  }
+  .d11-box.is-open .d11-in { opacity: 1; }
+  .d11-clr {
+    width: 18px; height: 18px; border-radius: 50%; background: var(--s-surface-2); color: var(--s-fg);
+    border: 0; font-size: 10px; display: grid; place-items: center; flex: none; cursor: pointer;
+    transform: scale(0); opacity: 0; transition: transform .3s var(--spring), opacity .2s;
+  }
+  .d11-clr.is-on { transform: scale(1); opacity: 1; }
+
+  /* ================= 12 Animated Breadcrumb ================= */
+  .d12-mid {
+    display: inline-grid; grid-template-columns: 0fr; vertical-align: middle;
+    transition: grid-template-columns .42s var(--ease);
+  }
+  .d12-mid.is-open { grid-template-columns: 1fr; }
+  .d12-mid > span {
+    overflow: hidden; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px;
+    opacity: 0; filter: blur(3px); transition: opacity .3s, filter .3s;
+  }
+  .d12-mid.is-open > span { opacity: 1; filter: blur(0); }
+
+  /* ================= 13 Inline Editable Title ================= */
+  .d13-wrap {
+    position: relative; width: 204px; height: 38px; border-radius: 10px;
+    border: 1px solid transparent; display: flex; align-items: center; padding: 0 10px;
+    transition: border-color .25s, background-color .25s, box-shadow .25s;
+  }
+  .d13-wrap:hover:not(.is-edit) { background: var(--s-surface); border-color: var(--s-border); }
+  .d13-wrap.is-edit { background: var(--s-surface); border-color: var(--s-fg); box-shadow: 0 0 0 3px var(--s-glow); }
+  .d13-in {
+    width: 100%; background: transparent; border: 0; outline: none;
+    font-size: 13px; font-weight: 600; color: var(--s-fg);
+  }
+  .d13-hint {
+    font-size: 10px; padding: 2px 6px; border-radius: 5px; background: var(--s-surface-2); color: var(--s-muted);
+    white-space: nowrap; transform: scale(0.8); opacity: 0; pointer-events: none;
+    transition: transform .32s var(--spring), opacity .2s;
+  }
+  .d13-wrap.is-edit .d13-hint { transform: scale(1); opacity: 1; }
+
+  /* ================= 14 Spring Filter Chips ================= */
+  .d14-chip {
+    height: 30px; padding: 0 11px; border-radius: 999px;
+    background: var(--s-surface); border: 1px solid var(--s-border); color: var(--s-muted);
+    display: inline-flex; align-items: center; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    transition: background-color .25s, color .25s, border-color .25s, transform .28s var(--spring);
+  }
+  .d14-chip:active { transform: scale(0.91); }
+  .d14-chip.is-on { background: var(--s-fg); color: var(--s-inv); border-color: var(--s-fg); }
+  .d14-chk {
+    display: inline-flex; width: 0; margin-right: 0; opacity: 0; transform: scale(0.4); overflow: hidden;
+    transition: width .32s var(--spring), margin-right .32s var(--spring), opacity .22s, transform .32s var(--spring);
+  }
+  .d14-chip.is-on .d14-chk { width: 13px; margin-right: 4px; opacity: 1; transform: scale(1); }
+
+  /* ================= 15 Upload Dropzone ================= */
+  .d15-dz {
+    position: relative; width: 204px; height: 96px; border-radius: 14px;
+    border: 1.5px dashed var(--s-border-strong); background: var(--s-surface);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    cursor: pointer; overflow: hidden; transition: transform .32s var(--spring), border-color .25s;
+  }
+  .d15-dz:hover { border-color: var(--s-fg); transform: scale(1.02); }
+  .d15-dz:active { transform: scale(0.97); }
+  .d15-fill {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+    background: linear-gradient(90deg, rgba(16,185,129,0.12), rgba(16,185,129,0.28));
+    pointer-events: none; transition: width .08s linear;
+  }
+
+  /* ================= 16 Tactile OTP ================= */
+  .d16-row { display: flex; gap: 7px; }
+  .d16-in {
+    width: 36px; height: 42px; border-radius: 10px; text-align: center;
+    background: var(--s-surface); border: 1.5px solid var(--s-border); color: var(--s-fg);
+    font-size: 16px; font-weight: 700; font-family: ui-monospace, monospace; outline: none;
+    transition: border-color .2s, transform .3s var(--spring), background-color .2s;
+  }
+  .d16-in:focus { border-color: var(--s-fg); transform: translateY(-2px); }
+  .d16-in.is-pop { animation: otpPop .28s var(--spring); }
+  .d16-row.is-err { animation: shake .42s ease-in-out; }
+  .d16-row.is-err .d16-in { border-color: var(--s-danger); color: var(--s-danger); }
+  .d16-row.is-ok .d16-in { border-color: var(--s-ok); color: var(--s-ok); transform: translateY(-3px); }
+  @keyframes otpPop { 0%{transform:scale(0.85)} 60%{transform:scale(1.1)} 100%{transform:scale(1)} }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-6px)} 40%{transform:translateX(6px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
+
+  /* ================= 17 Char Limit Ring ================= */
+  .d17-box {
+    width: 210px; height: 40px; padding: 0 11px; border-radius: 11px;
+    background: var(--s-surface); border: 1px solid var(--s-border);
+    display: flex; align-items: center; gap: 8px; transition: border-color .2s;
+  }
+  .d17-box:focus-within { border-color: var(--s-fg); }
+  .d17-box.is-max { animation: shake .34s ease-in-out; border-color: var(--s-danger); }
+
+  /* ================= 18 Floating Label + Password Peek ================= */
+  .d18-wrap { position: relative; width: 204px; }
+  .d18-in {
+    width: 100%; height: 44px; padding: 15px 36px 3px 12px; border-radius: 11px;
+    background: var(--s-surface); border: 1px solid var(--s-border); color: var(--s-fg);
+    font-size: 12.5px; outline: none; transition: border-color .22s, box-shadow .22s;
+  }
+  .d18-in:focus { border-color: var(--s-fg); box-shadow: 0 0 0 3px var(--s-glow); }
+  .d18-lbl {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    font-size: 12px; color: var(--s-muted); pointer-events: none; transform-origin: left top;
+    transition: transform .26s var(--ease), top .26s var(--ease), color .22s;
+  }
+  .d18-in:focus + .d18-lbl, .d18-in:not(:placeholder-shown) + .d18-lbl {
+    top: 6px; transform: translateY(0) scale(0.76); color: var(--s-fg);
+  }
+  .d18-eye {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    width: 26px; height: 26px; border-radius: 7px; border: 0; background: none; color: var(--s-muted);
+    display: grid; place-items: center; cursor: pointer; transition: color .2s, background .2s;
+  }
+  .d18-eye:hover { color: var(--s-fg); background: var(--s-surface-2); }
+  .d18-slash { stroke-dasharray: 24; stroke-dashoffset: 0; transition: stroke-dashoffset .28s var(--ease); }
+  .d18-eye.is-show .d18-slash { stroke-dashoffset: 24; }
+
+  /* ================= 19 Pointer-Drag FLIP Reorder ================= */
+  .d19-list { position: relative; width: 204px; height: 116px; user-select: none; touch-action: none; }
+  .d19-item {
+    position: absolute; left: 0; right: 0; height: 34px; padding: 0 11px; border-radius: 10px;
+    background: var(--s-surface); border: 1px solid var(--s-border);
+    display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 500;
+    cursor: grab; will-change: transform;
+    transition: transform .36s var(--spring), box-shadow .22s, border-color .22s;
+  }
+  .d19-item.is-drag {
+    transition: box-shadow .2s, border-color .2s;
+    cursor: grabbing; z-index: 20; border-color: var(--s-fg);
+    box-shadow: 0 16px 32px -10px rgba(var(--s-shadow), 0.7);
+  }
+
+  /* ================= 20 Sonner Interactive Stack ================= */
+  .d20-wrap { position: relative; width: 214px; height: 146px; display: flex; flex-direction: column; align-items: center; }
+  .d20-stack { position: relative; width: 214px; flex: 1; }
+  .d20-item {
+    position: absolute; left: 0; right: 0; bottom: 4px; height: 38px; padding: 0 12px;
+    border-radius: 11px; background: var(--s-surface); border: 1px solid var(--s-border);
+    display: flex; align-items: center; justify-content: space-between; font-size: 11.5px;
+    box-shadow: 0 10px 24px -12px rgba(var(--s-shadow), 0.6);
+    transition: transform .44s var(--spring), opacity .32s var(--ease);
+  }
+
+  /* ================= 21 Command Menu w/ Sliding Highlight ================= */
+  .d21-box {
+    width: 212px; border-radius: 12px; background: var(--s-surface); border: 1px solid var(--s-border);
+    overflow: hidden; box-shadow: 0 14px 30px -16px rgba(var(--s-shadow), 0.65);
+  }
+  .d21-list { position: relative; padding: 4px; }
+  .d21-hl {
+    position: absolute; left: 4px; right: 4px; top: 4px; height: 26px; border-radius: 7px;
+    background: var(--s-surface-2); pointer-events: none;
+    transition: transform .24s var(--ease), opacity .18s;
+  }
+  .d21-row {
+    position: relative; z-index: 1; height: 26px; padding: 0 8px; border-radius: 7px;
+    display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; cursor: pointer;
+  }
+
+  /* ================= 22 Skeleton Crossfade ================= */
+  .d22-card {
+    position: relative; width: 206px; height: 74px; border-radius: 13px;
+    background: var(--s-surface); border: 1px solid var(--s-border); cursor: pointer; overflow: hidden;
+  }
+  .d22-layer {
+    position: absolute; inset: 0; padding: 0 13px; display: flex; align-items: center; gap: 11px;
+    transition: opacity .45s var(--ease), transform .45s var(--ease), filter .45s var(--ease);
+  }
+  .d22-sk { opacity: 1; filter: blur(0); }
+  .d22-real { opacity: 0; transform: scale(0.96); filter: blur(4px); }
+  .d22-card.is-loaded .d22-sk { opacity: 0; transform: scale(1.03); filter: blur(4px); pointer-events: none; }
+  .d22-card.is-loaded .d22-real { opacity: 1; transform: scale(1); filter: blur(0); }
+  .shimmer { position: relative; overflow: hidden; background: var(--s-surface-2); }
+  .shimmer::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent);
+    transform: translateX(-100%); animation: shimmer 1.3s infinite;
+  }
+  @keyframes shimmer { to { transform: translateX(100%); } }
+
+  /* ================= 23 Intent Hover Card ================= */
+  .d23-card {
+    position: absolute; left: 50%; bottom: 32px; width: 196px; padding: 12px;
+    border-radius: 13px; background: var(--s-surface); border: 1px solid var(--s-border);
+    box-shadow: 0 20px 40px -16px rgba(var(--s-shadow), 0.75);
+    transform: translateX(-50%) translateY(8px) scale(0.93); opacity: 0; filter: blur(5px); pointer-events: none;
+    transition: transform .38s var(--spring), opacity .24s var(--ease), filter .24s;
+  }
+  .d23-wrap.is-open .d23-card { transform: translateX(-50%) translateY(0) scale(1); opacity: 1; filter: blur(0); pointer-events: auto; }
+
+  /* ================= 24 Spring Split Pane ================= */
+  .d24-box {
+    position: relative; width: 214px; height: 92px; border-radius: 13px;
+    background: var(--s-surface); border: 1px solid var(--s-border);
+    display: flex; overflow: hidden; user-select: none; touch-action: none;
+  }
+  .d24-l { height: 100%; display: grid; place-items: center; font-size: 11px; color: var(--s-muted); }
+  .d24-l.is-anim { transition: width .42s var(--spring); }
+  .d24-h {
+    position: relative; width: 10px; height: 100%; cursor: col-resize; flex: none;
+    display: grid; place-items: center;
+  }
+  .d24-h::after {
+    content: ""; width: 3px; height: 24px; border-radius: 99px; background: var(--s-border-strong);
+    transition: height .24s var(--spring), background-color .2s;
+  }
+  .d24-h:hover::after, .d24-h.is-drag::after { height: 40px; background: var(--s-fg); }
+  .d24-badge {
+    position: absolute; top: 6px; left: 50%; transform: translateX(-50%) scale(0.85);
+    padding: 2px 7px; border-radius: 999px; background: var(--s-fg); color: var(--s-inv);
+    font-size: 9.5px; font-weight: 700; font-family: ui-monospace, monospace;
+    opacity: 0; pointer-events: none; transition: opacity .2s, transform .28s var(--spring);
+  }
+  .d24-badge.is-show { opacity: 1; transform: translateX(-50%) scale(1); }
+</style>
+</head>
+<body class="min-h-screen pb-20">
+  <header class="sticky top-0 z-40 backdrop-blur-xl bg-[#0a0a0c]/85 border-b border-white/[0.07]">
+    <div class="max-w-[1420px] mx-auto px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-7 h-7 rounded-lg bg-zinc-100 text-zinc-950 font-black text-xs grid place-items-center">M</div>
+        <div>
+          <h1 class="text-sm font-semibold tracking-tight text-zinc-100">Motion Studio Pro · 24 实战微交互</h1>
+          <p class="text-[11px] text-zinc-500">物理弹簧 + 模糊过渡 + FLIP 拖拽 · 全部零跳变、直接落地生产</p>
+        </div>
+      </div>
+      <input id="searchInput" type="text" placeholder="搜索组件..." class="h-8 w-44 sm:w-56 px-3.5 rounded-full bg-zinc-900/90 border border-white/10 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-white/30" />
+    </div>
+  </header>
+
+  <div class="max-w-[1420px] mx-auto px-6 pt-6 pb-4 flex flex-wrap items-center justify-between gap-3">
+    <div id="catBar" class="flex flex-wrap gap-2">
+      <button class="mcat is-on" data-cat="all">全部 <span class="opacity-60 text-[11px]">24</span></button>
+      <button class="mcat" data-cat="feedback">操作与反馈 <span class="opacity-60 text-[11px]">6</span></button>
+      <button class="mcat" data-cat="nav">导航与布局 <span class="opacity-60 text-[11px]">6</span></button>
+      <button class="mcat" data-cat="form">输入与表单 <span class="opacity-60 text-[11px]">6</span></button>
+      <button class="mcat" data-cat="data">列表与浮层 <span class="opacity-60 text-[11px]">6</span></button>
+    </div>
+    <span class="text-xs text-zinc-500">悬停卡片右上角 ☀ 切换明暗舞台 · 点击 &lt;/&gt; 获取独立源码</span>
+  </div>
+
+  <main id="grid" class="max-w-[1420px] mx-auto px-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></main>
+
+  <!-- Code Modal -->
+  <div id="codeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-md p-4">
+    <div class="w-full max-w-2xl rounded-2xl bg-[#131317] border border-white/10 overflow-hidden shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between">
+        <div>
+          <h3 id="modalTitle" class="text-sm font-semibold text-zinc-100"></h3>
+          <p id="modalSub" class="text-xs text-zinc-500"></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="copyCodeBtn" class="h-8 px-3.5 rounded-lg bg-zinc-100 text-zinc-950 text-xs font-semibold hover:bg-white transition">复制源码</button>
+          <button id="closeModalBtn" class="h-8 w-8 rounded-lg bg-white/5 text-zinc-400 hover:text-white grid place-items-center">✕</button>
+        </div>
+      </div>
+      <pre class="p-5 text-xs font-mono text-zinc-300 overflow-auto max-h-[65vh] leading-relaxed"><code id="modalCode"></code></pre>
+    </div>
+  </div>
+
+  <div id="globalToast" class="fixed bottom-6 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 pointer-events-none z-50 px-4 py-2 rounded-full bg-zinc-100 text-zinc-950 text-xs font-semibold shadow-2xl transition-all duration-300"></div>
+
+<script>
+function toast(msg) {
+  const el = document.getElementById('globalToast');
+  el.textContent = msg;
+  el.classList.remove('opacity-0', 'translate-y-4');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.add('opacity-0', 'translate-y-4'), 1600);
+}
+
+const DEMOS = [
+  // ==================== 1. 操作与反馈 ====================
+  {
+    id: 'morph-submit', num: '01', cat: 'feedback', name: 'Morphing Submit', cn: '三态物理变形提交按钮',
+    html: `<button class="d01-btn" id="d01" data-state="idle">
+      <span class="d01-layer" data-l="idle">保存更改</span>
+      <span class="d01-layer is-hide-down" data-l="loading"><span class="d01-spin"></span></span>
+      <span class="d01-layer is-hide-down" data-l="done">
+        <svg class="d01-check w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+        已保存
+      </span>
+    </button>`,
+    init(root) {
+      const btn = root.querySelector('#d01');
+      const layers = {
+        idle: root.querySelector('[data-l="idle"]'),
+        loading: root.querySelector('[data-l="loading"]'),
+        done: root.querySelector('[data-l="done"]')
+      };
+      const setState = (st) => {
+        btn.dataset.state = st;
+        Object.entries(layers).forEach(([k, el]) => {
+          el.classList.remove('is-hide-up', 'is-hide-down');
+          if (k !== st) el.classList.add(st === 'idle' ? 'is-hide-down' : (k === 'idle' ? 'is-hide-up' : 'is-hide-down'));
+        });
+      };
+      let busy = false;
+      btn.onclick = () => {
+        if (busy) return;
+        busy = true;
+        setState('loading');
+        setTimeout(() => {
+          setState('done');
+          setTimeout(() => { setState('idle'); busy = false; }, 1400);
+        }, 950);
+      };
+    }
+  },
+  {
+    id: 'inline-confirm', num: '02', cat: 'feedback', name: 'Inline Confirm Morph', cn: '行内弹簧展开二次确认',
+    html: `<div class="d02-shell" id="d02">
+      <button class="d02-init" id="d02Init">删除项目</button>
+      <div class="d02-acts">
+        <button class="d02-yes" id="d02Yes">确认删除</button>
+        <button class="d02-no" id="d02No" title="取消">✕</button>
+      </div>
+    </div>`,
+    init(root) {
+      const shell = root.querySelector('#d02');
+      root.querySelector('#d02Init').onclick = () => shell.classList.add('is-confirm');
+      root.querySelector('#d02No').onclick = () => shell.classList.remove('is-confirm');
+      root.querySelector('#d02Yes').onclick = () => {
+        shell.classList.remove('is-confirm');
+        toast('已安全删除项目');
+      };
+    }
+  },
+  {
+    id: 'undo-toast', num: '03', cat: 'feedback', name: 'Hover-Pause Undo Toast', cn: '悬停暂停倒计时的撤销提示',
+    html: `<div class="flex flex-col items-center gap-3">
+      <button id="d03Trig" class="h-8 px-3.5 rounded-full text-xs font-semibold border border-[var(--s-border)] bg-[var(--s-surface)] hover:border-[var(--s-border-strong)] active:scale-95 transition">归档任务</button>
+      <div id="d03Toast" class="d03-toast">
+        <span class="text-[11.5px] font-medium">已归档（悬停暂停）</span>
+        <button id="d03Undo" class="text-[11.5px] font-bold underline underline-offset-2 cursor-pointer">撤销</button>
+        <div id="d03Bar" class="d03-bar"></div>
+      </div>
+    </div>`,
+    init(root) {
+      const trig = root.querySelector('#d03Trig');
+      const box = root.querySelector('#d03Toast');
+      const bar = root.querySelector('#d03Bar');
+      const undo = root.querySelector('#d03Undo');
+      let raf, remain = 0, last = 0, paused = false;
+      const DUR = 3200;
+      const loop = (now) => {
+        if (!paused) {
+          remain -= (now - last);
+          const pct = Math.max(0, remain / DUR);
+          bar.style.transform = `scaleX(${pct})`;
+          if (remain <= 0) { box.classList.remove('is-show'); return; }
+        }
+        last = now;
+        raf = requestAnimationFrame(loop);
+      };
+      const show = () => {
+        cancelAnimationFrame(raf);
+        remain = DUR; last = performance.now();
+        box.classList.add('is-show');
+        raf = requestAnimationFrame(loop);
+      };
+      trig.onclick = show;
+      box.onmouseenter = () => paused = true;
+      box.onmouseleave = () => { paused = false; last = performance.now(); };
+      undo.onclick = () => { cancelAnimationFrame(raf); box.classList.remove('is-show'); toast('已撤销归档'); };
+    }
+  },
+  {
+    id: 'live-status', num: '04', cat: 'feedback', name: 'Live Status Pill', cn: '灵动岛式自动保存状态胶囊',
+    html: `<button class="d04-pill" id="d04" style="width:128px">
+      <span class="d04-dot" id="d04Dot" style="background:var(--s-ok);box-shadow:0 0 10px color-mix(in srgb, var(--s-ok) 60%, transparent)"></span>
+      <div class="d04-vp" id="d04Vp"><span class="d04-tx">所有更改已同步</span></div>
+    </button>`,
+    init(root) {
+      const pill = root.querySelector('#d04');
+      const dot = root.querySelector('#d04Dot');
+      const vp = root.querySelector('#d04Vp');
+      const states = [
+        { txt: '所有更改已同步', w: 128, color: 'var(--s-ok)', glow: 'color-mix(in srgb, var(--s-ok) 60%, transparent)' },
+        { txt: '正在加密同步...', w: 122, color: '#f59e0b', glow: 'rgba(245,158,11,0.6)' },
+        { txt: '离线 · 待重试', w: 112, color: '#ef4444', glow: 'rgba(239,68,68,0.6)' }
+      ];
+      let idx = 0;
+      pill.onclick = () => {
+        idx = (idx + 1) % states.length;
+        const s = states[idx];
+        pill.style.width = s.w + 'px';
+        dot.style.background = s.color;
+        dot.style.boxShadow = `0 0 10px ${s.glow}`;
+        dot.style.transform = 'scale(1.35)';
+        setTimeout(() => dot.style.transform = 'scale(1)', 180);
+        const old = vp.querySelector('.d04-tx');
+        const next = document.createElement('span');
+        next.className = 'd04-tx';
+        next.textContent = s.txt;
+        next.style.transform = 'translateY(16px)'; next.style.opacity = '0'; next.style.filter = 'blur(3px)';
+        vp.appendChild(next);
+        requestAnimationFrame(() => {
+          old.style.transform = 'translateY(-16px)'; old.style.opacity = '0'; old.style.filter = 'blur(3px)';
+          next.style.transform = 'translateY(0)'; next.style.opacity = '1'; next.style.filter = 'blur(0)';
+        });
+        setTimeout(() => old.remove(), 420);
+      };
+    }
+  },
+  {
+    id: 'copy-morph', num: '05', cat: 'feedback', name: 'Copy Morph + Sparks', cn: '复制图标变形与粒子微闪',
+    html: `<button class="d05-btn" id="d05">
+      <span class="d05-ic">
+        <svg class="d05-ic-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        <svg class="d05-ic-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 13l4 4L19 7"/></svg>
+      </span>
+      <span id="d05Tx" class="font-mono text-[11.5px]">bun add motion</span>
+    </button>`,
+    init(root) {
+      const btn = root.querySelector('#d05');
+      const tx = root.querySelector('#d05Tx');
+      let t;
+      btn.onclick = () => {
+        clearTimeout(t);
+        btn.classList.add('is-ok');
+        tx.textContent = '已复制到剪贴板';
+        for (let i = 0; i < 6; i++) {
+          const sp = document.createElement('span');
+          sp.className = 'd05-spark';
+          btn.appendChild(sp);
+          const ang = (Math.PI * 2 / 6) * i + Math.random() * 0.3;
+          const dist = 24 + Math.random() * 14;
+          sp.animate([
+            { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },
+            { transform: `translate(calc(-50% + ${Math.cos(ang)*dist}px), calc(-50% + ${Math.sin(ang)*dist}px)) scale(0)`, opacity: 0 }
+          ], { duration: 480, easing: 'cubic-bezier(0.16,1,0.3,1)' }).onfinish = () => sp.remove();
+        }
+        t = setTimeout(() => { btn.classList.remove('is-ok'); tx.textContent = 'bun add motion'; }, 1400);
+      };
+    }
+  },
+  {
+    id: 'selection-dock', num: '06', cat: 'feedback', name: 'Floating Selection Dock', cn: '多选底部弹簧操作坞',
+    html: `<div class="flex flex-col gap-1.5 -mt-4">
+      <div class="d06-row" data-r="1"><span>设计规范 v2.fig</span><span class="d06-chk">✓</span></div>
+      <div class="d06-row" data-r="2"><span>组件清单.json</span><span class="d06-chk">✓</span></div>
+      <div class="d06-row" data-r="3"><span>发布日志.md</span><span class="d06-chk">✓</span></div>
+      <div class="d06-dock" id="d06Dock">
+        <span id="d06Cnt">已选 0 项</span>
+        <button id="d06Clr" class="h-6 px-2.5 rounded-full bg-black/15 text-[10.5px] cursor-pointer">取消</button>
+      </div>
+    </div>`,
+    init(root) {
+      const rows = [...root.querySelectorAll('.d06-row')];
+      const dock = root.querySelector('#d06Dock');
+      const cnt = root.querySelector('#d06Cnt');
+      const update = () => {
+        const n = rows.filter(r => r.classList.contains('is-sel')).length;
+        cnt.textContent = `已选 ${n} 项`;
+        dock.classList.toggle('is-open', n > 0);
+      };
+      rows.forEach(r => r.onclick = () => { r.classList.toggle('is-sel'); update(); });
+      root.querySelector('#d06Clr').onclick = () => { rows.forEach(r => r.classList.remove('is-sel')); update(); };
+    }
+  },
+
+  // ==================== 2. 导航与布局 ====================
+  {
+    id: 'vercel-tabs', num: '07', cat: 'nav', name: 'Vercel Dual-Track Tabs', cn: '双层悬停光斑 + 弹簧底线 Tab',
+    html: `<nav class="d07-nav" id="d07">
+      <div class="d07-hover" id="d07H"></div>
+      <div class="d07-line" id="d07L"></div>
+      <button class="is-on">概览</button><button>部署</button><button>日志</button><button>设置</button>
+    </nav>`,
+    init(root) {
+      const nav = root.querySelector('#d07');
+      const hov = root.querySelector('#d07H');
+      const line = root.querySelector('#d07L');
+      const btns = [...nav.querySelectorAll('button')];
+      const setLine = (el) => {
+        line.style.width = (el.offsetWidth - 14) + 'px';
+        line.style.transform = `translateX(${el.offsetLeft + 7}px)`;
+      };
+      requestAnimationFrame(() => setLine(btns[0]));
+      btns.forEach(b => {
+        b.onmouseenter = () => {
+          hov.style.opacity = '1';
+          hov.style.width = b.offsetWidth + 'px';
+          hov.style.transform = `translateX(${b.offsetLeft}px)`;
+        };
+        b.onclick = () => {
+          btns.forEach(x => x.classList.remove('is-on'));
+          b.classList.add('is-on');
+          setLine(b);
+        };
+      });
+      nav.onmouseleave = () => hov.style.opacity = '0';
+    }
+  },
+  {
+    id: 'rubber-seg', num: '08', cat: 'nav', name: 'Rubber Segmented', cn: '液态拉伸分段控制器',
+    html: `<div class="d08-bar" id="d08">
+      <div class="d08-pill" id="d08P"></div>
+      <button class="is-on" data-i="0">日</button><button data-i="1">周</button><button data-i="2">月</button>
+    </div>`,
+    init(root) {
+      const pill = root.querySelector('#d08P');
+      const btns = [...root.querySelectorAll('button')];
+      let cur = 0;
+      btns.forEach((b, i) => b.onclick = () => {
+        if (i === cur) return;
+        const x = i * 56;
+        pill.style.transform = `translateX(${x}px) scaleX(1.22) scaleY(0.88)`;
+        setTimeout(() => { pill.style.transform = `translateX(${x}px) scaleX(1) scaleY(1)`; }, 150);
+        btns.forEach((x, j) => x.classList.toggle('is-on', j === i));
+        cur = i;
+      });
+    }
+  },
+  {
+    id: 'spring-accordion', num: '09', cat: 'nav', name: 'Spring Accordion', cn: '零抖动折叠 + 内容模糊淡入',
+    html: `<div class="d09-box" id="d09">
+      <button id="d09Btn" class="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold cursor-pointer">
+        <span>同步与端到端加密</span>
+        <svg id="d09Ic" class="w-3.5 h-3.5 transition-transform duration-300" style="transition-timing-function:var(--spring)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="d09-grid"><div class="d09-inner">
+        <div class="d09-txt">本地使用 AES-256-GCM 加密后同步，展开采用 CSS Grid 0fr → 1fr 过渡，零高度抖动。</div>
+      </div></div>
+    </div>`,
+    init(root) {
+      const box = root.querySelector('#d09');
+      const ic = root.querySelector('#d09Ic');
+      root.querySelector('#d09Btn').onclick = () => {
+        const open = box.classList.toggle('is-open');
+        ic.style.transform = open ? 'rotate(180deg)' : '';
+      };
+    }
+  },
+  {
+    id: 'popover-menu', num: '10', cat: 'nav', name: 'Linear Popover Menu', cn: '方向感知弹出菜单 + 滑块高亮',
+    html: `<div class="relative -mt-12">
+      <button id="d10Btn" class="h-8 px-3.5 rounded-lg border border-[var(--s-border)] bg-[var(--s-surface)] text-xs font-semibold cursor-pointer active:scale-95 transition">菜单操作 ▾</button>
+      <div class="d10-menu" id="d10Menu">
+        <div class="d10-hl" id="d10Hl"></div>
+        <div class="d10-it"><span>重命名</span><span class="opacity-40 text-[10px]">⌘R</span></div>
+        <div class="d10-it"><span>复制链接</span><span class="opacity-40 text-[10px]">⌘C</span></div>
+        <div class="d10-it text-[var(--s-danger)]"><span>删除项目</span><span class="opacity-40 text-[10px]">⌫</span></div>
+      </div>
+    </div>`,
+    init(root) {
+      const btn = root.querySelector('#d10Btn');
+      const menu = root.querySelector('#d10Menu');
+      const hl = root.querySelector('#d10Hl');
+      const items = [...menu.querySelectorAll('.d10-it')];
+      btn.onclick = () => menu.classList.toggle('is-open');
+      items.forEach((it, idx) => {
+        it.onmouseenter = () => { hl.style.opacity = '1'; hl.style.transform = `translateY(${idx * 28}px)`; };
+        it.onclick = () => { menu.classList.remove('is-open'); toast(`已触发：${it.firstElementChild.textContent}`); };
+      });
+      menu.onmouseleave = () => hl.style.opacity = '0';
+    }
+  },
+  {
+    id: 'morph-search', num: '11', cat: 'nav', name: 'Morphing Search Pill', cn: '图标无缝展开搜索胶囊',
+    html: `<div class="d11-box" id="d11">
+      <svg class="w-3.5 h-3.5 shrink-0 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input class="d11-in" id="d11In" placeholder="搜索组件或命令..." />
+      <button class="d11-clr" id="d11Clr">✕</button>
+    </div>`,
+    init(root) {
+      const box = root.querySelector('#d11');
+      const inp = root.querySelector('#d11In');
+      const clr = root.querySelector('#d11Clr');
+      box.onclick = () => { box.classList.add('is-open'); setTimeout(() => inp.focus(), 60); };
+      inp.oninput = () => clr.classList.toggle('is-on', inp.value.length > 0);
+      clr.onclick = (e) => { e.stopPropagation(); inp.value = ''; clr.classList.remove('is-on'); inp.focus(); };
+      inp.onblur = () => { if (!inp.value) box.classList.remove('is-open'); };
+    }
+  },
+  {
+    id: 'animated-crumb', num: '12', cat: 'nav', name: 'Fluid Breadcrumb', cn: '平滑展开/折叠面包屑',
+    html: `<div class="flex items-center gap-1.5 text-xs select-none">
+      <span class="opacity-55">项目</span><span class="opacity-25">/</span>
+      <button id="d12Btn" class="px-1.5 py-0.5 rounded-md bg-[var(--s-surface-2)] text-[10px] cursor-pointer hover:opacity-80 transition">•••</button>
+      <span class="d12-mid" id="d12Mid"><span><span class="opacity-55">组件库</span><span class="opacity-25">/</span><span class="opacity-55">动效</span></span></span>
+      <span class="opacity-25">/</span><span class="font-semibold">按钮</span>
+    </div>`,
+    init(root) {
+      const btn = root.querySelector('#d12Btn');
+      const mid = root.querySelector('#d12Mid');
+      btn.onclick = () => {
+        const open = mid.classList.toggle('is-open');
+        btn.textContent = open ? '‹' : '•••';
+      };
+    }
+  },
+
+  // ==================== 3. 输入与表单 ====================
+  {
+    id: 'inline-edit', num: '13', cat: 'form', name: 'Seamless Inline Edit', cn: '零偏移行内点击编辑',
+    html: `<div class="d13-wrap" id="d13">
+      <input class="d13-in" id="d13In" value="devNotes 2.0" readonly />
+      <span class="d13-hint">↵ 保存</span>
+    </div>`,
+    init(root) {
+      const wrap = root.querySelector('#d13');
+      const inp = root.querySelector('#d13In');
+      wrap.onclick = () => {
+        if (!inp.readOnly) return;
+        inp.readOnly = false;
+        wrap.classList.add('is-edit');
+        inp.focus(); inp.select();
+      };
+      const done = () => {
+        inp.readOnly = true;
+        wrap.classList.remove('is-edit');
+        if (!inp.value.trim()) inp.value = '未命名文档';
+      };
+      inp.onblur = done;
+      inp.onkeydown = (e) => { if (e.key === 'Enter' || e.key === 'Escape') done(); };
+    }
+  },
+  {
+    id: 'filter-chips', num: '14', cat: 'form', name: 'Spring Filter Chips', cn: '弹簧勾选展开筛选标签',
+    html: `<div class="flex flex-wrap justify-center gap-1.5 w-52">
+      ${['React','Electron','Tailwind','Motion'].map((t, i) => `
+        <button class="d14-chip ${i===0?'is-on':''}">
+          <span class="d14-chk"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7"/></svg></span>
+          <span>${t}</span>
+        </button>`).join('')}
+    </div>`,
+    init(root) {
+      root.querySelectorAll('.d14-chip').forEach(c => c.onclick = () => c.classList.toggle('is-on'));
+    }
+  },
+  {
+    id: 'upload-dz', num: '15', cat: 'form', name: 'Tactile Dropzone', cn: '交互式上传进度区',
+    html: `<div class="d15-dz" id="d15">
+      <div class="d15-fill" id="d15Fill"></div>
+      <svg class="w-5 h-5 relative z-10 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+      <span id="d15Tx" class="relative z-10 text-[11.5px] font-medium opacity-80">点击模拟上传文件</span>
+    </div>`,
+    init(root) {
+      const dz = root.querySelector('#d15');
+      const fill = root.querySelector('#d15Fill');
+      const tx = root.querySelector('#d15Tx');
+      let busy = false;
+      dz.onclick = () => {
+        if (busy) return;
+        busy = true;
+        let p = 0;
+        const step = () => {
+          p += 3.5;
+          fill.style.width = Math.min(100, p) + '%';
+          tx.textContent = `上传中 ${Math.min(100, Math.round(p))}%`;
+          if (p < 100) requestAnimationFrame(step);
+          else {
+            tx.textContent = '✓ tokens.json 已就绪';
+            setTimeout(() => { fill.style.width = '0%'; tx.textContent = '点击模拟上传文件'; busy = false; }, 1400);
+          }
+        };
+        requestAnimationFrame(step);
+      };
+    }
+  },
+  {
+    id: 'tactile-otp', num: '16', cat: 'form', name: 'Tactile OTP Verify', cn: '弹性验证码（输 1234 通过）',
+    html: `<div class="flex flex-col items-center gap-2">
+      <div class="d16-row" id="d16Row">
+        <input class="d16-in" maxlength="1" inputmode="numeric"/><input class="d16-in" maxlength="1" inputmode="numeric"/><input class="d16-in" maxlength="1" inputmode="numeric"/><input class="d16-in" maxlength="1" inputmode="numeric"/>
+      </div>
+      <span id="d16St" class="text-[10.5px] opacity-55">输入 1234 通过，其他触发抖动</span>
+    </div>`,
+    init(root) {
+      const row = root.querySelector('#d16Row');
+      const ins = [...row.querySelectorAll('.d16-in')];
+      const st = root.querySelector('#d16St');
+      ins.forEach((el, i) => {
+        el.oninput = () => {
+          if (el.value) {
+            el.classList.remove('is-pop'); void el.offsetWidth; el.classList.add('is-pop');
+            if (ins[i + 1]) ins[i + 1].focus();
+          }
+          const code = ins.map(x => x.value).join('');
+          if (code.length === 4) {
+            if (code === '1234') {
+              row.classList.add('is-ok'); st.textContent = '✓ 验证通过';
+              setTimeout(() => { row.classList.remove('is-ok'); ins.forEach(x => x.value = ''); st.textContent = '输入 1234 通过，其他触发抖动'; }, 1300);
+            } else {
+              row.classList.add('is-err'); st.textContent = '验证码错误，请重试';
+              setTimeout(() => { row.classList.remove('is-err'); ins.forEach(x => x.value = ''); ins[0].focus(); st.textContent = '输入 1234 通过，其他触发抖动'; }, 650);
+            }
+          }
+        };
+        el.onkeydown = (e) => { if (e.key === 'Backspace' && !el.value && ins[i - 1]) ins[i - 1].focus(); };
+      });
+    }
+  },
+  {
+    id: 'char-ring', num: '17', cat: 'form', name: 'Limit Ring + Shake', cn: '环形字数进度 + 超限阻尼抖动',
+    html: `<div class="d17-box" id="d17Box">
+      <input id="d17In" maxlength="16" placeholder="最多输入 16 字..." class="w-full bg-transparent text-xs outline-none border-none" style="color: var(--s-fg)" />
+      <span id="d17Num" class="text-[10px] font-mono opacity-50 w-4 text-right">16</span>
+      <svg class="w-5 h-5 shrink-0 -rotate-90" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="2.5"/>
+        <circle id="d17C" cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="56.5" stroke-dashoffset="56.5" style="transition:stroke-dashoffset .22s var(--ease), stroke .22s"/>
+      </svg>
+    </div>`,
+    init(root) {
+      const box = root.querySelector('#d17Box');
+      const inp = root.querySelector('#d17In');
+      const num = root.querySelector('#d17Num');
+      const c = root.querySelector('#d17C');
+      const MAX = 16;
+      inp.oninput = () => {
+        const len = inp.value.length;
+        const ratio = len / MAX;
+        num.textContent = MAX - len;
+        c.style.strokeDashoffset = 56.5 * (1 - ratio);
+        c.style.stroke = ratio >= 1 ? '#ef4444' : (ratio >= 0.75 ? '#f59e0b' : 'currentColor');
+      };
+      inp.onkeydown = (e) => {
+        if (inp.value.length >= MAX && e.key.length === 1 && !e.metaKey && !e.ctrlKey) {
+          box.classList.remove('is-max'); void box.offsetWidth; box.classList.add('is-max');
+        }
+      };
+    }
+  },
+  {
+    id: 'float-pass', num: '18', cat: 'form', name: 'Float Label + Peek', cn: '浮动标签 + SVG 密码显隐',
+    html: `<div class="d18-wrap">
+      <input id="d18In" class="d18-in" type="password" placeholder=" " value="screenbench" />
+      <label class="d18-lbl">访问密钥</label>
+      <button id="d18Eye" class="d18-eye" type="button" title="显示/隐藏">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/>
+          <line class="d18-slash" x1="3" y1="3" x2="21" y2="21"/>
+        </svg>
+      </button>
+    </div>`,
+    init(root) {
+      const inp = root.querySelector('#d18In');
+      const eye = root.querySelector('#d18Eye');
+      eye.onclick = () => {
+        const show = eye.classList.toggle('is-show');
+        inp.type = show ? 'text' : 'password';
+      };
+    }
+  },
+
+  // ==================== 4. 列表与浮层 ====================
+  {
+    id: 'flip-drag', num: '19', cat: 'data', name: 'Pointer FLIP Reorder', cn: '真实指针拖拽 + 丝滑重排',
+    html: `<div class="d19-list" id="d19">
+      <div class="d19-item" data-id="0"><span>1. 交互原型评审</span><span class="opacity-40">⋮⋮</span></div>
+      <div class="d19-item" data-id="1"><span>2. 物理曲线调优</span><span class="opacity-40">⋮⋮</span></div>
+      <div class="d19-item" data-id="2"><span>3. 生产构建发布</span><span class="opacity-40">⋮⋮</span></div>
+    </div>`,
+    init(root) {
+      const list = root.querySelector('#d19');
+      const items = [...list.querySelectorAll('.d19-item')];
+      const STEP = 40;
+      let order = [0, 1, 2];
+      const layout = (skipEl = null) => {
+        order.forEach((id, pos) => {
+          const el = items[id];
+          if (el !== skipEl) el.style.transform = `translateY(${pos * STEP}px) scale(1)`;
+        });
+      };
+      layout();
+      items.forEach((el, id) => {
+        el.onpointerdown = (e) => {
+          el.setPointerCapture(e.pointerId);
+          const startY = e.clientY;
+          const startPos = order.indexOf(id);
+          const baseY = startPos * STEP;
+          el.classList.add('is-drag');
+          el.style.transform = `translateY(${baseY}px) scale(1.04)`;
+          el.onpointermove = (ev) => {
+            const dy = ev.clientY - startY;
+            const curY = Math.max(-8, Math.min(2 * STEP + 8, baseY + dy));
+            el.style.transform = `translateY(${curY}px) scale(1.04)`;
+            const targetPos = Math.max(0, Math.min(2, Math.round(curY / STEP)));
+            const curPos = order.indexOf(id);
+            if (targetPos !== curPos) {
+              order.splice(curPos, 1);
+              order.splice(targetPos, 0, id);
+              layout(el);
+            }
+          };
+          el.onpointerup = el.onpointercancel = () => {
+            el.classList.remove('is-drag');
+            el.onpointermove = null;
+            layout();
+          };
+        };
+      });
+    }
+  },
+  {
+    id: 'sonner-stack', num: '20', cat: 'data', name: 'Sonner Toast Stack', cn: '可触发新增 + 悬停展开通知栈',
+    html: `<div class="d20-wrap">
+      <button id="d20Add" class="h-6 px-2.5 rounded-full text-[10.5px] font-semibold bg-[var(--s-surface)] border border-[var(--s-border)] hover:border-[var(--s-border-strong)] cursor-pointer mb-1">+ 发送新通知</button>
+      <div class="d20-stack" id="d20Stack"></div>
+    </div>`,
+    init(root) {
+      const stack = root.querySelector('#d20Stack');
+      const addBtn = root.querySelector('#d20Add');
+      const msgs = ['部署上线成功', '已同步 12 个文件', '构建耗时 1.8s', '新版本 v2.4 可用', '端到端密钥已更新'];
+      let seq = 0, hovered = false;
+      const items = [];
+      const layout = () => {
+        items.forEach((el, idx) => {
+          if (hovered) {
+            el.style.transform = `translateY(${-idx * 42}px) scale(1)`;
+            el.style.opacity = idx < 3 ? '1' : '0';
+          } else {
+            el.style.transform = `translateY(${-idx * 8}px) scale(${1 - idx * 0.055})`;
+            el.style.opacity = idx < 3 ? String(1 - idx * 0.24) : '0';
+          }
+          el.style.zIndex = String(10 - idx);
+        });
+      };
+      const push = (text) => {
+        const el = document.createElement('div');
+        el.className = 'd20-item';
+        el.innerHTML = `<span class="font-medium truncate">${text}</span><span class="text-[10px] text-[var(--s-ok)] shrink-0 ml-2">刚刚</span>`;
+        el.style.transform = 'translateY(28px) scale(0.9)'; el.style.opacity = '0';
+        stack.appendChild(el);
+        items.unshift(el);
+        requestAnimationFrame(layout);
+        if (items.length > 3) {
+          const old = items.pop();
+          old.style.opacity = '0'; old.style.transform = 'translateY(-28px) scale(0.84)';
+          setTimeout(() => old.remove(), 380);
+        }
+      };
+      push(msgs[seq++]); push(msgs[seq++]); push(msgs[seq++]);
+      addBtn.onclick = () => push(msgs[seq++ % msgs.length]);
+      stack.onmouseenter = () => { hovered = true; layout(); };
+      stack.onmouseleave = () => { hovered = false; layout(); };
+    }
+  },
+  {
+    id: 'cmd-palette', num: '21', cat: 'data', name: 'Command Menu Highlight', cn: '实时过滤 + 滑块高亮命令面板',
+    html: `<div class="d21-box">
+      <input id="d21In" placeholder="搜索命令 (↑↓ 选择)..." class="w-full px-3 py-2 text-[11.5px] bg-transparent border-b border-[var(--s-border)] outline-none" style="color: var(--s-fg)" />
+      <div class="d21-list" id="d21List">
+        <div class="d21-hl" id="d21Hl"></div>
+        <div class="d21-row"><span>新建笔记</span><span class="opacity-40 text-[10px]">⌘N</span></div>
+        <div class="d21-row"><span>截图 OCR</span><span class="opacity-40 text-[10px]">⇧⌘O</span></div>
+        <div class="d21-row"><span>切换主题</span><span class="opacity-40 text-[10px]">⌘T</span></div>
+      </div>
+    </div>`,
+    init(root) {
+      const inp = root.querySelector('#d21In');
+      const hl = root.querySelector('#d21Hl');
+      const rows = [...root.querySelectorAll('.d21-row')];
+      let active = 0;
+      const visible = () => rows.filter(r => r.style.display !== 'none');
+      const move = (idx) => {
+        const vis = visible();
+        if (!vis.length) { hl.style.opacity = '0'; return; }
+        active = (idx + vis.length) % vis.length;
+        hl.style.opacity = '1';
+        hl.style.transform = `translateY(${active * 26}px)`;
+      };
+      move(0);
+      rows.forEach(r => {
+        r.onmouseenter = () => move(visible().indexOf(r));
+        r.onclick = () => toast(`执行：${r.firstElementChild.textContent}`);
+      });
+      inp.oninput = () => {
+        const q = inp.value.trim().toLowerCase();
+        rows.forEach(r => r.style.display = r.textContent.toLowerCase().includes(q) ? '' : 'none');
+        move(0);
+      };
+      inp.onkeydown = (e) => {
+        if (e.key === 'ArrowDown') { e.preventDefault(); move(active + 1); }
+        if (e.key === 'ArrowUp') { e.preventDefault(); move(active - 1); }
+        if (e.key === 'Enter') { const v = visible()[active]; if (v) v.click(); }
+      };
+    }
+  },
+  {
+    id: 'skeleton-fade', num: '22', cat: 'data', name: 'Blur Skeleton Crossfade', cn: '零偏移模糊交叉淡入骨架屏',
+    html: `<div class="d22-card" id="d22" title="点击切换加载态">
+      <div class="d22-layer d22-sk">
+        <div class="w-10 h-10 rounded-full shimmer shrink-0"></div>
+        <div class="flex-1 flex flex-col gap-2"><div class="h-3 w-24 rounded-full shimmer"></div><div class="h-2.5 w-32 rounded-full shimmer"></div></div>
+      </div>
+      <div class="d22-layer d22-real">
+        <div class="w-10 h-10 rounded-full bg-[var(--s-fg)] text-[var(--s-inv)] font-bold text-xs grid place-items-center shrink-0">SB</div>
+        <div class="min-w-0"><div class="text-xs font-semibold truncate">ScreenBench</div><div class="text-[10.5px] opacity-60">点击重播加载过渡</div></div>
+      </div>
+    </div>`,
+    init(root) {
+      const card = root.querySelector('#d22');
+      card.onclick = () => card.classList.toggle('is-loaded');
+      setTimeout(() => card.classList.add('is-loaded'), 1100);
+    }
+  },
+  {
+    id: 'intent-hover', num: '23', cat: 'data', name: 'Intent Hover Preview', cn: '带意图延迟的模糊预览浮卡',
+    html: `<div class="relative inline-block d23-wrap mt-8" id="d23">
+      <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-[var(--s-surface)] border border-[var(--s-border)] cursor-pointer hover:border-[var(--s-border-strong)] transition">@devNotes</span>
+      <div class="d23-card">
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded-lg bg-[var(--s-fg)] text-[var(--s-inv)] font-bold text-[11px] grid place-items-center">dN</div>
+          <div><div class="text-xs font-semibold">devNotes</div><div class="text-[10px] opacity-55">Electron · React</div></div>
+        </div>
+        <div class="text-[10.5px] opacity-70 mt-2 leading-relaxed">悬停 180ms 防误触展开，支持端到端加密同步。</div>
+      </div>
+    </div>`,
+    init(root) {
+      const wrap = root.querySelector('#d23');
+      let t;
+      wrap.onmouseenter = () => { clearTimeout(t); t = setTimeout(() => wrap.classList.add('is-open'), 180); };
+      wrap.onmouseleave = () => { clearTimeout(t); t = setTimeout(() => wrap.classList.remove('is-open'), 120); };
+    }
+  },
+  {
+    id: 'spring-split', num: '24', cat: 'data', name: 'Spring Split Pane', cn: '阻尼双栏分割线（双击复位）',
+    html: `<div class="d24-box" id="d24">
+      <div class="d24-badge" id="d24B">50%</div>
+      <div class="d24-l" id="d24L" style="width:50%">左栏</div>
+      <div class="d24-h" id="d24H" title="拖拽调节 · 双击复位"></div>
+      <div class="flex-1 h-full grid place-items-center text-[11px] opacity-60">右栏</div>
+    </div>`,
+    init(root) {
+      const box = root.querySelector('#d24');
+      const left = root.querySelector('#d24L');
+      const handle = root.querySelector('#d24H');
+      const badge = root.querySelector('#d24B');
+      handle.onpointerdown = (e) => {
+        handle.setPointerCapture(e.pointerId);
+        handle.classList.add('is-drag');
+        badge.classList.add('is-show');
+        left.classList.remove('is-anim');
+        handle.onpointermove = (ev) => {
+          const r = box.getBoundingClientRect();
+          const pct = Math.max(22, Math.min(78, ((ev.clientX - r.left) / r.width) * 100));
+          left.style.width = pct + '%';
+          badge.textContent = Math.round(pct) + '%';
+        };
+        handle.onpointerup = handle.onpointercancel = () => {
+          handle.classList.remove('is-drag');
+          badge.classList.remove('is-show');
+          handle.onpointermove = null;
+        };
+      };
+      handle.ondblclick = () => {
+        left.classList.add('is-anim');
+        left.style.width = '50%';
+        badge.textContent = '50%';
+      };
+    }
+  }
+];
+
+const grid = document.getElementById('grid');
+let currentCat = 'all', currentQuery = '';
+
+function render() {
+  grid.innerHTML = '';
+  const list = DEMOS.filter(d => {
+    const matchCat = currentCat === 'all' || d.cat === currentCat;
+    const q = currentQuery.trim().toLowerCase();
+    return matchCat && (!q || d.name.toLowerCase().includes(q) || d.cn.includes(q));
+  });
+  list.forEach(d => {
+    const card = document.createElement('article');
+    card.className = 'mcard';
+    card.innerHTML = `
+      <div class="mcard-stage">
+        <span class="absolute top-3 left-3.5 text-[11px] font-mono font-semibold opacity-30 select-none">${d.num}</span>
+        <button class="mcard-th absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-white/[0.07] hover:bg-white/[0.16] text-xs grid place-items-center cursor-pointer" title="切换单卡明暗舞台">☀</button>
+        <div class="stage-host w-full h-full grid place-items-center px-3">${d.html}</div>
+      </div>
+      <div class="px-4 py-3 flex items-center justify-between gap-2 border-t border-white/[0.06]">
+        <div class="min-w-0">
+          <div class="text-[13px] font-semibold text-zinc-100 truncate">${d.name}</div>
+          <div class="text-[11px] text-zinc-500 truncate">${d.cn}</div>
+        </div>
+        <button class="code-btn h-7 px-2.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.13] border border-white/[0.07] text-zinc-300 text-[11px] font-mono transition cursor-pointer shrink-0">&lt;/&gt;</button>
+      </div>
+    `;
+    const stage = card.querySelector('.mcard-stage');
+    card.querySelector('.mcard-th').onclick = (e) => {
+      const isLight = stage.classList.toggle('is-light');
+      e.currentTarget.textContent = isLight ? '☾' : '☀';
+    };
+    card.querySelector('.code-btn').onclick = () => {
+      document.getElementById('modalTitle').textContent = `${d.num} · ${d.name}`;
+      document.getElementById('modalSub').textContent = d.cn;
+      document.getElementById('modalCode').textContent = `<!-- ${d.name} (${d.cn}) -->\n${d.html}\n\n<script>\n${d.init.toString()}\n<\/script>`;
+      const modal = document.getElementById('codeModal');
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+    };
+    grid.appendChild(card);
+    d.init(card.querySelector('.stage-host'));
+  });
+}
+
+document.getElementById('closeModalBtn').onclick = () => {
+  const m = document.getElementById('codeModal');
+  m.classList.add('hidden'); m.classList.remove('flex');
+};
+document.getElementById('codeModal').onclick = (e) => {
+  if (e.target.id === 'codeModal') document.getElementById('closeModalBtn').click();
+};
+document.getElementById('copyCodeBtn').onclick = () => {
+  navigator.clipboard.writeText(document.getElementById('modalCode').textContent);
+  toast('已复制独立源码');
+};
+document.getElementById('catBar').onclick = (e) => {
+  const btn = e.target.closest('.mcat');
+  if (!btn) return;
+  document.querySelectorAll('.mcat').forEach(b => b.classList.remove('is-on'));
+  btn.classList.add('is-on');
+  currentCat = btn.dataset.cat;
+  render();
+};
+document.getElementById('searchInput').oninput = (e) => {
+  currentQuery = e.target.value;
+  render();
+};
+
+render();
+</script>
+</body>
+</html>

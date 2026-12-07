@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tactile &amp; Pocket Studio Vol.2 — 30 进阶触感 · 磨砂插袋 · 模切贴纸组件 (31–60)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root {
+    --canvas: #f3f2ee;
+    --card-bg: #ffffff;
+    --stage-bg: #f7f6f2;
+    --ink: #141518;
+    --muted: #767882;
+    --line: rgba(20, 21, 24, 0.08);
+    --line-strong: rgba(20, 21, 24, 0.16);
+
+    /* Soft Pastel Palette */
+    --p-butter: #fde68a;
+    --p-mint: #bbf7d0;
+    --p-blush: #fbcfe8;
+    --p-lilac: #ddd6fe;
+    --p-sky: #bae6fd;
+    --p-peach: #fed7aa;
+
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --flow: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    margin: 0;
+  }
+
+  /* Main Gallery Card */
+  #grid { position: relative; }
+  .mcard {
+    background: var(--card-bg);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 8px 24px -14px rgba(20,21,24,0.12), 0 1px 2px rgba(20,21,24,0.04);
+    will-change: transform, opacity;
+    transition: border-color .24s var(--ease), box-shadow .32s var(--ease);
+  }
+  .mcard:hover {
+    border-color: var(--line-strong);
+    box-shadow: 0 18px 38px -18px rgba(20,21,24,0.18), 0 2px 6px rgba(20,21,24,0.05);
+  }
+  .mcard.is-leaving {
+    position: absolute !important;
+    pointer-events: none;
+    z-index: 0;
+    transition: transform .42s var(--flow), opacity .3s ease, filter .3s ease !important;
+    transform: scale(0.88) translateY(10px) !important;
+    opacity: 0 !important;
+    filter: blur(6px) !important;
+  }
+  .mcard-stage {
+    position: relative;
+    height: 222px;
+    background: var(--stage-bg);
+    background-image: radial-gradient(rgba(20,21,24,0.065) 1px, transparent 1px);
+    background-size: 16px 16px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    transition: background-color .28s var(--ease);
+  }
+  .mcard-stage.is-dark {
+    background-color: #16171b;
+    background-image: radial-gradient(rgba(255,255,255,0.07) 1px, transparent 1px);
+    color: #f4f4f5;
+  }
+  .mcard-th { opacity: 0; transition: opacity .2s, transform .25s var(--spring), background-color .2s; }
+  .mcard:hover .mcard-th { opacity: 1; }
+  .mcard-th:active { transform: scale(0.88); }
+
+  /* Filter Pills */
+  .mcat {
+    height: 34px; padding: 0 15px; border-radius: 999px;
+    border: 1px solid var(--line); background: #fff;
+    font-size: 12.5px; font-weight: 600; color: #5c5f6a;
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    box-shadow: 0 2px 6px -3px rgba(20,21,24,0.08);
+    transition: all .24s var(--spring);
+  }
+  .mcat:hover { color: var(--ink); transform: translateY(-1px); }
+  .mcat.is-on {
+    background: var(--ink); color: #fff; border-color: var(--ink);
+    box-shadow: 0 8px 18px -8px rgba(20,21,24,0.45);
+  }
+
+  /* Primitives */
+  .tactile-surface {
+    background: #ffffff;
+    border: 1px solid rgba(20,21,24,0.09);
+    box-shadow: 0 6px 16px -6px rgba(20,21,24,0.12), 0 1px 2px rgba(20,21,24,0.06), inset 0 1px 0 rgba(255,255,255,0.95);
+  }
+  .tactile-well {
+    background: #e9e8e3;
+    box-shadow: inset 0 2px 5px rgba(20,21,24,0.12), 0 1px 0 rgba(255,255,255,0.8);
+  }
+  .sticker {
+    border: 3px solid #ffffff;
+    box-shadow: 0 7px 16px -5px rgba(20,21,24,0.22), 0 2px 4px rgba(20,21,24,0.08);
+  }
+  .pocket-glass {
+    background: linear-gradient(180deg, rgba(255,255,255,0.64) 0%, rgba(255,255,255,0.42) 100%);
+    backdrop-filter: blur(14px) saturate(1.35);
+    -webkit-backdrop-filter: blur(14px) saturate(1.35);
+    border: 1.5px solid rgba(255,255,255,0.88);
+    box-shadow: 0 14px 28px -12px rgba(20,21,24,0.18), inset 0 1.5px 0 rgba(255,255,255,0.95);
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes stickerPop { 0%{transform:scale(0.45) rotate(-14deg);opacity:0} 65%{transform:scale(1.12) rotate(5deg);opacity:1} 100%{transform:scale(1) rotate(-3deg);opacity:1} }
+  @keyframes shimmerSoft { to { transform: translateX(100%); } }
+  .roll-vp { position: relative; overflow: hidden; display: inline-grid; place-items: center; }
+  .roll-item { position: absolute; inset: 0; display: grid; place-items: center; transition: transform .36s var(--spring), opacity .22s, filter .22s; }
+
+  /* ================= 31 Frosted Polaroid Pocket ================= */
+  .c31-w { position: relative; width: 162px; height: 142px; cursor: pointer; }
+  .c31-photo {
+    position: absolute; left: 20px; right: 20px; top: 24px; height: 102px; border-radius: 12px;
+    background: #fff; padding: 7px 7px 18px; border: 1px solid rgba(20,21,24,0.08);
+    box-shadow: 0 10px 20px -10px rgba(20,21,24,0.22);
+    transition: transform .54s var(--spring);
+  }
+  .c31-w:hover .c31-photo, .c31-w.is-open .c31-photo { transform: translateY(-28px) rotate(-3.5deg); }
+  .c31-pic { width: 100%; height: 64px; border-radius: 7px; background: linear-gradient(135deg, var(--p-blush), var(--p-butter)); display: grid; place-items: center; font-size: 20px; }
+  .c31-pocket { position: absolute; left: 0; right: 0; bottom: 0; height: 70px; border-radius: 14px 14px 20px 20px; z-index: 3; padding: 10px 14px; display: flex; align-items: flex-end; justify-content: space-between; }
+
+  /* ================= 32 Passcode Pocket Peek ================= */
+  .c32-w { position: relative; width: 178px; height: 126px; cursor: pointer; user-select: none; touch-action: none; }
+  .c32-card {
+    position: absolute; left: 16px; right: 16px; top: 32px; height: 76px; border-radius: 13px;
+    background: var(--ink); color: #fff; padding: 10px 12px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    transition: transform .5s var(--spring);
+  }
+  .c32-w.is-peek .c32-card { transform: translateY(-30px); }
+  .c32-glass { position: absolute; left: 0; right: 0; bottom: 0; height: 76px; border-radius: 14px 14px 20px 20px; z-index: 3; padding: 11px 14px; display: flex; align-items: flex-end; justify-content: space-between; }
+
+  /* ================= 33 Bookmark Ribbon Pocket ================= */
+  .c33-w { position: relative; width: 172px; height: 132px; cursor: pointer; }
+  .c33-rib {
+    position: absolute; right: 26px; top: 8px; width: 28px; height: 56px;
+    background: var(--p-blush); border: 2.5px solid #fff; border-radius: 8px 8px 3px 3px;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+    box-shadow: 0 6px 14px -4px rgba(20,21,24,0.22); z-index: 2;
+    transition: transform .48s var(--spring), background-color .3s;
+  }
+  .c33-w.is-on .c33-rib { transform: translateY(18px); background: var(--p-mint); }
+  .c33-box { position: absolute; left: 0; right: 0; bottom: 0; height: 92px; border-radius: 18px; z-index: 3; padding: 14px; display: flex; flex-direction: column; justify-content: flex-end; }
+
+  /* ================= 34 Frosted Note Clip ================= */
+  .c34-w { position: relative; width: 176px; height: 124px; cursor: pointer; }
+  .c34-note {
+    position: absolute; left: 10px; right: 10px; top: 18px; bottom: 0; border-radius: 16px;
+    padding: 20px 14px 12px; color: var(--ink); border: 2px solid #fff;
+    box-shadow: 0 10px 20px -10px rgba(20,21,24,0.18);
+    transition: transform .42s var(--spring), background-color .32s;
+  }
+  .c34-clip {
+    position: absolute; top: 4px; left: 50%; transform: translateX(-50%); width: 74px; height: 26px;
+    border-radius: 10px; z-index: 4; display: grid; place-items: center;
+  }
+
+  /* ================= 35 Pocket Mini Calendar ================= */
+  .c35-w { position: relative; width: 172px; height: 136px; cursor: pointer; }
+  .c35-cal {
+    position: absolute; left: 14px; right: 14px; top: 24px; height: 94px; border-radius: 14px;
+    background: #fff; border: 1px solid rgba(20,21,24,0.09); padding: 9px 11px; color: var(--ink);
+    box-shadow: 0 10px 20px -10px rgba(20,21,24,0.2);
+    transition: transform .52s var(--spring);
+  }
+  .c35-w.is-open .c35-cal { transform: translateY(-26px); }
+
+  /* ================= 36 Frosted Link Preview Pocket ================= */
+  .c36-w { position: relative; width: 188px; height: 132px; cursor: pointer; }
+  .c36-prev {
+    position: absolute; left: 12px; right: 12px; top: 28px; height: 80px; border-radius: 14px;
+    background: var(--p-sky); color: var(--ink); border: 2px solid #fff; padding: 10px 12px;
+    box-shadow: 0 10px 20px -10px rgba(20,21,24,0.2);
+    transition: transform .5s var(--spring);
+  }
+  .c36-w:hover .c36-prev, .c36-w.is-open .c36-prev { transform: translateY(-28px) rotate(1.5deg); }
+  .c36-bar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 54px; border-radius: 15px 15px 20px 20px; z-index: 3;
+    padding: 0 13px; display: flex; align-items: center; justify-content: space-between;
+  }
+
+  /* ================= 37 Die-cut Mood Switcher ================= */
+  .c37-pill {
+    height: 44px; padding: 0 14px 0 6px; border-radius: 999px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 10px; color: var(--ink);
+    transition: transform .25s var(--spring);
+  }
+  .c37-pill:active { transform: scale(0.94); }
+  .c37-st {
+    width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 16px;
+    transition: background-color .28s;
+  }
+  .c37-st.is-pop { animation: stickerPop .4s var(--spring); }
+
+  /* ================= 38 Sticker Priority Badge ================= */
+  .c38-row {
+    width: 212px; padding: 10px 12px; border-radius: 15px; color: var(--ink);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .c38-st {
+    padding: 3px 9px; border-radius: 999px; font-size: 10px; font-weight: 900; color: var(--ink);
+    cursor: pointer; transform: rotate(-4deg); transition: transform .3s var(--spring), background-color .25s;
+  }
+  .c38-st:active { transform: scale(0.86) rotate(4deg); }
+
+  /* ================= 39 Die-cut Check Seal ================= */
+  .c39-row {
+    width: 208px; padding: 11px 13px; border-radius: 15px; color: var(--ink); cursor: pointer;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .c39-box {
+    position: relative; width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid rgba(20,21,24,0.2);
+    display: grid; place-items: center; flex: none;
+  }
+  .c39-seal {
+    position: absolute; inset: -4px; border-radius: 999px; background: var(--p-mint); color: var(--ink);
+    font-size: 11px; font-weight: 900; display: grid; place-items: center;
+    transform: scale(0) rotate(-25deg); opacity: 0; transition: transform .42s var(--spring), opacity .2s;
+  }
+  .c39-row.is-done .c39-seal { transform: scale(1) rotate(-8deg); opacity: 1; }
+  .c39-tx { position: relative; font-size: 12px; font-weight: 700; transition: opacity .25s; }
+  .c39-tx::after { content: ""; position: absolute; left: 0; right: 0; top: 52%; height: 1.5px; background: currentColor; transform-origin: left; transform: scaleX(0); transition: transform .34s var(--ease); }
+  .c39-row.is-done .c39-tx { opacity: 0.45; }
+  .c39-row.is-done .c39-tx::after { transform: scaleX(1); }
+
+  /* ================= 40 Sticker Avatar Frame ================= */
+  .c40-w { position: relative; cursor: pointer; }
+  .c40-av {
+    width: 62px; height: 62px; border-radius: 22px; background: var(--ink); color: #fff;
+    font-size: 20px; font-weight: 800; display: grid; place-items: center;
+    box-shadow: 0 12px 24px -10px rgba(20,21,24,0.45); transition: transform .3s var(--spring);
+  }
+  .c40-w:active .c40-av { transform: scale(0.92); }
+  .c40-st {
+    position: absolute; right: -22px; bottom: -6px; padding: 2px 9px; border-radius: 999px;
+    font-size: 10px; font-weight: 900; color: var(--ink); transform: rotate(-6deg);
+    transition: background-color .25s;
+  }
+  .c40-st.is-pop { animation: stickerPop .4s var(--spring); }
+
+  /* ================= 41 Die-cut Postage Stamp Button ================= */
+  .c41-btn {
+    position: relative; padding: 9px 16px; border-radius: 10px; background: var(--p-peach); color: var(--ink);
+    border: 3px dashed #ffffff; font-size: 12px; font-weight: 900; cursor: pointer;
+    box-shadow: 0 6px 14px -4px rgba(20,21,24,0.22);
+    transition: transform .28s var(--spring);
+  }
+  .c41-btn:hover { transform: rotate(-3deg) scale(1.04); }
+  .c41-btn:active { transform: rotate(2deg) scale(0.92); }
+
+  /* ================= 42 Layered Sticker Stack ================= */
+  .c42-w { position: relative; width: 138px; height: 84px; cursor: pointer; }
+  .c42-st {
+    position: absolute; inset: 0; border-radius: 18px; color: var(--ink); padding: 12px;
+    display: flex; flex-direction: column; justify-content: space-between; font-weight: 800;
+    transition: transform .48s var(--spring), opacity .32s;
+  }
+
+  /* ================= 43 Tactile Rotary Knob ================= */
+  .c43-w { position: relative; width: 108px; height: 108px; display: grid; place-items: center; cursor: grab; user-select: none; touch-action: none; }
+  .c43-w:active { cursor: grabbing; }
+  .c43-ticks { position: absolute; inset: 0; pointer-events: none; }
+  .c43-ticks b { position: absolute; left: 50%; top: 3px; width: 2px; height: 6px; margin-left: -1px; border-radius: 99px; background: rgba(20,21,24,0.2); transform-origin: 50% 51px; transition: background-color .15s, height .15s; }
+  .c43-ticks b.is-lit { background: var(--ink); height: 8px; }
+  .c43-knob {
+    position: relative; width: 68px; height: 68px; border-radius: 50%;
+    background: linear-gradient(145deg, #ffffff, #ebeae4);
+    border: 1.5px solid rgba(20,21,24,0.1);
+    box-shadow: 0 10px 20px -8px rgba(20,21,24,0.25), inset 0 2px 2px #fff;
+    display: grid; place-items: center; transition: transform .25s var(--spring);
+  }
+  .c43-knob.is-drag { transition: transform .05s linear; }
+  .c43-dot { position: absolute; top: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--p-blush); border: 1.5px solid var(--ink); }
+
+  /* ================= 44 Plush Radio Cards ================= */
+  .c44-card {
+    width: 96px; padding: 10px; border-radius: 15px; background: #fff; color: var(--ink);
+    border: 2px solid rgba(20,21,24,0.08); cursor: pointer; text-align: left;
+    box-shadow: 0 4px 0 #e2e0d8, 0 8px 14px -8px rgba(20,21,24,0.16);
+    transition: transform .2s var(--spring), box-shadow .2s, border-color .22s, background-color .25s;
+  }
+  .c44-card.is-on {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #e2e0d8;
+    border-color: var(--ink);
+    background: var(--p-butter);
+  }
+
+  /* ================= 45 Tactile Rocker Switch ================= */
+  .c45-sw {
+    position: relative; width: 92px; height: 42px; padding: 4px; border-radius: 13px; cursor: pointer;
+    display: grid; grid-template-columns: 1fr 1fr; align-items: center;
+  }
+  .c45-plate {
+    position: absolute; inset: 4px; border-radius: 9px;
+    background: linear-gradient(90deg, #ffffff 0%, #f1f0eb 50%, #e5e4de 100%);
+    border: 1px solid rgba(20,21,24,0.1);
+    box-shadow: -3px 2px 8px rgba(20,21,24,0.14);
+    transition: all .34s var(--spring);
+    display: grid; grid-template-columns: 1fr 1fr; align-items: center; text-align: center;
+    font-size: 10.5px; font-weight: 800; color: var(--ink);
+  }
+  .c45-sw.is-on .c45-plate {
+    background: linear-gradient(90deg, #e5e4de 0%, #f1f0eb 50%, #ffffff 100%);
+    box-shadow: 3px 2px 8px rgba(20,21,24,0.14);
+  }
+
+  /* ================= 46 Tactile Vertical Fader ================= */
+  .c46-tr {
+    position: relative; width: 32px; height: 112px; border-radius: 999px; padding: 4px;
+    cursor: ns-resize; user-select: none; touch-action: none;
+  }
+  .c46-fl { position: absolute; left: 4px; right: 4px; bottom: 4px; border-radius: 999px; background: var(--p-peach); }
+  .c46-th {
+    position: absolute; left: 50%; width: 24px; height: 16px; border-radius: 999px;
+    background: #fff; border: 2px solid var(--ink); transform: translate(-50%, 50%);
+    box-shadow: 0 4px 10px -2px rgba(20,21,24,0.25); transition: transform .22s var(--spring);
+  }
+  .c46-tr.is-drag .c46-th { transform: translate(-50%, 50%) scale(1.16); }
+
+  /* ================= 47 Keycap Shortcut Combo ================= */
+  .c47-key {
+    min-width: 44px; height: 44px; padding: 0 12px; border-radius: 12px;
+    background: linear-gradient(180deg, #fff, #f2f1ec); color: var(--ink);
+    border: 1.5px solid rgba(20,21,24,0.12);
+    box-shadow: 0 5px 0 #d5d3cb, 0 9px 16px -6px rgba(20,21,24,0.2), inset 0 1.5px 0 #fff;
+    font-family: ui-monospace, monospace; font-size: 14px; font-weight: 800;
+    display: grid; place-items: center; cursor: pointer; transition: transform .12s, box-shadow .12s;
+  }
+  .c47-key:active, .c47-key.is-down { transform: translateY(4px); box-shadow: 0 1px 0 #d5d3cb; }
+
+  /* ================= 48 Tactile Dual Range ================= */
+  .c48-w { position: relative; width: 192px; height: 34px; display: flex; align-items: center; user-select: none; touch-action: none; }
+  .c48-tr { position: relative; width: 100%; height: 12px; border-radius: 999px; padding: 2px; }
+  .c48-rg { position: absolute; top: 2px; bottom: 2px; border-radius: 999px; background: var(--p-lilac); }
+  .c48-th {
+    position: absolute; top: 50%; width: 20px; height: 20px; border-radius: 50%;
+    background: #fff; border: 2px solid var(--ink); transform: translate(-50%, -50%); cursor: grab;
+    box-shadow: 0 4px 10px -2px rgba(20,21,24,0.24); transition: transform .22s var(--spring);
+  }
+  .c48-th.is-drag { transform: translate(-50%, -50%) scale(1.2); cursor: grabbing; }
+
+  /* ================= 49 Pastel Sync Capsule ================= */
+  .c49-btn {
+    height: 38px; width: 128px; border-radius: 999px; border: 1.5px solid var(--ink);
+    background: #fff; color: var(--ink); font-size: 12px; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer;
+    box-shadow: 0 4px 0 var(--ink);
+    transition: width .44s var(--spring), background-color .3s, transform .18s, box-shadow .18s;
+  }
+  .c49-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+  .c49-btn[data-s="run"] { width: 44px; background: var(--p-butter); }
+  .c49-btn[data-s="ok"] { width: 122px; background: var(--p-mint); }
+
+  /* ================= 50 Frosted Undo Pill ================= */
+  .c50-bar {
+    position: relative; width: 214px; padding: 9px 12px; border-radius: 14px; overflow: hidden;
+    display: flex; align-items: center; justify-content: space-between; color: var(--ink);
+    transform: translateY(14px) scale(0.92); opacity: 0; filter: blur(4px); pointer-events: none;
+    transition: transform .42s var(--spring), opacity .26s, filter .26s;
+  }
+  .c50-bar.is-show { transform: translateY(0) scale(1); opacity: 1; filter: blur(0); pointer-events: auto; }
+  .c50-prog { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--ink); transform-origin: left; }
+
+  /* ================= 51 Tactile Like Burst ================= */
+  .c51-btn {
+    position: relative; height: 42px; padding: 0 16px; border-radius: 999px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 800; color: var(--ink);
+    transition: background-color .28s, transform .28s var(--spring);
+  }
+  .c51-btn:active { transform: scale(0.9); }
+  .c51-btn.is-on { background: var(--p-blush); }
+
+  /* ================= 52 Soft Skeleton Crossfade ================= */
+  .c52-card { position: relative; width: 204px; height: 74px; border-radius: 16px; cursor: pointer; overflow: hidden; color: var(--ink); }
+  .c52-ly { position: absolute; inset: 0; padding: 0 13px; display: flex; align-items: center; gap: 11px; transition: opacity .42s var(--ease), transform .42s var(--ease), filter .42s; }
+  .c52-real { opacity: 0; transform: scale(0.95); filter: blur(4px); }
+  .c52-card.is-ok .c52-sk { opacity: 0; transform: scale(1.03); filter: blur(4px); pointer-events: none; }
+  .c52-card.is-ok .c52-real { opacity: 1; transform: scale(1); filter: blur(0); }
+  .soft-shim { position: relative; overflow: hidden; background: #e9e8e3; }
+  .soft-shim::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.7), transparent); transform: translateX(-100%); animation: shimmerSoft 1.3s infinite; }
+
+  /* ================= 53 Frosted Progress Ring ================= */
+  .c53-btn {
+    position: relative; width: 76px; height: 76px; border-radius: 50%; cursor: pointer;
+    display: grid; place-items: center; transition: transform .28s var(--spring);
+  }
+  .c53-btn:active { transform: scale(0.92); }
+
+  /* ================= 54 Tactile Empty State Pocket ================= */
+  .c54-w { position: relative; width: 178px; height: 132px; cursor: pointer; }
+  .c54-item {
+    position: absolute; left: 22px; right: 22px; top: 18px; height: 68px; border-radius: 13px;
+    background: var(--p-mint); color: var(--ink); border: 2px solid #fff; padding: 9px 11px;
+    box-shadow: 0 8px 16px -6px rgba(20,21,24,0.2);
+    transform: translateY(-34px) scale(0.8); opacity: 0; transition: all .52s var(--spring);
+  }
+  .c54-w.is-filled .c54-item { transform: translateY(0) scale(1); opacity: 1; }
+
+  /* ================= 55 Pastel Tab Bar ================= */
+  .c55-bar {
+    position: relative; display: grid; grid-template-columns: repeat(4, 42px); padding: 5px;
+    border-radius: 16px; background: var(--ink);
+  }
+  .c55-pill {
+    position: absolute; top: 5px; left: 5px; width: 42px; height: 34px; border-radius: 11px;
+    background: var(--p-butter); transition: transform .44s var(--spring);
+  }
+  .c55-bar button {
+    position: relative; z-index: 1; height: 34px; border: 0; background: none; font-size: 14px;
+    color: rgba(255,255,255,0.55); cursor: pointer; transition: color .2s;
+  }
+  .c55-bar button.is-on { color: var(--ink); }
+
+  /* ================= 56 Frosted Shared Tooltip ================= */
+  .c56-w { position: relative; padding-top: 32px; }
+  .c56-tip {
+    position: absolute; top: 0; left: 0; height: 24px; padding: 0 9px; border-radius: 8px;
+    font-size: 10.5px; font-weight: 700; color: var(--ink); display: inline-flex; align-items: center;
+    white-space: nowrap; pointer-events: none; opacity: 0; filter: blur(3px);
+    transition: transform .3s var(--spring), opacity .2s, filter .2s;
+  }
+  .c56-tip.is-show { opacity: 1; filter: blur(0); }
+
+  /* ================= 57 Soft Tag Input ================= */
+  .c57-box { width: 214px; min-height: 40px; padding: 5px 8px; border-radius: 13px; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+  .c57-tag {
+    display: inline-flex; align-items: center; gap: 4px; height: 23px; padding: 0 8px; border-radius: 999px;
+    font-size: 10.5px; font-weight: 800; color: var(--ink); border: 2px solid #fff;
+    box-shadow: 0 3px 8px -3px rgba(20,21,24,0.18); animation: stickerPop .34s var(--spring);
+    max-width: 96px; overflow: hidden; white-space: nowrap; transition: all .24s var(--ease);
+  }
+  .c57-tag.is-out { transform: scale(0.5); opacity: 0; max-width: 0; padding: 0; border-width: 0; }
+
+  /* ================= 58 Tactile Breadcrumb Pill ================= */
+  .c58-mid { display: inline-grid; grid-template-columns: 0fr; vertical-align: middle; transition: grid-template-columns .4s var(--ease); }
+  .c58-mid.is-open { grid-template-columns: 1fr; }
+  .c58-mid > span { overflow: hidden; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; opacity: 0; transition: opacity .26s; }
+  .c58-mid.is-open > span { opacity: 1; }
+
+  /* ================= 59 Soft Inline Title Edit ================= */
+  .c59-w {
+    width: 206px; height: 40px; padding: 0 10px; border-radius: 12px; display: flex; align-items: center; gap: 6px;
+    border: 1.5px solid transparent; transition: all .24s var(--ease); color: var(--ink);
+  }
+  .c59-w:hover:not(.is-edit) { background: rgba(20,21,24,0.04); }
+  .c59-w.is-edit { background: #e9e8e3; border-color: var(--ink); box-shadow: inset 0 2px 5px rgba(20,21,24,0.1); }
+  .c59-badge {
+    padding: 2px 7px; border-radius: 999px; background: var(--p-butter); font-size: 9.5px; font-weight: 800;
+    white-space: nowrap; transform: scale(0.7); opacity: 0; transition: all .3s var(--spring);
+  }
+  .c59-w.is-edit .c59-badge { transform: scale(1); opacity: 1; }
+
+  /* ================= 60 Tactile Split Handle ================= */
+  .c60-box {
+    position: relative; width: 214px; height: 96px; border-radius: 16px; overflow: hidden;
+    display: flex; user-select: none; touch-action: none;
+  }
+  .c60-l { height: 100%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--ink); }
+  .c60-l.is-anim { transition: width .4s var(--spring); }
+  .c60-h { width: 12px; height: 100%; cursor: col-resize; display: grid; place-items: center; background: #fff; flex: none; }
+  .c60-h::after { content: ""; width: 4px; height: 26px; border-radius: 99px; background: rgba(20,21,24,0.22); transition: height .24s var(--spring), background-color .2s; }
+  .c60-h:hover::after, .c60-h.is-drag::after { height: 44px; background: var(--ink); }
+</style>
+</head>
+<body class="min-h-screen pb-24">
+  <header class="sticky top-0 z-40 backdrop-blur-xl bg-[#f3f2ee]/85 border-b border-black/[0.06]">
+    <div class="max-w-[1420px] mx-auto px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-xl bg-[#141518] text-white font-black text-xs grid place-items-center shadow-md">T2</div>
+        <div>
+          <h1 class="text-sm font-bold tracking-tight text-[#141518]">Tactile &amp; Pocket Studio · Vol.2（31–60 新增 30 组件）</h1>
+          <p class="text-[11px] text-zinc-500">Tactile UI · Frosted Translucent Pocket · Die-cut Sticker · Soft Pastel + Monochrome</p>
+        </div>
+      </div>
+      <input id="searchInput" type="text" placeholder="搜索 30 个新触感组件..." class="h-8 w-44 sm:w-56 px-3.5 rounded-full bg-white border border-black/10 text-xs text-[#141518] placeholder:text-zinc-400 focus:outline-none focus:border-black/30 shadow-sm" />
+    </div>
+  </header>
+
+  <div class="max-w-[1420px] mx-auto px-6 pt-6 pb-5 flex flex-wrap items-center justify-between gap-3">
+    <div id="catBar" class="flex flex-wrap gap-2">
+      <button class="mcat is-on" data-cat="all">全部 <span class="opacity-60 text-[11px]">30</span></button>
+      <button class="mcat" data-cat="pocket">磨砂插袋 <span class="opacity-60 text-[11px]">6</span></button>
+      <button class="mcat" data-cat="sticker">模切贴纸 <span class="opacity-60 text-[11px]">6</span></button>
+      <button class="mcat" data-cat="tactile">触感控件 <span class="opacity-60 text-[11px]">6</span></button>
+      <button class="mcat" data-cat="feedback">柔和反馈 <span class="opacity-60 text-[11px]">6</span></button>
+      <button class="mcat" data-cat="ui">实用组件 <span class="opacity-60 text-[11px]">6</span></button>
+    </div>
+    <span class="text-xs text-zinc-500">切换分类支持 FLIP 流动补位 · 悬停卡片右上角可切暗色舞台 · 点击 &lt;/&gt; 复制源码</span>
+  </div>
+
+  <main id="grid" class="max-w-[1420px] mx-auto px-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></main>
+
+  <!-- Code Modal -->
+  <div id="codeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-md p-4">
+    <div class="w-full max-w-2xl rounded-2xl bg-white border border-black/10 overflow-hidden shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-black/[0.08] flex items-center justify-between">
+        <div>
+          <h3 id="modalTitle" class="text-sm font-bold text-[#141518]"></h3>
+          <p id="modalSub" class="text-xs text-zinc-500"></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="copyCodeBtn" class="h-8 px-3.5 rounded-lg bg-[#141518] text-white text-xs font-semibold hover:opacity-90 transition cursor-pointer">复制源码</button>
+          <button id="closeModalBtn" class="h-8 w-8 rounded-lg bg-black/5 text-zinc-500 hover:text-black grid place-items-center cursor-pointer">✕</button>
+        </div>
+      </div>
+      <pre class="p-5 text-xs font-mono text-zinc-800 bg-[#faf9f6] overflow-auto max-h-[65vh] leading-relaxed"><code id="modalCode"></code></pre>
+    </div>
+  </div>
+
+  <div id="globalToast" class="fixed bottom-6 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 pointer-events-none z-50 px-4 py-2 rounded-full bg-[#141518] text-white text-xs font-semibold shadow-2xl transition-all duration-300"></div>
+
+<script>
+function toast(msg) {
+  const el = document.getElementById('globalToast');
+  el.textContent = msg;
+  el.classList.remove('opacity-0', 'translate-y-4');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.add('opacity-0', 'translate-y-4'), 1600);
+}
+
+const DEMOS = [
+  // ==================== 1. 磨砂插袋 (31-36) ====================
+  {
+    id: 'polaroid-pocket', num: '31', cat: 'pocket', name: 'Frosted Polaroid Pocket', cn: '拍立得磨砂相片插袋',
+    html: `<div class="c31-w" id="c31">
+      <div class="c31-photo">
+        <div class="c31-pic">🌅</div>
+        <div class="text-[9.5px] font-bold text-[#141518] mt-1.5 text-center">Xiamen · Dec 07</div>
+      </div>
+      <div class="c31-pocket pocket-glass">
+        <span class="text-[11px] font-bold text-[#141518]">Album</span>
+        <span class="text-[10px] font-mono text-zinc-600">24 pics</span>
+      </div>
+    </div>`,
+    init(root) { root.querySelector('#c31').onclick = (e) => e.currentTarget.classList.toggle('is-open'); }
+  },
+  {
+    id: 'passcode-pocket', num: '32', cat: 'pocket', name: 'Passcode Pocket Peek', cn: '按住抽出磨砂密码卡袋',
+    html: `<div class="c32-w" id="c32">
+      <div class="c32-card">
+        <span class="text-[9px] font-mono opacity-55">SECRET PIN</span>
+        <span class="text-sm font-mono font-extrabold tracking-widest text-[#fde68a]">8 4 2 9</span>
+      </div>
+      <div class="c32-glass pocket-glass">
+        <span class="text-[10.5px] font-bold text-[#141518]">按住窥视密码</span>
+        <span class="text-xs">🔒</span>
+      </div>
+    </div>`,
+    init(root) {
+      const w = root.querySelector('#c32');
+      w.onpointerdown = (e) => { w.setPointerCapture(e.pointerId); w.classList.add('is-peek'); };
+      w.onpointerup = w.onpointercancel = () => w.classList.remove('is-peek');
+    }
+  },
+  {
+    id: 'bookmark-ribbon', num: '33', cat: 'pocket', name: 'Bookmark Ribbon Pocket', cn: '磨砂书签丝带拉动袋',
+    html: `<div class="c33-w" id="c33">
+      <div class="c33-rib"></div>
+      <div class="c33-box pocket-glass">
+        <div class="text-xs font-extrabold text-[#141518]" id="c33T">点击拉下书签</div>
+        <div class="text-[10px] text-zinc-600 mt-0.5">标记当前阅读进度</div>
+      </div>
+    </div>`,
+    init(root) {
+      const w = root.querySelector('#c33'), t = root.querySelector('#c33T');
+      w.onclick = () => { const on = w.classList.toggle('is-on'); t.textContent = on ? '已夹好书签 ✓' : '点击拉下书签'; };
+    }
+  },
+  {
+    id: 'frosted-note-clip', num: '34', cat: 'pocket', name: 'Frosted Note Clip', cn: '磨砂透明夹便签切换卡',
+    html: `<div class="c34-w" id="c34">
+      <div class="c34-clip pocket-glass"><span class="w-6 h-1 rounded-full bg-black/20"></span></div>
+      <div class="c34-note" id="c34N" style="background:var(--p-butter)">
+        <div class="text-[10px] font-mono opacity-55" id="c34K">MEMO 01</div>
+        <div class="text-xs font-extrabold mt-1" id="c34V">整理设计系统 Token</div>
+        <div class="text-[10px] opacity-60 mt-2">点击切换下一张便签 →</div>
+      </div>
+    </div>`,
+    init(root) {
+      const n = root.querySelector('#c34N'), k = root.querySelector('#c34K'), v = root.querySelector('#c34V');
+      const memos = [
+        { k: 'MEMO 01', v: '整理设计系统 Token', bg: 'var(--p-butter)' },
+        { k: 'MEMO 02', v: '打磨插袋磨砂通透度', bg: 'var(--p-mint)' },
+        { k: 'MEMO 03', v: '导出模切贴纸 PNG 包', bg: 'var(--p-lilac)' }
+      ];
+      let i = 0;
+      root.querySelector('#c34').onclick = () => {
+        i = (i + 1) % memos.length;
+        n.style.transform = 'translateY(8px) scale(0.95) rotate(-2deg)';
+        setTimeout(() => {
+          k.textContent = memos[i].k; v.textContent = memos[i].v; n.style.background = memos[i].bg;
+          n.style.transform = 'translateY(0) scale(1) rotate(0deg)';
+        }, 120);
+      };
+    }
+  },
+  {
+    id: 'pocket-calendar', num: '35', cat: 'pocket', name: 'Pocket Mini Calendar', cn: '磨砂日历日程抽拉袋',
+    html: `<div class="c35-w" id="c35">
+      <div class="c35-cal">
+        <div class="flex items-center justify-between text-[10px] font-bold"><span>DEC 2026</span><span class="px-1.5 py-0.5 rounded bg-[#fde68a]">MON 07</span></div>
+        <div class="text-[10.5px] font-semibold mt-2">10:00 · 交互动效评审</div>
+        <div class="text-[9.5px] text-zinc-500 mt-0.5">15:30 · 组件库发版</div>
+      </div>
+      <div class="c31-pocket pocket-glass" style="height:60px">
+        <span class="text-[11px] font-bold text-[#141518]">今日日程</span>
+        <span class="text-[10px] font-mono text-zinc-600">2 项</span>
+      </div>
+    </div>`,
+    init(root) { root.querySelector('#c35').onclick = (e) => e.currentTarget.classList.toggle('is-open'); }
+  },
+  {
+    id: 'frosted-link-pocket', num: '36', cat: 'pocket', name: 'Frosted Link Pocket', cn: '磨砂链接预览探头袋',
+    html: `<div class="c36-w" id="c36">
+      <div class="c36-prev">
+        <div class="text-[11px] font-extrabold">Tactile UI Guide</div>
+        <div class="text-[9.5px] opacity-70 mt-1">柔和材质与物理触感微交互规范</div>
+      </div>
+      <div class="c36-bar pocket-glass">
+        <span class="text-[11px] font-mono font-bold text-[#141518] truncate">tactile.design</span>
+        <span class="w-6 h-6 rounded-full bg-[#141518] text-white text-[11px] grid place-items-center">↗</span>
+      </div>
+    </div>`,
+    init(root) { root.querySelector('#c36').onclick = (e) => e.currentTarget.classList.toggle('is-open'); }
+  },
+
+  // ==================== 2. 模切贴纸 (37-42) ====================
+  {
+    id: 'mood-sticker', num: '37', cat: 'sticker', name: 'Die-cut Mood Switcher', cn: '模切心情贴纸轮盘胶囊',
+    html: `<button class="c37-pill tactile-surface" id="c37">
+      <span class="c37-st sticker" id="c37S" style="background:var(--p-butter)">🍋</span>
+      <span class="text-xs font-extrabold" id="c37L">活力满满</span>
+    </button>`,
+    init(root) {
+      const btn = root.querySelector('#c37'), st = root.querySelector('#c37S'), lbl = root.querySelector('#c37L');
+      const list = [
+        { e: '🍋', t: '活力满满', bg: 'var(--p-butter)' },
+        { e: '🌸', t: '灵感迸发', bg: 'var(--p-blush)' },
+        { e: '🍀', t: '心流专注', bg: 'var(--p-mint)' },
+        { e: '☁️', t: '摸鱼放空', bg: 'var(--p-sky)' }
+      ];
+      let i = 0;
+      btn.onclick = () => {
+        i = (i + 1) % list.length;
+        st.textContent = list[i].e; st.style.background = list[i].bg; lbl.textContent = list[i].t;
+        st.classList.remove('is-pop'); void st.offsetWidth; st.classList.add('is-pop');
+      };
+    }
+  },
+  {
+    id: 'priority-sticker', num: '38', cat: 'sticker', name: 'Sticker Priority Badge', cn: '模切优先级贴纸循环卡',
+    html: `<div class="c38-row tactile-surface">
+      <div class="text-xs font-bold truncate">优化插袋模糊性能</div>
+      <button class="c38-st sticker shrink-0" id="c38B" style="background:var(--p-blush)">P1 紧急</button>
+    </div>`,
+    init(root) {
+      const b = root.querySelector('#c38B');
+      const lvls = [
+        { t: 'P1 紧急', bg: 'var(--p-blush)', r: '-4deg' },
+        { t: 'P2 重要', bg: 'var(--p-butter)', r: '4deg' },
+        { t: 'P3 常规', bg: 'var(--p-mint)', r: '-3deg' }
+      ];
+      let i = 0;
+      b.onclick = () => {
+        i = (i + 1) % 3;
+        b.textContent = lvls[i].t; b.style.background = lvls[i].bg; b.style.transform = `rotate(${lvls[i].r}) scale(1.1)`;
+        setTimeout(() => b.style.transform = `rotate(${lvls[i].r}) scale(1)`, 150);
+      };
+    }
+  },
+  {
+    id: 'check-seal', num: '39', cat: 'sticker', name: 'Die-cut Check Seal', cn: '模切邮票勾选盖章列表',
+    html: `<div class="c39-row tactile-surface" id="c39">
+      <div class="c39-box"><span class="c39-seal sticker">✓</span></div>
+      <span class="c39-tx">导出 30 个触感组件</span>
+    </div>`,
+    init(root) { root.querySelector('#c39').onclick = (e) => e.currentTarget.classList.toggle('is-done'); }
+  },
+  {
+    id: 'avatar-sticker', num: '40', cat: 'sticker', name: 'Sticker Avatar Badge', cn: '模切状态贴纸头像徽章',
+    html: `<div class="c40-w" id="c40">
+      <div class="c40-av">L</div>
+      <span class="c40-st sticker" id="c40S" style="background:var(--p-mint)">● 在线</span>
+    </div>`,
+    init(root) {
+      const st = root.querySelector('#c40S');
+      const list = [
+        { t: '● 在线', bg: 'var(--p-mint)' },
+        { t: '✦ 专注中', bg: 'var(--p-lilac)' },
+        { t: '☕ 午休', bg: 'var(--p-peach)' }
+      ];
+      let i = 0;
+      root.querySelector('#c40').onclick = () => {
+        i = (i + 1) % 3;
+        st.textContent = list[i].t; st.style.background = list[i].bg;
+        st.classList.remove('is-pop'); void st.offsetWidth; st.classList.add('is-pop');
+      };
+    }
+  },
+  {
+    id: 'postage-stamp', num: '41', cat: 'sticker', name: 'Postage Stamp Share', cn: '模切邮票分享按钮',
+    html: `<div class="relative">
+      <button class="c41-btn" id="c41">✉ 寄出分享链接</button>
+    </div>`,
+    init(root) {
+      const btn = root.querySelector('#c41');
+      btn.onclick = () => {
+        const old = btn.textContent;
+        btn.textContent = '✓ 已复制邮戳链接'; btn.style.background = 'var(--p-mint)';
+        setTimeout(() => { btn.textContent = old; btn.style.background = 'var(--p-peach)'; }, 1200);
+      };
+    }
+  },
+  {
+    id: 'sticker-stack', num: '42', cat: 'sticker', name: 'Layered Sticker Stack', cn: '叠层模切贴纸手势翻牌',
+    html: `<div class="c42-w" id="c42">
+      <div class="c42-st sticker" style="background:var(--p-sky)"><span class="text-[10px] opacity-60">01</span><span class="text-xs">Sky Soft</span></div>
+      <div class="c42-st sticker" style="background:var(--p-blush)"><span class="text-[10px] opacity-60">02</span><span class="text-xs">Blush Pop</span></div>
+      <div class="c42-st sticker" style="background:var(--p-butter)"><span class="text-[10px] opacity-60">03</span><span class="text-xs">Butter Glow</span></div>
+    </div>`,
+    init(root) {
+      const cards = [...root.querySelectorAll('.c42-st')];
+      let order = [0, 1, 2];
+      const layout = () => {
+        order.forEach((id, pos) => {
+          const el = cards[id];
+          const rot = pos === 0 ? -2 : (pos === 1 ? 4 : -6);
+          el.style.zIndex = String(10 - pos);
+          el.style.transform = `translateY(${pos * 6}px) rotate(${rot}deg) scale(${1 - pos * 0.06})`;
+          el.style.opacity = String(1 - pos * 0.16);
+        });
+      };
+      layout();
+      root.querySelector('#c42').onclick = () => {
+        const top = cards[order[0]];
+        top.style.transform = 'translate(48px, -16px) rotate(14deg) scale(0.95)';
+        top.style.opacity = '0';
+        setTimeout(() => { order.push(order.shift()); layout(); }, 180);
+      };
+    }
+  },
+
+  // ==================== 3. 触感控件 (43-48) ====================
+  {
+    id: 'tactile-dial', num: '43', cat: 'tactile', name: 'Tactile Pastel Dial', cn: '马卡龙实体阻尼旋钮',
+    html: `<div class="c43-w" id="c43W">
+      <div class="c43-ticks" id="c43T">${Array.from({length:20},(_,i)=>`<b style="transform:rotate(${i*18}deg)"></b>`).join('')}</div>
+      <div class="c43-knob" id="c43K"><i class="c43-dot"></i><span id="c43V" class="font-mono text-xs font-extrabold text-[#141518]">45</span></div>
+    </div>`,
+    init(root) {
+      const w = root.querySelector('#c43W'), k = root.querySelector('#c43K'), v = root.querySelector('#c43V'), ticks = [...root.querySelectorAll('#c43T b')];
+      let step = 9;
+      const paint = () => {
+        const deg = step * 18;
+        k.style.transform = `rotate(${deg}deg)`; v.style.transform = `rotate(${-deg}deg)`;
+        v.textContent = Math.round((step / 19) * 100);
+        ticks.forEach((t, i) => t.classList.toggle('is-lit', i <= step));
+      };
+      paint();
+      const calc = (e) => {
+        const r = w.getBoundingClientRect();
+        let deg = Math.atan2(e.clientY - (r.top + r.height/2), e.clientX - (r.left + r.width/2)) * 180 / Math.PI + 90;
+        if (deg < 0) deg += 360;
+        return Math.round(deg / 18) % 20;
+      };
+      w.onpointerdown = (e) => {
+        w.setPointerCapture(e.pointerId); k.classList.add('is-drag'); step = calc(e); paint();
+        w.onpointermove = (ev) => { step = calc(ev); paint(); };
+        w.onpointerup = w.onpointercancel = () => { k.classList.remove('is-drag'); w.onpointermove = null; };
+      };
+    }
+  },
+  {
+    id: 'plush-radio', num: '44', cat: 'tactile', name: 'Plush Radio Cards', cn: '实体下陷马卡龙单选卡',
+    html: `<div class="flex gap-2.5" id="c44">
+      <button class="c44-card is-on"><div class="text-[11px] font-extrabold">标准版</div><div class="text-[9.5px] opacity-60 mt-0.5">轻量极速</div></button>
+      <button class="c44-card"><div class="text-[11px] font-extrabold">专业版</div><div class="text-[9.5px] opacity-60 mt-0.5">全套动效</div></button>
+    </div>`,
+    init(root) {
+      const cards = [...root.querySelectorAll('.c44-card')];
+      cards.forEach(c => c.onclick = () => { cards.forEach(x => x.classList.remove('is-on')); c.classList.add('is-on'); });
+    }
+  },
+  {
+    id: 'rocker-switch', num: '45', cat: 'tactile', name: 'Tactile Rocker Switch', cn: '实体双态翘板开关',
+    html: `<div class="c45-sw tactile-well is-on" id="c45">
+      <div class="c45-plate"><span class="opacity-45">OFF</span><span class="flex items-center justify-center gap-1"><i class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></i>ON</span></div>
+    </div>`,
+    init(root) {
+      const sw = root.querySelector('#c45');
+      sw.onclick = () => sw.classList.toggle('is-on');
+    }
+  },
+  {
+    id: 'vertical-fader', num: '46', cat: 'tactile', name: 'Pastel Vertical Fader', cn: '蜜桃竖向凹槽触感推子',
+    html: `<div class="flex items-center gap-3">
+      <div class="c46-tr tactile-well" id="c46">
+        <div class="c46-fl" id="c46F" style="height:62%"></div>
+        <div class="c46-th" id="c46Th" style="bottom:62%"></div>
+      </div>
+      <div class="flex flex-col">
+        <span class="text-[10px] text-zinc-500 font-semibold">亮度</span>
+        <span id="c46V" class="text-sm font-mono font-extrabold">62%</span>
+      </div>
+    </div>`,
+    init(root) {
+      const tr = root.querySelector('#c46'), fl = root.querySelector('#c46F'), th = root.querySelector('#c46Th'), v = root.querySelector('#c46V');
+      const set = (e) => {
+        const r = tr.getBoundingClientRect();
+        const p = Math.round(Math.max(10, Math.min(92, ((r.bottom - e.clientY) / r.height) * 100)));
+        fl.style.height = p + '%'; th.style.bottom = p + '%'; v.textContent = p + '%';
+      };
+      tr.onpointerdown = (e) => {
+        tr.setPointerCapture(e.pointerId); tr.classList.add('is-drag'); set(e);
+        tr.onpointermove = set; tr.onpointerup = tr.onpointercancel = () => { tr.classList.remove('is-drag'); tr.onpointermove = null; };
+      };
+    }
+  },
+  {
+    id: 'keycap-combo', num: '47', cat: 'tactile', name: 'Keycap Shortcut Combo', cn: '实体机械组合键帽触发',
+    html: `<div class="flex items-center gap-2" id="c47">
+      <button class="c47-key" id="c47A">⌘</button>
+      <span class="text-xs font-bold opacity-35">+</span>
+      <button class="c47-key" id="c47B">K</button>
+    </div>`,
+    init(root) {
+      const a = root.querySelector('#c47A'), b = root.querySelector('#c47B');
+      const fire = () => {
+        a.classList.add('is-down'); b.classList.add('is-down');
+        setTimeout(() => { a.classList.remove('is-down'); b.classList.remove('is-down'); }, 180);
+        toast('触发快捷指令 ⌘ + K');
+      };
+      a.onclick = b.onclick = fire;
+    }
+  },
+  {
+    id: 'tactile-dual-range', num: '48', cat: 'tactile', name: 'Pastel Dual Range', cn: '薰衣草凹槽双端区间滑块',
+    html: `<div class="flex flex-col items-center gap-1.5">
+      <div class="c48-w" id="c48">
+        <div class="c48-tr tactile-well">
+          <div class="c48-rg" id="c48R"></div>
+          <div class="c48-th" id="c48A"></div>
+          <div class="c48-th" id="c48B"></div>
+        </div>
+      </div>
+      <span id="c48V" class="text-[11px] font-mono font-bold text-zinc-500">20 — 78</span>
+    </div>`,
+    init(root) {
+      const w = root.querySelector('#c48'), rg = root.querySelector('#c48R'), tA = root.querySelector('#c48A'), tB = root.querySelector('#c48B'), v = root.querySelector('#c48V');
+      let a = 20, b = 78;
+      const sync = () => { tA.style.left = a + '%'; tB.style.left = b + '%'; rg.style.left = a + '%'; rg.style.width = (b - a) + '%'; v.textContent = `${a} — ${b}`; };
+      sync();
+      const drag = (th, isA) => {
+        th.onpointerdown = (e) => {
+          th.setPointerCapture(e.pointerId); th.classList.add('is-drag');
+          th.onpointermove = (ev) => {
+            const r = w.getBoundingClientRect();
+            const p = Math.round(Math.max(4, Math.min(96, ((ev.clientX - r.left) / r.width) * 100)));
+            if (isA) a = Math.min(p, b - 12); else b = Math.max(p, a + 12);
+            sync();
+          };
+          th.onpointerup = th.onpointercancel = () => { th.classList.remove('is-drag'); th.onpointermove = null; };
+        };
+      };
+      drag(tA, true); drag(tB, false);
+    }
+  },
+
+  // ==================== 4. 柔和反馈 (49-54) ====================
+  {
+    id: 'pastel-sync', num: '49', cat: 'feedback', name: 'Pastel Sync Capsule', cn: '马卡龙三态宽度变形同步钮',
+    html: `<button class="c49-btn" id="c49" data-s="idle"><span>同步笔记</span></button>`,
+    init(root) {
+      const btn = root.querySelector('#c49');
+      let busy = false;
+      btn.onclick = () => {
+        if (busy) return; busy = true;
+        btn.dataset.s = 'run';
+        btn.innerHTML = `<span class="w-4 h-4 rounded-full border-2 border-[#141518] border-t-transparent animate-spin"></span>`;
+        setTimeout(() => {
+          btn.dataset.s = 'ok'; btn.innerHTML = `<span>✓ 同步完成</span>`;
+          setTimeout(() => { btn.dataset.s = 'idle'; btn.innerHTML = `<span>同步笔记</span>`; busy = false; }, 1300);
+        }, 900);
+      };
+    }
+  },
+  {
+    id: 'frosted-undo', num: '50', cat: 'feedback', name: 'Frosted Undo Pill', cn: '磨砂倒计时撤销提示（悬停暂停）',
+    html: `<div class="flex flex-col items-center gap-3">
+      <button id="c50T" class="h-8 px-3.5 rounded-full tactile-surface text-xs font-bold text-[#141518] cursor-pointer active:scale-95 transition">移至回收站</button>
+      <div class="c50-bar pocket-glass" id="c50Bar">
+        <span class="text-[11px] font-bold">已删除（悬停暂停）</span>
+        <button id="c50U" class="text-[11px] font-extrabold underline cursor-pointer border-0 bg-transparent text-[#141518]">撤销</button>
+        <div class="c50-prog" id="c50P"></div>
+      </div>
+    </div>`,
+    init(root) {
+      const bar = root.querySelector('#c50Bar'), prog = root.querySelector('#c50P');
+      let raf, rem = 0, last = 0, paused = false; const DUR = 3000;
+      const loop = (now) => {
+        if (!paused) { rem -= (now - last); prog.style.transform = `scaleX(${Math.max(0, rem / DUR)})`; if (rem <= 0) { bar.classList.remove('is-show'); return; } }
+        last = now; raf = requestAnimationFrame(loop);
+      };
+      root.querySelector('#c50T').onclick = () => { cancelAnimationFrame(raf); rem = DUR; last = performance.now(); bar.classList.add('is-show'); raf = requestAnimationFrame(loop); };
+      bar.onmouseenter = () => paused = true;
+      bar.onmouseleave = () => { paused = false; last = performance.now(); };
+      root.querySelector('#c50U').onclick = () => { cancelAnimationFrame(raf); bar.classList.remove('is-show'); toast('已撤销删除'); };
+    }
+  },
+  {
+    id: 'like-burst', num: '51', cat: 'feedback', name: 'Tactile Like Burst', cn: '马卡龙点赞粒子爆裂钮',
+    html: `<button class="c51-btn tactile-surface" id="c51">
+      <span id="c51Ic">♡</span><span id="c51N">24</span>
+    </button>`,
+    init(root) {
+      const btn = root.querySelector('#c51'), ic = root.querySelector('#c51Ic'), num = root.querySelector('#c51N');
+      const cols = ['#fde68a','#fbcfe8','#bbf7d0','#ddd6fe','#bae6fd','#fed7aa'];
+      let on = false, n = 24;
+      btn.onclick = () => {
+        on = !on; n += on ? 1 : -1;
+        btn.classList.toggle('is-on', on); ic.textContent = on ? '♥' : '♡'; num.textContent = n;
+        if (on) {
+          cols.forEach((c, i) => {
+            const p = document.createElement('span');
+            p.style.cssText = `position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;background:${c};border:1.5px solid #141518;pointer-events:none;`;
+            btn.appendChild(p);
+            const ang = (Math.PI * 2 / cols.length) * i;
+            p.animate([
+              { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 },
+              { transform: `translate(calc(-50% + ${Math.cos(ang)*36}px), calc(-50% + ${Math.sin(ang)*28}px)) scale(0)`, opacity: 0 }
+            ], { duration: 480, easing: 'cubic-bezier(0.16,1,0.3,1)' }).onfinish = () => p.remove();
+          });
+        }
+      };
+    }
+  },
+  {
+    id: 'soft-skeleton', num: '52', cat: 'feedback', name: 'Paper Skeleton Fade', cn: '纸感柔和骨架屏交叉淡入',
+    html: `<div class="c52-card tactile-surface" id="c52" title="点击切换加载态">
+      <div class="c52-ly c52-sk">
+        <div class="w-10 h-10 rounded-xl soft-shim shrink-0"></div>
+        <div class="flex-1 flex flex-col gap-2"><div class="h-3 w-24 rounded-full soft-shim"></div><div class="h-2.5 w-32 rounded-full soft-shim"></div></div>
+      </div>
+      <div class="c52-ly c52-real">
+        <div class="w-10 h-10 rounded-xl bg-[#fde68a] border-2 border-white shadow font-black text-xs grid place-items-center shrink-0">UI</div>
+        <div><div class="text-xs font-extrabold">Pocket Studio</div><div class="text-[10px] text-zinc-500">点击重播柔和加载</div></div>
+      </div>
+    </div>`,
+    init(root) {
+      const c = root.querySelector('#c52');
+      c.onclick = () => c.classList.toggle('is-ok');
+      setTimeout(() => c.classList.add('is-ok'), 1100);
+    }
+  },
+  {
+    id: 'frosted-ring', num: '53', cat: 'feedback', name: 'Frosted Progress Ring', cn: '磨砂环形进度点击推进',
+    html: `<button class="c53-btn pocket-glass" id="c53">
+      <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 80 80">
+        <circle cx="40" cy="40" r="32" fill="none" stroke="rgba(20,21,24,0.1)" stroke-width="5"/>
+        <circle id="c53Arc" cx="40" cy="40" r="32" fill="none" stroke="#141518" stroke-width="5" stroke-linecap="round" stroke-dasharray="201" stroke-dashoffset="150.7" style="transition:stroke-dashoffset .44s var(--spring), stroke .3s"/>
+      </svg>
+      <span id="c53Tx" class="text-xs font-mono font-extrabold text-[#141518]">25%</span>
+    </button>`,
+    init(root) {
+      const arc = root.querySelector('#c53Arc'), tx = root.querySelector('#c53Tx');
+      const C = 201; let p = 25;
+      root.querySelector('#c53').onclick = () => {
+        p = p >= 100 ? 25 : p + 25;
+        arc.style.strokeDashoffset = (C * (1 - p / 100)).toFixed(1);
+        arc.style.stroke = p === 100 ? '#10b981' : '#141518';
+        tx.textContent = p === 100 ? '✓' : p + '%';
+      };
+    }
+  },
+  {
+    id: 'empty-pocket', num: '54', cat: 'feedback', name: 'Empty State Pocket', cn: '空状态引导磨砂插袋',
+    html: `<div class="c54-w" id="c54">
+      <div class="c54-item"><div class="text-[10.5px] font-extrabold">第一条灵感</div><div class="text-[9.5px] opacity-65 mt-0.5">已放入磨砂插袋</div></div>
+      <div class="c31-pocket pocket-glass" style="height:68px">
+        <span id="c54Tx" class="text-[11px] font-bold text-[#141518]">插袋空空如也</span>
+        <span id="c54Btn" class="px-2 py-0.5 rounded-full bg-[#141518] text-white text-[10px] font-bold">+ 放入</span>
+      </div>
+    </div>`,
+    init(root) {
+      const w = root.querySelector('#c54'), tx = root.querySelector('#c54Tx'), b = root.querySelector('#c54Btn');
+      w.onclick = () => {
+        const f = w.classList.toggle('is-filled');
+        tx.textContent = f ? '已放入 1 张' : '插袋空空如也';
+        b.textContent = f ? '清空' : '+ 放入';
+      };
+    }
+  },
+
+  // ==================== 5. 实用组件 (55-60) ====================
+  {
+    id: 'pastel-dock', num: '55', cat: 'ui', name: 'Pastel Monochrome Dock', cn: '炭黑底栏 + 奶油滑块导航',
+    html: `<div class="c55-bar" id="c55">
+      <div class="c55-pill" id="c55P"></div>
+      <button class="is-on" data-i="0">⌘</button>
+      <button data-i="1">✦</button>
+      <button data-i="2">◎</button>
+      <button data-i="3">⚙</button>
+    </div>`,
+    init(root) {
+      const p = root.querySelector('#c55P'), btns = [...root.querySelectorAll('#c55 button')];
+      let cur = 0;
+      btns.forEach((b, i) => b.onclick = () => {
+        if (i === cur) return;
+        const x = i * 42;
+        p.style.transform = `translateX(${x}px) scaleX(1.24) scaleY(0.86)`;
+        setTimeout(() => p.style.transform = `translateX(${x}px) scaleX(1) scaleY(1)`, 140);
+        btns.forEach((x, j) => x.classList.toggle('is-on', j === i)); cur = i;
+      });
+    }
+  },
+  {
+    id: 'frosted-tooltip-bar', num: '56', cat: 'ui', name: 'Frosted Tooltip Bar', cn: '工具栏磨砂共享浮标提示',
+    html: `<div class="c56-w" id="c56">
+      <div class="c56-tip pocket-glass" id="c56Tip">新建</div>
+      <div class="inline-flex gap-1 p-1 rounded-2xl tactile-surface">
+        <button class="c56-b w-8 h-8 rounded-xl hover:bg-black/[0.06] text-sm cursor-pointer border-0 bg-transparent text-[#141518]" data-t="新建插袋">＋</button>
+        <button class="c56-b w-8 h-8 rounded-xl hover:bg-black/[0.06] text-sm cursor-pointer border-0 bg-transparent text-[#141518]" data-t="添加贴纸">✦</button>
+        <button class="c56-b w-8 h-8 rounded-xl hover:bg-black/[0.06] text-sm cursor-pointer border-0 bg-transparent text-[#141518]" data-t="配色方案">◐</button>
+        <button class="c56-b w-8 h-8 rounded-xl hover:bg-black/[0.06] text-sm cursor-pointer border-0 bg-transparent text-[#141518]" data-t="导出分享">↗</button>
+      </div>
+    </div>`,
+    init(root) {
+      const w = root.querySelector('#c56'), tip = root.querySelector('#c56Tip');
+      root.querySelectorAll('.c56-b').forEach(b => b.onmouseenter = () => {
+        tip.textContent = b.dataset.t; tip.classList.add('is-show');
+        const x = b.offsetLeft + b.offsetWidth / 2 - tip.offsetWidth / 2;
+        tip.style.transform = `translate(${x}px, 0)`;
+      });
+      w.onmouseleave = () => tip.classList.remove('is-show');
+    }
+  },
+  {
+    id: 'soft-tag-input', num: '57', cat: 'ui', name: 'Pastel Sticker Tag Input', cn: '凹槽马卡龙贴纸标签输入',
+    html: `<div class="c57-box tactile-well" id="c57">
+      <span class="c57-tag" style="background:var(--p-butter)">UI<button class="c57-x border-0 bg-transparent cursor-pointer opacity-55">×</button></span>
+      <span class="c57-tag" style="background:var(--p-sky)">Soft<button class="c57-x border-0 bg-transparent cursor-pointer opacity-55">×</button></span>
+      <input id="c57In" placeholder="回车加贴纸..." class="flex-1 min-w-[64px] bg-transparent text-[11px] font-semibold outline-none text-[#141518]" />
+    </div>`,
+    init(root) {
+      const box = root.querySelector('#c57'), inp = root.querySelector('#c57In');
+      const cols = ['var(--p-mint)','var(--p-blush)','var(--p-lilac)','var(--p-peach)','var(--p-butter)']; let ci = 0;
+      const bind = (t) => t.querySelector('.c57-x').onclick = () => { t.classList.add('is-out'); setTimeout(() => t.remove(), 240); };
+      box.querySelectorAll('.c57-tag').forEach(bind);
+      inp.onkeydown = (e) => {
+        if (e.key === 'Enter' && inp.value.trim()) {
+          e.preventDefault();
+          const t = document.createElement('span'); t.className = 'c57-tag'; t.style.background = cols[ci++ % cols.length];
+          t.innerHTML = `${inp.value.trim().slice(0, 8)}<button class="c57-x border-0 bg-transparent cursor-pointer opacity-55">×</button>`;
+          box.insertBefore(t, inp); bind(t); inp.value = '';
+        }
+      };
+    }
+  },
+  {
+    id: 'tactile-breadcrumb', num: '58', cat: 'ui', name: 'Tactile Breadcrumb Pill', cn: '触感胶囊平滑展开面包屑',
+    html: `<div class="h-9 px-3 rounded-full tactile-surface inline-flex items-center gap-1.5 text-[11px] font-bold text-[#141518] select-none">
+      <span class="opacity-55">空间</span><span class="opacity-25">/</span>
+      <button id="c58Btn" class="px-1.5 py-0.5 rounded-full bg-[#fde68a] text-[10px] font-extrabold border-0 cursor-pointer">•••</button>
+      <span class="c58-mid" id="c58Mid"><span><span class="opacity-55">插袋</span><span class="opacity-25">/</span><span class="opacity-55">贴纸</span></span></span>
+      <span class="opacity-25">/</span><span>成品</span>
+    </div>`,
+    init(root) {
+      const btn = root.querySelector('#c58Btn'), mid = root.querySelector('#c58Mid');
+      btn.onclick = () => { const o = mid.classList.toggle('is-open'); btn.textContent = o ? '‹' : '•••'; };
+    }
+  },
+  {
+    id: 'soft-inline-edit', num: '59', cat: 'ui', name: 'Soft Inline Title Edit', cn: '纸感行内点击即编辑标题',
+    html: `<div class="c59-w" id="c59">
+      <input id="c59In" class="w-full bg-transparent border-0 outline-none text-[13px] font-extrabold text-[#141518]" value="灵感插袋 v2" readonly />
+      <span class="c59-badge">↵ 保存</span>
+    </div>`,
+    init(root) {
+      const w = root.querySelector('#c59'), inp = root.querySelector('#c59In');
+      w.onclick = () => { if (!inp.readOnly) return; inp.readOnly = false; w.classList.add('is-edit'); inp.focus(); inp.select(); };
+      const done = () => { inp.readOnly = true; w.classList.remove('is-edit'); if (!inp.value.trim()) inp.value = '未命名插袋'; };
+      inp.onblur = done; inp.onkeydown = (e) => { if (e.key === 'Enter' || e.key === 'Escape') done(); };
+    }
+  },
+  {
+    id: 'tactile-split', num: '60', cat: 'ui', name: 'Tactile Pastel Split', cn: '磨砂与马卡龙双栏调节条',
+    html: `<div class="c60-box tactile-surface" id="c60">
+      <div class="c60-l pocket-glass" id="c60L" style="width:50%;border:0;border-radius:0;box-shadow:none">磨砂栏</div>
+      <div class="c60-h" id="c60H" title="拖拽调节 · 双击复位"></div>
+      <div class="flex-1 h-full grid place-items-center text-[11px] font-bold text-[#141518]" style="background:var(--p-mint)">贴纸栏</div>
+    </div>`,
+    init(root) {
+      const box = root.querySelector('#c60'), l = root.querySelector('#c60L'), h = root.querySelector('#c60H');
+      h.onpointerdown = (e) => {
+        h.setPointerCapture(e.pointerId); h.classList.add('is-drag'); l.classList.remove('is-anim');
+        h.onpointermove = (ev) => {
+          const r = box.getBoundingClientRect();
+          l.style.width = Math.max(24, Math.min(76, ((ev.clientX - r.left) / r.width) * 100)) + '%';
+        };
+        h.onpointerup = h.onpointercancel = () => { h.classList.remove('is-drag'); h.onpointermove = null; };
+      };
+      h.ondblclick = () => { l.classList.add('is-anim'); l.style.width = '50%'; };
+    }
+  }
+];
+
+/* ================= Global Gallery with FLIP Flow ================= */
+const grid = document.getElementById('grid');
+const cardMap = new Map();
+let currentCat = 'all', currentQuery = '';
+
+DEMOS.forEach(d => {
+  const card = document.createElement('article');
+  card.className = 'mcard';
+  card.dataset.id = d.id;
+  card.innerHTML = `
+    <div class="mcard-stage">
+      <span class="absolute top-3 left-3.5 text-[11px] font-mono font-bold text-black/30 select-none">${d.num}</span>
+      <button class="mcard-th absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-black/[0.06] hover:bg-black/[0.12] text-xs grid place-items-center cursor-pointer" title="切换浅/暗色舞台">☾</button>
+      <div class="stage-host w-full h-full grid place-items-center px-3">${d.html}</div>
+    </div>
+    <div class="px-4 py-3 flex items-center justify-between gap-2 border-t border-black/[0.06] bg-white">
+      <div class="min-w-0">
+        <div class="text-[13px] font-bold text-[#141518] truncate">${d.name}</div>
+        <div class="text-[11px] text-zinc-500 truncate">${d.cn}</div>
+      </div>
+      <button class="code-btn h-7 px-2.5 rounded-lg bg-[#f3f2ee] hover:bg-[#141518] hover:text-white border border-black/[0.07] text-[#141518] text-[11px] font-mono font-semibold transition cursor-pointer shrink-0">&lt;/&gt;</button>
+    </div>
+  `;
+  const stage = card.querySelector('.mcard-stage');
+  card.querySelector('.mcard-th').onclick = (e) => {
+    const dark = stage.classList.toggle('is-dark');
+    e.currentTarget.textContent = dark ? '☀' : '☾';
+  };
+  card.querySelector('.code-btn').onclick = () => {
+    document.getElementById('modalTitle').textContent = `${d.num} · ${d.name}`;
+    document.getElementById('modalSub').textContent = d.cn;
+    document.getElementById('modalCode').textContent = `<!-- ${d.name} (${d.cn}) -->\n${d.html}\n\n<script>\n${d.init.toString()}\n<\/script>`;
+    const modal = document.getElementById('codeModal');
+    modal.classList.remove('hidden'); modal.classList.add('flex');
+  };
+  cardMap.set(d.id, card);
+  grid.appendChild(card);
+  d.init(card.querySelector('.stage-host'));
+});
+
+function flipFilter() {
+  const gRect = grid.getBoundingClientRect();
+  const visibleNow = [...grid.querySelectorAll(':scope > .mcard:not(.is-leaving)')];
+  const firstRects = new Map();
+  visibleNow.forEach(el => firstRects.set(el.dataset.id, el.getBoundingClientRect()));
+
+  const q = currentQuery.trim().toLowerCase();
+  const nextList = DEMOS.filter(d => {
+    const matchCat = currentCat === 'all' || d.cat === currentCat;
+    return matchCat && (!q || d.name.toLowerCase().includes(q) || d.cn.includes(q));
+  });
+  const nextIds = new Set(nextList.map(d => d.id));
+
+  visibleNow.forEach(el => {
+    if (!nextIds.has(el.dataset.id)) {
+      const r = firstRects.get(el.dataset.id);
+      const clone = el.cloneNode(true);
+      clone.style.left = (r.left - gRect.left) + 'px';
+      clone.style.top = (r.top - gRect.top) + 'px';
+      clone.style.width = r.width + 'px';
+      clone.style.height = r.height + 'px';
+      clone.style.position = 'absolute';
+      clone.style.pointerEvents = 'none';
+      grid.appendChild(clone);
+      requestAnimationFrame(() => clone.classList.add('is-leaving'));
+      setTimeout(() => clone.remove(), 440);
+      el.remove();
+    }
+  });
+
+  nextList.forEach(d => grid.appendChild(cardMap.get(d.id)));
+
+  nextList.forEach(d => {
+    const el = cardMap.get(d.id);
+    const last = el.getBoundingClientRect();
+    const first = firstRects.get(d.id);
+    if (first) {
+      const dx = first.left - last.left;
+      const dy = first.top - last.top;
+      if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+        el.style.transition = 'none';
+        el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+        requestAnimationFrame(() => {
+          el.style.transition = 'transform .56s cubic-bezier(0.22, 1, 0.36, 1)';
+          el.style.transform = 'translate3d(0, 0, 0)';
+        });
+      }
+    } else {
+      el.style.transition = 'none';
+      el.style.opacity = '0';
+      el.style.transform = 'scale(0.88) translateY(14px)';
+      el.style.filter = 'blur(6px)';
+      requestAnimationFrame(() => {
+        el.style.transition = 'transform .5s cubic-bezier(0.22, 1, 0.36, 1), opacity .36s ease, filter .36s ease';
+        el.style.opacity = '1';
+        el.style.transform = 'scale(1) translateY(0)';
+        el.style.filter = 'blur(0)';
+      });
+    }
+  });
+}
+
+document.getElementById('catBar').onclick = (e) => {
+  const btn = e.target.closest('.mcat');
+  if (!btn) return;
+  document.querySelectorAll('.mcat').forEach(b => b.classList.remove('is-on'));
+  btn.classList.add('is-on');
+  currentCat = btn.dataset.cat;
+  flipFilter();
+};
+document.getElementById('searchInput').oninput = (e) => { currentQuery = e.target.value; flipFilter(); };
+document.getElementById('closeModalBtn').onclick = () => {
+  const m = document.getElementById('codeModal');
+  m.classList.add('hidden'); m.classList.remove('flex');
+};
+document.getElementById('codeModal').onclick = (e) => {
+  if (e.target.id === 'codeModal') document.getElementById('closeModalBtn').click();
+};
+document.getElementById('copyCodeBtn').onclick = () => {
+  navigator.clipboard.writeText(document.getElementById('modalCode').textContent);
+  toast('已复制独立源码');
+};
+</script>
+</body>
+</html>

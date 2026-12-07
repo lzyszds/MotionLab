@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="MotionLab — 高定微动效库，一键导出为 AI Prompt / Markdown / Skill / MCP 配置，直接喂给 Claude Code、Cursor 或任意智能体。"
+    />
+    <title>MotionLab · UI 微动效 AI 交换台</title>
+    <script>
+      // Apply stored theme before paint to avoid a flash.
+      try {
+        var t = localStorage.getItem('motionlab.theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+        var s = localStorage.getItem('motionlab.style');
+        if (s === 'studio' || s === 'macaron' || s === 'ice') document.documentElement.dataset.style = s;
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

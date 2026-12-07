@@ -1,0 +1,86 @@
+import { useEffect } from 'react';
+import type { Demo } from '../data';
+
+/* =========================================================================
+   Runtime — mounts a demo's HTML into a host element and runs its original
+   `init(root)` source. Demos are user-driven (click/drag/hover); the only
+   global they share is `toast()`, which we bridge to the app's toast system.
+   ========================================================================= */
+
+export type InitFn = (root: HTMLElement) => void;
+
+type ToastFn = (msg: string) => void;
+let toastBridge: ToastFn = () => {};
+export function setToastBridge(fn: ToastFn) {
+  toastBridge = fn;
+}
+
+// Compiles init source once per demo. The source reads `toast` from its
+// enclosing scope, so it is injected as a parameter.
+const compiled = new Map<string, (toast: ToastFn) => InitFn>();
+
+function compile(demo: Demo): (toast: ToastFn) => InitFn {
+  const cached = compiled.get(demo.slug);
+  if (cached) return cached;
+  // Accept both stored forms: method shorthand `init(root) {…}` (generated from
+  // the HTML sources) and declaration `function init(root) {…}` (split records).
+  const src = /^\s*function\s+init\s*\(/.test(demo.init)
+    ? demo.init + '\nreturn init;'
+    : 'const __demo = {\n' + demo.init + '\n};\nreturn __demo.init;';
+  const factory = new Function(
+    'toast',
+    '\n"use strict";\n' + src,
+  ) as (toast: ToastFn) => InitFn;
+  compiled.set(demo.slug, factory);
+  return factory;
+}
+
+/* --- CSS injection: each demo's scoped rules + the file's keyframes, once --- */
+
+const injectedCss = new Set<string>();
+function injectDemoCss(demo: Demo) {
+  if (injectedCss.has(demo.slug) || !demo.css) return;
+  injectedCss.add(demo.slug);
+  const style = document.createElement('style');
+  style.dataset.motionCss = demo.slug;
+  style.textContent = demo.css;
+  document.head.appendChild(style);
+}
+
+/** Source shown/copied in the UI: a named `init(root)` the caller invokes. */
+export function demoInitSource(demo: Demo): string {
+  return `${demo.init}\n\n// usage\nconst root = document.querySelector('.stage');\ninit(root);`;
+}
+
+export function mountDemo(host: HTMLElement, demo: Demo): () => void {
+  injectDemoCss(demo);
+  host.innerHTML = demo.html;
+  try {
+    const init = compile(demo)(toastBridge);
+    init(host);
+  } catch (err) {
+    console.error('[MotionLab] failed to mount', demo.slug, err);
+  }
+  return () => {
+    host.innerHTML = '';
+  };
+}
+
+/** Re-run a demo from scratch (fresh DOM) — used by the replay button. */
+export function replayDemo(host: HTMLElement | null, demo: Demo) {
+  if (!host) return;
+  host.innerHTML = demo.html;
+  try {
+    compile(demo)(toastBridge)(host);
+  } catch (err) {
+    console.error('[MotionLab] replay failed', demo.slug, err);
+  }
+}
+
+export function useDemoMount(hostRef: React.RefObject<HTMLElement | null>, demo: Demo | null, mountKey = 0) {
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host || !demo) return;
+    return mountDemo(host, demo);
+  }, [hostRef, demo, mountKey]);
+}

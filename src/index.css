@@ -1,0 +1,496 @@
+/* Tailwind v4 — utilities used by the demo HTML snippets (which are plain
+   strings inside the generated data module, so we point Tailwind at it).
+   Preflight is omitted: it would reset the app's own design system. */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@source './data/demos.generated.ts';
+@source './data/macaron.generated.ts';
+@source './data/ice.generated.ts';
+
+/* ==========================================================================
+   MotionLab — design tokens & base
+   Monochrome high-craft studio: ink on paper, one accent for signal only.
+   ========================================================================== */
+
+:root {
+  color-scheme: light dark;
+
+  /* Surfaces */
+  --paper: #eef0f4;
+  --panel: #f8f9fc;
+  --panel-solid: #ffffff;
+  --ink: #111216;
+  --ink-soft: #41454f;
+  --muted: #767b87;
+  --line: rgba(15, 20, 34, 0.09);
+  --line-strong: rgba(15, 20, 34, 0.16);
+  --shadow-sm: 0 1px 2px rgba(15, 20, 34, 0.05);
+  --shadow-md: 0 14px 32px -18px rgba(15, 20, 34, 0.28), 0 2px 4px rgba(15, 20, 34, 0.04);
+  --shadow-lg: 0 32px 64px -32px rgba(15, 20, 34, 0.42);
+
+  /* Stage (demo canvas) — stays dark even in light mode for craft */
+  --stage-bg: #0d0d0f;
+  --stage-fg: #f4f4f5;
+  --stage-surface: #1b1b1f;
+
+  /* Signal accent — used sparingly */
+  --accent: #5b6cff;
+  --accent-ink: #ffffff;
+  --ok: #14a06b;
+  --warn: #d97706;
+  --danger: #e5484d;
+
+  /* Motion */
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-1: 120ms;
+  --dur-2: 220ms;
+  --dur-3: 380ms;
+
+  /* Layout */
+  --sidebar: 252px;
+  --radius-1: 10px;
+  --radius-2: 14px;
+  --radius-3: 20px;
+  --radius-pill: 999px;
+
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Helvetica Neue', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --paper: #09090b;
+    --panel: #111114;
+    --panel-solid: #161619;
+    --ink: #f4f4f5;
+    --ink-soft: #c6c8cf;
+    --muted: #8b8f9c;
+    --line: rgba(255, 255, 255, 0.08);
+    --line-strong: rgba(255, 255, 255, 0.16);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --shadow-md: 0 18px 40px -20px rgba(0, 0, 0, 0.7), 0 2px 4px rgba(0, 0, 0, 0.3);
+    --shadow-lg: 0 40px 80px -40px rgba(0, 0, 0, 0.85);
+    --accent: #8a97ff;
+    --accent-ink: #0b0b12;
+  }
+}
+
+:root[data-theme='dark'] {
+  --paper: #09090b;
+  --panel: #111114;
+  --panel-solid: #161619;
+  --ink: #f4f4f5;
+  --ink-soft: #c6c8cf;
+  --muted: #8b8f9c;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 18px 40px -20px rgba(0, 0, 0, 0.7), 0 2px 4px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 40px 80px -40px rgba(0, 0, 0, 0.85);
+  --accent: #8a97ff;
+  --accent-ink: #0b0b12;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  transition: background-color var(--dur-2) var(--ease), color var(--dur-2) var(--ease);
+}
+
+h1, h2, h3, h4, p, figure {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+:where(button, a, input, textarea, select, summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+/* Demo stages are living previews: the showcased component owns its own focus
+   styling (often `outline-none`). The app's accent ring must not paint over it. */
+.stage :where(button, a, input, textarea, select, summary):focus-visible {
+  outline: none;
+  border-radius: inherit;
+}
+/* Preflight is omitted app-wide, so browsers' default UA border/appearance on
+   form controls would otherwise show through inside the demos. Mirror the
+   reset the source snippets relied on. */
+.stage :where(input, textarea, select) {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  appearance: none;
+  box-shadow: none;
+}
+/* Our global button reset (index.css top) already zeroes button borders; keep
+   the demos consistent with Tailwind's preflight for form-ish controls too. */
+.stage :where(input, textarea, select):focus {
+  outline: none;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--accent) 30%, transparent);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--ink) 18%, transparent);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklab, var(--ink) 30%, transparent);
+  background-clip: content-box;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Shared primitives ------------------------------------------------------- */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--radius-pill);
+  font-size: 11.5px;
+  font-weight: 600;
+  background: color-mix(in oklab, var(--ink) 6%, transparent);
+  color: var(--ink-soft);
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.chip.is-on {
+  background: var(--ink);
+  color: var(--panel-solid);
+}
+.chip.mono {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--radius-2);
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--panel-solid);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--dur-1) var(--ease), background-color var(--dur-2) var(--ease),
+    border-color var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease);
+}
+.btn:hover {
+  border-color: var(--line-strong);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+.btn:active {
+  transform: translateY(0) scale(0.985);
+}
+.btn.is-primary {
+  background: var(--ink);
+  color: var(--panel-solid);
+  border-color: var(--ink);
+}
+.btn.is-accent {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+.btn.is-ghost {
+  background: transparent;
+  box-shadow: none;
+  border-color: transparent;
+}
+.btn.is-ghost:hover {
+  background: color-mix(in oklab, var(--ink) 5%, transparent);
+  box-shadow: none;
+}
+.btn.is-sm {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+  border-radius: 9px;
+}
+.btn:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-2);
+  border: 1px solid var(--line);
+  background: var(--panel-solid);
+  color: var(--ink-soft);
+  box-shadow: var(--shadow-sm);
+  transition: all var(--dur-2) var(--ease);
+}
+.icon-btn:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+  transform: translateY(-1px);
+}
+.icon-btn.is-ghost {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-3);
+  box-shadow: var(--shadow-md);
+}
+
+.code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.65;
+  tab-size: 2;
+}
+
+
+/* Reduced motion -------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
+.stage {
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --s-bg: #0c0c0e;
+  --s-surface: #17171b;
+  --s-surface-2: #222228;
+  --s-fg: #f4f4f5;
+  --s-inv: #0c0c0e;
+  --s-muted: #8a8a95;
+  --s-border: rgba(255, 255, 255, 0.1);
+  --s-border-strong: rgba(255, 255, 255, 0.22);
+  --s-glow: rgba(255, 255, 255, 0.06);
+  --s-shadow: 0, 0, 0;
+  --s-ok: #34d399;
+  --s-danger: #f87171;
+  --s-warn: #fbbf24;
+  --s-info: #60a5fa;
+}
+
+/* Macaron family: the tactile components were designed on a soft, dotted
+   light stage. Override the stage tokens so their CSS (which reads --s-*)
+   paints on the intended pastel canvas instead of the studio's dark one. */
+.stage.style-macaron {
+  --s-bg: #f7f6f2;
+  --s-surface: #ffffff;
+  --s-surface-2: #e9e8e3;
+  --s-fg: #141518;
+  --s-inv: #ffffff;
+  --s-muted: #767882;
+  --s-border: rgba(20, 21, 24, 0.09);
+  --s-border-strong: rgba(20, 21, 24, 0.18);
+  --s-glow: rgba(20, 21, 24, 0.05);
+  --s-shadow: 20, 21, 24;
+
+  /* Soft pastel palette — the tactile components paint with these directly
+     (58 uses of var(--p-*)); they lived in the source :root and were not
+     part of any scoped demo CSS, so they must be provided here. */
+  --p-butter: #fde68a;
+  --p-mint: #bbf7d0;
+  --p-blush: #fbcfe8;
+  --p-lilac: #ddd6fe;
+  --p-sky: #bae6fd;
+  --p-peach: #fed7aa;
+
+  /* Component CSS also reads these raw root tokens (--ink 98×, --flow). Pin
+     them to the family's palette so they don't inherit the app's dark-mode
+     ink (which would be near-white on this pastel canvas). */
+  --ink: #141518;
+  --muted: #767882;
+  --line: rgba(20, 21, 24, 0.08);
+  --line-strong: rgba(20, 21, 24, 0.16);
+  --flow: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.stage.style-macaron.mstage {
+  background-image: radial-gradient(rgba(20, 21, 24, 0.065) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* Per-card stage light/dark toggle (button on each card + detail sheet).
+   Default families (studio, and the light-by-default ice family without a
+   dark variant) flip to this neutral light canvas. */
+.stage.is-light:not(.style-macaron):not(.style-ice) {
+  --s-bg: #f3f4f6;
+  --s-surface: #ffffff;
+  --s-surface-2: #e5e7eb;
+  --s-fg: #111215;
+  --s-inv: #ffffff;
+  --s-muted: #6b7280;
+  --s-border: rgba(15, 20, 34, 0.1);
+  --s-border-strong: rgba(15, 20, 34, 0.24);
+  --s-glow: rgba(15, 20, 34, 0.05);
+  --s-shadow: 17, 18, 21;
+  /* components of the light-designed families read raw --ink / --muted */
+  --ink: #111215;
+  --ink-2: #3f4652;
+  --muted: #6b7280;
+  --subtle: #9aa1ad;
+}
+
+/* Macaron stages are pastel by default. The per-card toggle flips to the
+   tactile source's own dark stage (.is-dark there), so here `is-light` means
+   "the other state" — a soft charcoal canvas, not the studio's grey. */
+.stage.style-macaron.is-light {
+  --s-bg: #16171b;
+  --s-surface: #232429;
+  --s-surface-2: #2e2f35;
+  --s-fg: #f4f4f5;
+  --s-inv: #16171b;
+  --s-muted: #9a9ca6;
+  --s-border: rgba(255, 255, 255, 0.12);
+  --s-border-strong: rgba(255, 255, 255, 0.24);
+  --s-glow: rgba(255, 255, 255, 0.06);
+  --s-shadow: 0, 0, 0;
+  --ink: #f4f4f5;
+  --muted: #9a9ca6;
+  --line: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.2);
+}
+.stage.style-macaron.is-light.mstage {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+}
+
+/* Ice family: swiss-glass components were designed on a cool light page with
+   an ice-blue accent. Their CSS reads --ice* and the shared surface tokens
+   from the source :root, so pin the stage to that palette (not the studio's
+   near-black ink, which would make the light glass unreadable). */
+.stage.style-ice {
+  --s-bg: #f4f6fa;
+  --s-surface: #ffffff;
+  --s-surface-2: #f8fafc;
+  --s-fg: #0f172a;
+  --s-inv: #ffffff;
+  --s-muted: #64748b;
+  --s-border: rgba(15, 23, 42, 0.08);
+  --s-border-strong: rgba(15, 23, 42, 0.14);
+  --s-glow: rgba(56, 189, 248, 0.12);
+  --s-shadow: 15, 23, 42;
+  --s-ok: #10b981;
+  --s-danger: #ef4444;
+  --s-warn: #f59e0b;
+  --s-info: #0ea5e9;
+
+  --ink: #0f172a;
+  --ink-2: #334155;
+  --muted: #64748b;
+  --subtle: #94a3b8;
+  --line: rgba(15, 23, 42, 0.08);
+  --line-strong: rgba(15, 23, 42, 0.14);
+  --ice: #38bdf8;
+  --ice-deep: #0ea5e9;
+  --ice-ink: #0369a1;
+  --ice-bg: rgba(56, 189, 248, 0.12);
+  --ice-ring: rgba(56, 189, 248, 0.24);
+  --ok: #10b981;
+  --warn: #f59e0b;
+  --err: #ef4444;
+  --flow: cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* the per-card toggle means "dark canvas" for a family that is light by default */
+.stage.style-ice.is-light {
+  --s-bg: #0f172a;
+  --s-surface: #1e293b;
+  --s-surface-2: #334155;
+  --s-fg: #f1f5f9;
+  --s-inv: #0f172a;
+  --s-muted: #94a3b8;
+  --s-border: rgba(255, 255, 255, 0.1);
+  --s-border-strong: rgba(255, 255, 255, 0.2);
+  --s-glow: rgba(56, 189, 248, 0.16);
+  --s-shadow: 0, 0, 0;
+  --ink: #f1f5f9;
+  --ink-2: #cbd5e1;
+  --muted: #94a3b8;
+  --subtle: #64748b;
+  --line: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.18);
+}
+
+/* Demos converted from sources that carry their own light-only canvas
+   (dark: variant, or light variants of a light-designed component). Their
+   rules target `.stage`/`.mstage`; give every such demo a style-scoped copy
+   that only applies inside the demo's own light canvas. */

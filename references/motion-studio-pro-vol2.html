@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Motion Studio Pro Vol.2 — 24 进阶实战微交互组件 (25–48)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root {
+    --bg: #0a0a0c;
+    --panel: #111114;
+    --surface: #18181c;
+    --fg: #f4f4f5;
+    --muted: #71717a;
+    --border: rgba(255,255,255,0.08);
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    margin: 0;
+  }
+
+  /* Card Chrome */
+  .mcard {
+    background: #101013;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 18px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: border-color .24s var(--ease), transform .32s var(--ease), box-shadow .32s var(--ease);
+  }
+  .mcard:hover {
+    border-color: rgba(255,255,255,0.18);
+    transform: translateY(-2px);
+    box-shadow: 0 20px 40px -24px rgba(var(--s-shadow), 0.85);
+  }
+  .mcard-stage {
+    position: relative;
+    height: 208px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    transition: background-color .28s var(--ease), color .28s var(--ease);
+    --s-bg: #0c0c0e;
+    --s-surface: #17171b;
+    --s-surface-2: #24242b;
+    --s-fg: #f4f4f5;
+    --s-inv: #0c0c0e;
+    --s-muted: #8a8a95;
+    --s-border: rgba(255,255,255,0.1);
+    --s-border-strong: rgba(255,255,255,0.22);
+    background: var(--s-bg);
+    color: var(--s-fg);
+  }
+  .mcard-stage.is-light {
+    --s-bg: #f3f4f6;
+    --s-surface: #ffffff;
+    --s-surface-2: #e5e7eb;
+    --s-fg: #111215;
+    --s-inv: #ffffff;
+    --s-muted: #6b7280;
+    --s-border: rgba(15,20,34,0.1);
+    --s-border-strong: rgba(15,20,34,0.24);
+  }
+  .mcard-stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 0%, var(--s-glow), transparent 68%);
+    pointer-events: none;
+  }
+  .mcard-th { opacity: 0; transition: opacity .2s, background-color .2s, transform .25s var(--spring); }
+  .mcard:hover .mcard-th { opacity: 1; }
+  .mcard-th:active { transform: scale(0.88); }
+
+  .mcat {
+    height: 32px; padding: 0 14px; border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.08); background: #141418;
+    font-size: 12.5px; font-weight: 500; color: #a1a1aa;
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    transition: all .22s var(--ease);
+  }
+  .mcat:hover { color: #fff; border-color: rgba(255,255,255,0.2); }
+  .mcat.is-on { background: #f4f4f5; color: #0a0a0c; border-color: #f4f4f5; font-weight: 600; }
+
+  /* ================= 25 Tactile Spring Switch ================= */
+  .d25-sw {
+    position: relative; width: 64px; height: 34px; border-radius: 999px; padding: 3px;
+    background: var(--s-surface-2); border: 1px solid var(--s-border);
+    cursor: pointer; transition: background-color .35s var(--ease), border-color .35s;
+  }
+  .d25-sw.is-on { background: var(--s-fg); border-color: var(--s-fg); }
+  .d25-thumb {
+    width: 26px; height: 26px; border-radius: 999px; background: var(--s-fg); color: var(--s-inv);
+    display: grid; place-items: center; font-size: 12px;
+    box-shadow: 0 4px 10px -2px rgba(var(--s-shadow), 0.45);
+    transition: transform .42s var(--spring), width .22s var(--ease), background-color .3s, color .3s;
+  }
+  .d25-sw.is-on .d25-thumb { background: var(--s-inv); color: var(--s-fg); transform: translateX(30px); }
+  .d25-sw:active .d25-thumb { width: 32px; }
+  .d25-sw.is-on:active .d25-thumb { transform: translateX(24px); }
+
+  /* ================= 26 Split Action Button ================= */
+  .d26-wrap { position: relative; display: inline-flex; align-items: center; }
+  .d26-grp {
+    display: inline-flex; border-radius: 10px; overflow: hidden;
+    background: var(--s-fg); color: var(--s-inv);
+    box-shadow: 0 10px 24px -12px rgba(var(--s-shadow), 0.6);
+  }
+  .d26-main {
+    position: relative; height: 36px; width: 108px; border: 0; background: none; color: inherit;
+    font-size: 12px; font-weight: 600; cursor: pointer; overflow: hidden;
+    transition: opacity .2s;
+  }
+  .d26-main:active { opacity: 0.8; }
+  .d26-lbl {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    transition: transform .36s var(--spring), opacity .22s, filter .22s;
+  }
+  .d26-trig {
+    width: 32px; height: 36px; border: 0; border-left: 1px solid rgba(127,127,127,0.28);
+    background: none; color: inherit; cursor: pointer; display: grid; place-items: center;
+  }
+  .d26-trig svg { transition: transform .32s var(--spring); }
+  .d26-wrap.is-open .d26-trig svg { transform: rotate(180deg); }
+  .d26-menu {
+    position: absolute; right: 0; top: 42px; width: 140px; padding: 4px;
+    border-radius: 11px; background: var(--s-surface); border: 1px solid var(--s-border);
+    box-shadow: 0 16px 32px -12px rgba(var(--s-shadow), 0.65); transform-origin: top right;
+    transform: translateY(-6px) scale(0.92); opacity: 0; filter: blur(4px); pointer-events: none;
+    transition: transform .34s var(--spring), opacity .2s, filter .2s;
+  }
+  .d26-wrap.is-open .d26-menu { transform: translateY(0) scale(1); opacity: 1; filter: blur(0); pointer-events: auto; }
+  .d26-opt {
+    padding: 6px 9px; border-radius: 7px; font-size: 11.5px; cursor: pointer;
+    transition: background-color .16s;
+  }
+  .d26-opt:hover { background: var(--s-surface-2); }
+
+  /* ================= 27 Hold-to-Destruct Pill ================= */
+  .d27-btn {
+    position: relative; width: 148px; height: 38px; border-radius: 999px;
+    background: var(--s-surface); border: 1px solid rgba(239,68,68,0.35);
+    overflow: hidden; cursor: pointer; user-select: none; touch-action: none;
+    transition: transform .28s var(--spring), border-color .25s, width .42s var(--spring);
+  }
+  .d27-btn.is-hold { transform: scale(0.95); border-color: #ef4444; }
+  .d27-btn.is-done { width: 116px; border-color: #ef4444; background: #ef4444; }
+  .d27-fill { position: absolute; inset: 0; background: #ef4444; transform-origin: left; transform: scaleX(0); }
+  .d27-tx {
+    position: relative; z-index: 1; font-size: 12px; font-weight: 600; color: #f87171;
+    transition: color .2s;
+  }
+  .d27-btn.is-hold .d27-tx, .d27-btn.is-done .d27-tx { color: #fff; }
+
+  /* ================= 28 Odometer Stepper ================= */
+  .d28-wrap {
+    display: inline-flex; align-items: center; gap: 4px; padding: 4px;
+    border-radius: 12px; background: var(--s-surface); border: 1px solid var(--s-border);
+  }
+  .d28-wrap.is-bump { animation: bump .3s ease-in-out; }
+  @keyframes bump { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+  .d28-b {
+    width: 30px; height: 30px; border-radius: 8px; border: 0; background: var(--s-surface-2);
+    color: var(--s-fg); font-size: 15px; font-weight: 600; cursor: pointer; display: grid; place-items: center;
+    transition: transform .22s var(--spring), opacity .2s;
+  }
+  .d28-b:active { transform: scale(0.86); }
+  .d28-vp { position: relative; width: 34px; height: 28px; overflow: hidden; }
+  .d28-num {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    font-size: 14px; font-weight: 700; font-family: ui-monospace, monospace;
+    transition: transform .36s var(--spring), opacity .22s, filter .22s;
+  }
+
+  /* ================= 29 Tactile Star Rating ================= */
+  .d29-star {
+    width: 28px; height: 28px; border: 0; background: none; padding: 0; cursor: pointer;
+    color: var(--s-surface-2); display: grid; place-items: center;
+    transition: transform .34s var(--spring), color .2s;
+  }
+  .d29-star.is-lit { color: #f59e0b; }
+  .d29-star.is-hov { transform: scale(1.24) rotate(-6deg); }
+  .d29-star:active { transform: scale(0.85); }
+
+  /* ================= 30 Pin & Favorite Toggle ================= */
+  .d30-btn {
+    height: 36px; padding: 0 13px; border-radius: 999px;
+    background: var(--s-surface); border: 1px solid var(--s-border); color: var(--s-fg);
+    display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; cursor: pointer;
+    transition: border-color .25s, background-color .25s, transform .25s var(--spring);
+  }
+  .d30-btn:active { transform: scale(0.93); }
+  .d30-btn.is-on { border-color: rgba(245,158,11,0.45); background: rgba(245,158,11,0.1); color: #f59e0b; }
+  .d30-ic { transition: transform .42s var(--spring); }
+  .d30-btn.is-on .d30-ic { transform: scale(1.18) rotate(-14deg); }
+
+  /* ================= 31 Collapsible Sidebar Rail ================= */
+  .d31-rail {
+    width: 52px; padding: 6px; border-radius: 14px;
+    background: var(--s-surface); border: 1px solid var(--s-border);
+    display: flex; flex-direction: column; gap: 3px; position: relative;
+    transition: width .44s var(--spring); overflow: hidden;
+  }
+  .d31-rail.is-open { width: 162px; }
+  .d31-it {
+    height: 30px; padding: 0 10px; border-radius: 8px; border: 0; background: none; color: var(--s-muted);
+    display: flex; align-items: center; gap: 10px; cursor: pointer; white-space: nowrap; position: relative; z-index: 1;
+    transition: color .2s;
+  }
+  .d31-it.is-on, .d31-it:hover { color: var(--s-fg); }
+  .d31-lbl {
+    font-size: 11.5px; font-weight: 500; opacity: 0; transform: translateX(-8px); filter: blur(3px);
+    transition: opacity .26s var(--ease), transform .34s var(--ease), filter .26s;
+  }
+  .d31-rail.is-open .d31-lbl { opacity: 1; transform: translateX(0); filter: blur(0); }
+  .d31-act {
+    position: absolute; left: 6px; right: 6px; top: 6px; height: 30px; border-radius: 8px;
+    background: var(--s-surface-2); transition: transform .36s var(--spring); pointer-events: none;
+  }
+
+  /* ================= 32 Shared Floating Tooltip ================= */
+  .d32-wrap { position: relative; padding-top: 30px; }
+  .d32-tip {
+    position: absolute; top: 0; left: 0; height: 24px; padding: 0 9px; border-radius: 7px;
+    background: var(--s-fg); color: var(--s-inv); font-size: 10.5px; font-weight: 600;
+    display: inline-flex; align-items: center; white-space: nowrap; pointer-events: none;
+    opacity: 0; transform: translateY(4px) scale(0.92); filter: blur(3px);
+    transition: transform .3s var(--spring), opacity .2s, filter .2s;
+  }
+  .d32-tip.is-show { opacity: 1; filter: blur(0); }
+  .d32-bar {
+    display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px;
+    background: var(--s-surface); border: 1px solid var(--s-border);
+  }
+  .d32-btn {
+    width: 34px; height: 34px; border-radius: 8px; border: 0; background: none; color: var(--s-muted);
+    display: grid; place-items: center; cursor: pointer; font-size: 14px;
+    transition: background-color .2s, color .2s, transform .25s var(--spring);
+  }
+  .d32-btn:hover { background: var(--s-surface-2); color: var(--s-fg); transform: translateY(-2px); }
+
+  /* ================= 33 Fluid Pagination ================= */
+  .d33-bar {
+    position: relative; display: inline-flex; align-items: center; gap: 3px; padding: 4px;
+    border-radius: 12px; background: var(--s-surface); border: 1px solid var(--s-border);
+  }
+  .d33-pill {
+    position: absolute; top: 4px; left: 4px; width: 30px; height: 30px; border-radius: 8px;
+    background: var(--s-fg); pointer-events: none;
+    transition: transform .4s var(--spring);
+  }
+  .d33-p {
+    position: relative; z-index: 1; width: 30px; height: 30px; border-radius: 8px; border: 0;
+    background: none; color: var(--s-muted); font-size: 12px; font-weight: 600; cursor: pointer;
+    transition: color .2s;
+  }
+  .d33-p.is-on { color: var(--s-inv); }
+
+  /* ================= 34 Step Wizard Progress ================= */
+  .d34-dot {
+    width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--s-border-strong);
+    background: var(--s-surface); color: var(--s-muted); font-size: 10.5px; font-weight: 700;
+    display: grid; place-items: center; cursor: pointer; position: relative; z-index: 2;
+    transition: all .36s var(--spring);
+  }
+  .d34-dot.is-cur { border-color: var(--s-fg); color: var(--s-fg); transform: scale(1.12); box-shadow: 0 0 0 4px var(--s-glow); }
+  .d34-dot.is-done { background: var(--s-fg); border-color: var(--s-fg); color: var(--s-inv); }
+  .d34-track { flex: 1; height: 2px; background: var(--s-surface-2); border-radius: 99px; overflow: hidden; margin: 0 4px; }
+  .d34-fill { height: 100%; width: 100%; background: var(--s-fg); transform-origin: left; transform: scaleX(0); transition: transform .42s var(--ease); }
+
+  /* ================= 35 Draggable Bottom Sheet ================= */
+  .d35-frame {
+    position: relative; width: 196px; height: 136px; border-radius: 14px;
+    background: var(--s-surface); border: 1px solid var(--s-border); overflow: hidden;
+    display: grid; place-items: center;
+  }
+  .d35-mask {
+    position: absolute; inset: 0; background: rgba(var(--s-shadow), 0.48); opacity: 0; pointer-events: none;
+    transition: opacity .3s var(--ease);
+  }
+  .d35-frame.is-open .d35-mask { opacity: 1; pointer-events: auto; }
+  .d35-sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 88px; border-radius: 14px 14px 0 0;
+    background: var(--s-bg); border-top: 1px solid var(--s-border-strong);
+    padding: 8px 14px; touch-action: none; user-select: none;
+    transform: translateY(100%); transition: transform .44s var(--spring);
+  }
+  .d35-sheet.is-drag { transition: none; }
+  .d35-frame.is-open .d35-sheet:not(.is-drag) { transform: translateY(0); }
+
+  /* ================= 36 Context Menu Stage ================= */
+  .d36-zone {
+    position: relative; width: 214px; height: 128px; border-radius: 13px;
+    border: 1px dashed var(--s-border-strong); background: var(--s-surface);
+    display: grid; place-items: center; font-size: 11px; color: var(--s-muted); cursor: context-menu;
+  }
+  .d36-menu {
+    position: absolute; width: 124px; padding: 4px; border-radius: 10px;
+    background: var(--s-bg); border: 1px solid var(--s-border-strong);
+    box-shadow: 0 16px 32px -10px rgba(var(--s-shadow), 0.75); z-index: 10;
+    transform-origin: top left; transform: scale(0.86); opacity: 0; filter: blur(4px); pointer-events: none;
+    transition: transform .3s var(--spring), opacity .18s, filter .18s;
+  }
+  .d36-menu.is-open { transform: scale(1); opacity: 1; filter: blur(0); pointer-events: auto; }
+
+  /* ================= 37 Spring Tag Input ================= */
+  .d37-box {
+    width: 216px; min-height: 38px; padding: 5px 8px; border-radius: 11px;
+    background: var(--s-surface); border: 1px solid var(--s-border);
+    display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+  }
+  .d37-tag {
+    display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px;
+    border-radius: 6px; background: var(--s-surface-2); color: var(--s-fg);
+    font-size: 11px; font-weight: 600; animation: tagIn .34s var(--spring);
+    transition: transform .24s var(--ease), opacity .2s, max-width .24s var(--ease), padding .24s;
+    max-width: 100px; overflow: hidden; white-space: nowrap;
+  }
+  .d37-tag.is-out { transform: scale(0.6); opacity: 0; max-width: 0; padding: 0; }
+  @keyframes tagIn { from { transform: scale(0.6); opacity: 0; filter: blur(3px); } to { transform: scale(1); opacity: 1; filter: blur(0); } }
+
+  /* ================= 38 Dual-Thumb Range Slider ================= */
+  .d38-wrap { position: relative; width: 196px; height: 42px; display: flex; align-items: center; user-select: none; touch-action: none; }
+  .d38-track { position: relative; width: 100%; height: 4px; border-radius: 99px; background: var(--s-surface-2); }
+  .d38-range { position: absolute; top: 0; bottom: 0; border-radius: 99px; background: var(--s-fg); }
+  .d38-th {
+    position: absolute; top: 50%; width: 18px; height: 18px; border-radius: 50%;
+    background: var(--s-fg); border: 2px solid var(--s-bg);
+    transform: translate(-50%, -50%); cursor: grab; box-shadow: 0 4px 10px rgba(var(--s-shadow), 0.4);
+    transition: transform .22s var(--spring);
+  }
+  .d38-th.is-drag { transform: translate(-50%, -50%) scale(1.22); cursor: grabbing; }
+  .d38-pop {
+    position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%) scale(0.8);
+    padding: 2px 6px; border-radius: 6px; background: var(--s-fg); color: var(--s-inv);
+    font-size: 9.5px; font-weight: 700; font-family: ui-monospace, monospace;
+    opacity: 0; pointer-events: none; transition: opacity .18s, transform .24s var(--spring);
+  }
+  .d38-th.is-drag .d38-pop { opacity: 1; transform: translateX(-50%) scale(1); }
+
+  /* ================= 39 Gliding Color Swatch Picker ================= */
+  .d39-row { position: relative; display: inline-flex; gap: 10px; padding: 6px; }
+  .d39-ring {
+    position: absolute; top: 2px; left: 2px; width: 32px; height: 32px; border-radius: 50%;
+    border: 2px solid var(--s-fg); pointer-events: none;
+    transition: transform .42s var(--spring);
+  }
+  .d39-sw {
+    width: 24px; height: 24px; border-radius: 50%; border: 0; cursor: pointer;
+    transition: transform .25s var(--spring);
+  }
+  .d39-sw:active { transform: scale(0.85); }
+
+  /* ================= 40 Combobox Autocomplete ================= */
+  .d40-wrap { position: relative; width: 196px; margin-top: -36px; }
+  .d40-menu {
+    position: absolute; left: 0; right: 0; top: 40px; padding: 4px; border-radius: 11px;
+    background: var(--s-surface); border: 1px solid var(--s-border);
+    box-shadow: 0 16px 30px -12px rgba(var(--s-shadow), 0.65);
+    transform-origin: top; transform: translateY(-6px) scale(0.95); opacity: 0; filter: blur(4px); pointer-events: none;
+    transition: transform .32s var(--spring), opacity .2s, filter .2s;
+  }
+  .d40-wrap.is-open .d40-menu { transform: translateY(0) scale(1); opacity: 1; filter: blur(0); pointer-events: auto; }
+  .d40-opt {
+    padding: 5px 8px; border-radius: 7px; font-size: 11.5px; display: flex; align-items: center; justify-content: space-between; cursor: pointer;
+    transition: background-color .15s;
+  }
+  .d40-opt:hover { background: var(--s-surface-2); }
+  .d40-ck { font-size: 11px; color: var(--s-fg); transition: opacity .18s, transform .32s var(--spring); }
+
+  /* ================= 41 Scrubbable Slider + Pill ================= */
+  .d41-track {
+    position: relative; width: 164px; height: 28px; border-radius: 9px;
+    background: var(--s-surface); border: 1px solid var(--s-border);
+    overflow: hidden; cursor: ew-resize; user-select: none; touch-action: none;
+  }
+  .d41-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--s-surface-2); pointer-events: none; }
+  .d41-bar {
+    position: absolute; top: 5px; bottom: 5px; width: 3px; border-radius: 99px;
+    background: var(--s-fg); pointer-events: none; transition: transform .2s var(--spring);
+  }
+  .d41-track.is-drag .d41-bar { transform: scaleY(1.22); }
+
+  /* ================= 42 Shortcut Recorder ================= */
+  .d42-box {
+    min-width: 176px; height: 40px; padding: 0 12px; border-radius: 11px;
+    background: var(--s-surface); border: 1px solid var(--s-border);
+    display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 4px; cursor: pointer;
+    transition: border-color .25s, box-shadow .25s;
+  }
+  .d42-box.is-rec { border-color: var(--s-info); box-shadow: 0 0 0 3px color-mix(in srgb, var(--s-info) 22%, transparent); }
+  .d42-kbd {
+    height: 22px; min-width: 22px; padding: 0 6px; border-radius: 6px;
+    background: var(--s-surface-2); border: 1px solid var(--s-border-strong);
+    box-shadow: 0 2px 0 rgba(var(--s-shadow), 0.35); font-family: ui-monospace, monospace; font-size: 11px; font-weight: 700;
+    display: inline-grid; place-items: center; animation: tagIn .3s var(--spring);
+  }
+
+  /* ================= 43 Animated Metric Card ================= */
+  .d43-card {
+    width: 212px; padding: 12px; border-radius: 13px;
+    background: var(--s-surface); border: 1px solid var(--s-border);
+  }
+  .d43-path { transition: d .48s var(--ease); }
+
+  /* ================= 44 Smooth Filterable Rows ================= */
+  .d44-row {
+    display: grid; grid-template-rows: 1fr; transition: grid-template-rows .34s var(--ease), opacity .26s, margin .34s var(--ease);
+    margin-bottom: 4px;
+  }
+  .d44-row.is-hide { grid-template-rows: 0fr; opacity: 0; margin-bottom: 0; }
+  .d44-f { transition: opacity .2s, transform .2s var(--spring), background-color .2s, color .2s; }
+  .d44-f:active { transform: scale(0.94); }
+  .d44-row > div { overflow: hidden; }
+
+  /* ================= 45 Transfer Progress Card ================= */
+  .d45-card {
+    width: 214px; padding: 11px 12px; border-radius: 13px;
+    background: var(--s-surface); border: 1px solid var(--s-border);
+  }
+
+  /* ================= 46 Avatar Stack Fan ================= */
+  .d46-row { display: inline-flex; align-items: center; padding-top: 22px; }
+  .d46-av {
+    position: relative; width: 36px; height: 36px; border-radius: 50%;
+    border: 2px solid var(--s-bg); margin-left: -11px;
+    display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; cursor: pointer;
+    transition: transform .38s var(--spring), margin .38s var(--spring), z-index 0s;
+  }
+  .d46-av:first-child { margin-left: 0; }
+  .d46-row:hover .d46-av { margin-left: -2px; }
+  .d46-row:hover .d46-av:first-child { margin-left: 0; }
+  .d46-av:hover { transform: translateY(-6px) scale(1.12); z-index: 10; }
+  .d46-tip {
+    position: absolute; bottom: 42px; left: 50%; transform: translateX(-50%) translateY(4px) scale(0.85);
+    padding: 2px 7px; border-radius: 6px; background: var(--s-fg); color: var(--s-inv);
+    font-size: 10px; font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none;
+    transition: transform .28s var(--spring), opacity .18s;
+  }
+  .d46-av:hover .d46-tip { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+
+  /* ================= 47 Notification Bell ================= */
+  .d47-bell { transform-origin: top center; }
+  .d47-bell.is-ring { animation: bellRing .65s var(--ease); }
+  @keyframes bellRing {
+    0%{transform:rotate(0)} 15%{transform:rotate(18deg)} 30%{transform:rotate(-16deg)}
+    45%{transform:rotate(11deg)} 60%{transform:rotate(-8deg)} 75%{transform:rotate(4deg)} 100%{transform:rotate(0)}
+  }
+  .d47-badge { transition: transform .38s var(--spring), opacity .22s; }
+  .d47-badge.is-zero { transform: scale(0); opacity: 0; }
+
+  /* ================= 48 Inline Diff Toggle ================= */
+  .d48-box {
+    width: 214px; border-radius: 12px; background: var(--s-surface); border: 1px solid var(--s-border);
+    overflow: hidden; font-family: ui-monospace, monospace; font-size: 10.5px;
+  }
+  .d48-line {
+    padding: 4px 10px; transition: background-color .3s, color .3s, transform .36s var(--spring), opacity .28s;
+  }
+</style>
+</head>
+<body class="min-h-screen pb-20">
+  <header class="sticky top-0 z-40 backdrop-blur-xl bg-[#0a0a0c]/85 border-b border-white/[0.07]">
+    <div class="max-w-[1420px] mx-auto px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-7 h-7 rounded-lg bg-zinc-100 text-zinc-950 font-black text-xs grid place-items-center">M2</div>
+        <div>
+          <h1 class="text-sm font-semibold tracking-tight text-zinc-100">Motion Studio Pro · Vol.2（25–48 进阶实战）</h1>
+          <p class="text-[11px] text-zinc-500">新增 24 个高频业务微交互 · 物理阻尼 + 手势拖拽 + 零硬切过渡</p>
+        </div>
+      </div>
+      <input id="searchInput" type="text" placeholder="搜索组件..." class="h-8 w-44 sm:w-56 px-3.5 rounded-full bg-zinc-900/90 border border-white/10 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-white/30" />
+    </div>
+  </header>
+
+  <div class="max-w-[1420px] mx-auto px-6 pt-6 pb-4 flex flex-wrap items-center justify-between gap-3">
+    <div id="catBar" class="flex flex-wrap gap-2">
+      <button class="mcat is-on" data-cat="all">全部 <span class="opacity-60 text-[11px]">24</span></button>
+      <button class="mcat" data-cat="control">操作与控制 <span class="opacity-60 text-[11px]">6</span></button>
+      <button class="mcat" data-cat="nav">导航与视图 <span class="opacity-60 text-[11px]">6</span></button>
+      <button class="mcat" data-cat="picker">输入与选择 <span class="opacity-60 text-[11px]">6</span></button>
+      <button class="mcat" data-cat="data">数据与反馈 <span class="opacity-60 text-[11px]">6</span></button>
+    </div>
+    <span class="text-xs text-zinc-500">悬停卡片右上角 ☀ 切换明暗舞台 · 点击 &lt;/&gt; 复制源码</span>
+  </div>
+
+  <main id="grid" class="max-w-[1420px] mx-auto px-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></main>
+
+  <!-- Code Modal -->
+  <div id="codeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-md p-4">
+    <div class="w-full max-w-2xl rounded-2xl bg-[#131317] border border-white/10 overflow-hidden shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between">
+        <div>
+          <h3 id="modalTitle" class="text-sm font-semibold text-zinc-100"></h3>
+          <p id="modalSub" class="text-xs text-zinc-500"></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="copyCodeBtn" class="h-8 px-3.5 rounded-lg bg-zinc-100 text-zinc-950 text-xs font-semibold hover:bg-white transition">复制源码</button>
+          <button id="closeModalBtn" class="h-8 w-8 rounded-lg bg-white/5 text-zinc-400 hover:text-white grid place-items-center">✕</button>
+        </div>
+      </div>
+      <pre class="p-5 text-xs font-mono text-zinc-300 overflow-auto max-h-[65vh] leading-relaxed"><code id="modalCode"></code></pre>
+    </div>
+  </div>
+
+  <div id="globalToast" class="fixed bottom-6 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 pointer-events-none z-50 px-4 py-2 rounded-full bg-zinc-100 text-zinc-950 text-xs font-semibold shadow-2xl transition-all duration-300"></div>
+
+<script>
+function toast(msg) {
+  const el = document.getElementById('globalToast');
+  el.textContent = msg;
+  el.classList.remove('opacity-0', 'translate-y-4');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.add('opacity-0', 'translate-y-4'), 1600);
+}
+
+const DEMOS = [
+  // ==================== 1. 操作与控制 (25-30) ====================
+  {
+    id: 'spring-switch', num: '25', cat: 'control', name: 'Tactile Spring Switch', cn: '按压拉伸弹性开关',
+    html: `<button class="d25-sw" id="d25" aria-label="Toggle"><div class="d25-thumb" id="d25T">☾</div></button>`,
+    init(root) {
+      const sw = root.querySelector('#d25');
+      const th = root.querySelector('#d25T');
+      sw.onclick = () => {
+        const on = sw.classList.toggle('is-on');
+        th.textContent = on ? '☀' : '☾';
+      };
+    }
+  },
+  {
+    id: 'split-action', num: '26', cat: 'control', name: 'Split Action Button', cn: '分裂主次操作按钮',
+    html: `<div class="d26-wrap -mt-8" id="d26">
+      <div class="d26-grp">
+        <button class="d26-main" id="d26Main"><span class="d26-lbl">合并 PR</span></button>
+        <button class="d26-trig" id="d26Trig"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg></button>
+      </div>
+      <div class="d26-menu">
+        <div class="d26-opt" data-v="合并 PR">合并 PR</div>
+        <div class="d26-opt" data-v="压缩合并">压缩合并</div>
+        <div class="d26-opt" data-v="变基合并">变基合并</div>
+      </div>
+    </div>`,
+    init(root) {
+      const wrap = root.querySelector('#d26');
+      const main = root.querySelector('#d26Main');
+      root.querySelector('#d26Trig').onclick = () => wrap.classList.toggle('is-open');
+      main.onclick = () => toast(`执行：${main.textContent.trim()}`);
+      root.querySelectorAll('.d26-opt').forEach(opt => opt.onclick = () => {
+        const nextText = opt.dataset.v;
+        wrap.classList.remove('is-open');
+        const old = main.querySelector('.d26-lbl');
+        if (old.textContent === nextText) return;
+        const n = document.createElement('span');
+        n.className = 'd26-lbl'; n.textContent = nextText;
+        n.style.transform = 'translateY(16px)'; n.style.opacity = '0'; n.style.filter = 'blur(3px)';
+        main.appendChild(n);
+        requestAnimationFrame(() => {
+          old.style.transform = 'translateY(-16px)'; old.style.opacity = '0'; old.style.filter = 'blur(3px)';
+          n.style.transform = 'translateY(0)'; n.style.opacity = '1'; n.style.filter = 'blur(0)';
+        });
+        setTimeout(() => old.remove(), 380);
+      });
+    }
+  },
+  {
+    id: 'hold-destruct', num: '27', cat: 'control', name: 'Hold to Destruct', cn: '长按充能危险操作（松手回弹）',
+    html: `<button class="d27-btn" id="d27"><div class="d27-fill" id="d27F"></div><span class="d27-tx" id="d27T">长按清空缓存</span></button>`,
+    init(root) {
+      const btn = root.querySelector('#d27');
+      const fill = root.querySelector('#d27F');
+      const tx = root.querySelector('#d27T');
+      let p = 0, holding = false, done = false, raf;
+      const tick = () => {
+        if (done) return;
+        p = holding ? Math.min(1, p + 0.024) : Math.max(0, p - 0.055);
+        fill.style.transform = `scaleX(${p})`;
+        if (p >= 1) {
+          done = true; btn.classList.remove('is-hold'); btn.classList.add('is-done');
+          tx.textContent = '✓ 已清空';
+          setTimeout(() => { done = false; p = 0; fill.style.transform = 'scaleX(0)'; btn.classList.remove('is-done'); tx.textContent = '长按清空缓存'; }, 1300);
+          return;
+        }
+        if (holding || p > 0) raf = requestAnimationFrame(tick);
+      };
+      btn.onpointerdown = (e) => { if (done) return; btn.setPointerCapture(e.pointerId); holding = true; btn.classList.add('is-hold'); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); };
+      btn.onpointerup = btn.onpointercancel = () => { holding = false; btn.classList.remove('is-hold'); };
+    }
+  },
+  {
+    id: 'odometer-stepper', num: '28', cat: 'control', name: 'Odometer Stepper', cn: '方向滚轮步进器（边界阻尼）',
+    html: `<div class="d28-wrap" id="d28">
+      <button class="d28-b" id="d28M">−</button>
+      <div class="d28-vp" id="d28Vp"><span class="d28-num">2</span></div>
+      <button class="d28-b" id="d28P">+</button>
+    </div>`,
+    init(root) {
+      const wrap = root.querySelector('#d28');
+      const vp = root.querySelector('#d28Vp');
+      let val = 2;
+      const step = (dir) => {
+        const next = val + dir;
+        if (next < 0 || next > 9) {
+          wrap.classList.remove('is-bump'); void wrap.offsetWidth; wrap.classList.add('is-bump');
+          return;
+        }
+        val = next;
+        const old = vp.querySelector('.d28-num');
+        const el = document.createElement('span');
+        el.className = 'd28-num'; el.textContent = val;
+        el.style.transform = `translateY(${dir * 18}px)`; el.style.opacity = '0'; el.style.filter = 'blur(3px)';
+        vp.appendChild(el);
+        requestAnimationFrame(() => {
+          old.style.transform = `translateY(${-dir * 18}px)`; old.style.opacity = '0'; old.style.filter = 'blur(3px)';
+          el.style.transform = 'translateY(0)'; el.style.opacity = '1'; el.style.filter = 'blur(0)';
+        });
+        setTimeout(() => old.remove(), 360);
+      };
+      root.querySelector('#d28M').onclick = () => step(-1);
+      root.querySelector('#d28P').onclick = () => step(1);
+    }
+  },
+  {
+    id: 'star-rating', num: '29', cat: 'control', name: 'Spring Star Rating', cn: '弹簧星级评分 + 评价提示',
+    html: `<div class="flex flex-col items-center gap-2">
+      <div class="flex gap-1" id="d29Row">${[1,2,3,4,5].map(i=>`<button class="d29-star" data-v="${i}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></button>`).join('')}</div>
+      <span id="d29Lbl" class="text-[11px] font-medium opacity-60">点击打分</span>
+    </div>`,
+    init(root) {
+      const stars = [...root.querySelectorAll('.d29-star')];
+      const lbl = root.querySelector('#d29Lbl');
+      const labels = ['点击打分', '需改进', '一般', '还不错', '很满意', '极佳体验'];
+      let val = 4;
+      const paint = (n, hov = 0) => {
+        stars.forEach((s, i) => {
+          s.classList.toggle('is-lit', i < (hov || n));
+          s.classList.toggle('is-hov', hov > 0 && i === hov - 1);
+        });
+        lbl.textContent = labels[hov || n];
+      };
+      paint(val);
+      stars.forEach((s, i) => {
+        s.onmouseenter = () => paint(val, i + 1);
+        s.onclick = () => { val = i + 1; paint(val); };
+      });
+      root.querySelector('#d29Row').onmouseleave = () => paint(val, 0);
+    }
+  },
+  {
+    id: 'pin-toggle', num: '30', cat: 'control', name: 'Pin & Counter Morph', cn: '收藏/置顶弹性按钮 + 计数滚轮',
+    html: `<button class="d30-btn" id="d30">
+      <svg class="d30-ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+      <span>收藏</span>
+      <span class="d28-vp" style="width:18px;height:18px" id="d30Vp"><span class="d28-num" style="font-size:11.5px">18</span></span>
+    </button>`,
+    init(root) {
+      const btn = root.querySelector('#d30');
+      const ic = btn.querySelector('.d30-ic');
+      const vp = root.querySelector('#d30Vp');
+      let on = false, n = 18;
+      btn.onclick = () => {
+        on = !on;
+        const dir = on ? 1 : -1;
+        n += dir;
+        btn.classList.toggle('is-on', on);
+        ic.setAttribute('fill', on ? 'currentColor' : 'none');
+        const old = vp.querySelector('.d28-num');
+        const el = document.createElement('span');
+        el.className = 'd28-num'; el.style.fontSize = '11.5px'; el.textContent = n;
+        el.style.transform = `translateY(${dir * 14}px)`; el.style.opacity = '0';
+        vp.appendChild(el);
+        requestAnimationFrame(() => {
+          old.style.transform = `translateY(${-dir * 14}px)`; old.style.opacity = '0';
+          el.style.transform = 'translateY(0)'; el.style.opacity = '1';
+        });
+        setTimeout(() => old.remove(), 340);
+      };
+    }
+  },
+
+  // ==================== 2. 导航与视图 (31-36) ====================
+  {
+    id: 'sidebar-rail', num: '31', cat: 'nav', name: 'Collapsible Rail', cn: '平滑折叠侧边栏 + 滑块指示',
+    html: `<div class="d31-rail" id="d31">
+      <div class="d31-act" id="d31Act"></div>
+      <button class="d31-it is-on" data-i="0"><span>⌘</span><span class="d31-lbl">工作台</span></button>
+      <button class="d31-it" data-i="1"><span>✦</span><span class="d31-lbl">AI 助手</span></button>
+      <button class="d31-it" data-i="2"><span>⚙</span><span class="d31-lbl">偏好设置</span></button>
+      <button class="d31-it" id="d31Tog" style="margin-top:4px;border-top:1px solid var(--s-border);border-radius:0;padding-top:4px"><span id="d31Ar">→</span><span class="d31-lbl">收起侧栏</span></button>
+    </div>`,
+    init(root) {
+      const rail = root.querySelector('#d31');
+      const act = root.querySelector('#d31Act');
+      const items = [...root.querySelectorAll('.d31-it[data-i]')];
+      const ar = root.querySelector('#d31Ar');
+      items.forEach((it, idx) => it.onclick = () => {
+        items.forEach(x => x.classList.remove('is-on'));
+        it.classList.add('is-on');
+        act.style.transform = `translateY(${idx * 33}px)`;
+      });
+      root.querySelector('#d31Tog').onclick = () => {
+        const open = rail.classList.toggle('is-open');
+        ar.textContent = open ? '←' : '→';
+      };
+    }
+  },
+  {
+    id: 'shared-tooltip', num: '32', cat: 'nav', name: 'Gliding Shared Tooltip', cn: '工具栏丝滑跟随共享提示',
+    html: `<div class="d32-wrap" id="d32">
+      <div class="d32-tip" id="d32Tip">新建</div>
+      <div class="d32-bar">
+        <button class="d32-btn" data-t="新建笔记">＋</button>
+        <button class="d32-btn" data-t="截图翻译">⌖</button>
+        <button class="d32-btn" data-t="剪贴板历史">⧉</button>
+        <button class="d32-btn" data-t="局域网传输">⇄</button>
+      </div>
+    </div>`,
+    init(root) {
+      const wrap = root.querySelector('#d32');
+      const tip = root.querySelector('#d32Tip');
+      const btns = [...root.querySelectorAll('.d32-btn')];
+      btns.forEach(b => {
+        b.onmouseenter = () => {
+          tip.textContent = b.dataset.t;
+          tip.classList.add('is-show');
+          const x = b.offsetLeft + b.offsetWidth / 2 - tip.offsetWidth / 2;
+          tip.style.transform = `translate(${x}px, 0) scale(1)`;
+        };
+      });
+      wrap.onmouseleave = () => tip.classList.remove('is-show');
+    }
+  },
+  {
+    id: 'fluid-pagination', num: '33', cat: 'nav', name: 'Elastic Pagination', cn: '弹性拉伸分页控制器',
+    html: `<div class="d33-bar" id="d33">
+      <div class="d33-pill" id="d33P"></div>
+      ${[1,2,3,4,5].map((n,i)=>`<button class="d33-p ${i===0?'is-on':''}" data-i="${i}">${n}</button>`).join('')}
+    </div>`,
+    init(root) {
+      const pill = root.querySelector('#d33P');
+      const btns = [...root.querySelectorAll('.d33-p')];
+      let cur = 0;
+      btns.forEach((b, i) => b.onclick = () => {
+        if (i === cur) return;
+        const x = i * 33;
+        pill.style.transform = `translateX(${x}px) scaleX(1.32) scaleY(0.84)`;
+        setTimeout(() => { pill.style.transform = `translateX(${x}px) scaleX(1) scaleY(1)`; }, 140);
+        btns.forEach((x, j) => x.classList.toggle('is-on', j === i));
+        cur = i;
+      });
+    }
+  },
+  {
+    id: 'step-wizard', num: '34', cat: 'nav', name: 'Step Wizard Progress', cn: '分步向导进度连线',
+    html: `<div class="w-48 flex flex-col items-center gap-3.5">
+      <div class="w-full flex items-center">
+        <button class="d34-dot is-cur" data-s="0">1</button>
+        <div class="d34-track"><div class="d34-fill" id="d34F0"></div></div>
+        <button class="d34-dot" data-s="1">2</button>
+        <div class="d34-track"><div class="d34-fill" id="d34F1"></div></div>
+        <button class="d34-dot" data-s="2">3</button>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="d34Prev" class="h-7 px-2.5 rounded-lg border border-[var(--s-border)] text-[11px] opacity-70 hover:opacity-100 cursor-pointer">上一步</button>
+        <button id="d34Next" class="h-7 px-3 rounded-lg bg-[var(--s-fg)] text-[var(--s-inv)] text-[11px] font-semibold cursor-pointer active:scale-95 transition">下一步</button>
+      </div>
+    </div>`,
+    init(root) {
+      const dots = [...root.querySelectorAll('.d34-dot')];
+      const f0 = root.querySelector('#d34F0'), f1 = root.querySelector('#d34F1');
+      let s = 0;
+      const sync = () => {
+        dots.forEach((d, i) => {
+          d.classList.toggle('is-done', i < s);
+          d.classList.toggle('is-cur', i === s);
+          d.textContent = i < s ? '✓' : String(i + 1);
+        });
+        f0.style.transform = `scaleX(${s >= 1 ? 1 : 0})`;
+        f1.style.transform = `scaleX(${s >= 2 ? 1 : 0})`;
+      };
+      dots.forEach((d, i) => d.onclick = () => { s = i; sync(); });
+      root.querySelector('#d34Prev').onclick = () => { s = Math.max(0, s - 1); sync(); };
+      root.querySelector('#d34Next').onclick = () => { s = (s + 1) % 3; sync(); };
+    }
+  },
+  {
+    id: 'drag-sheet', num: '35', cat: 'nav', name: 'Draggable Bottom Sheet', cn: '可下拉拖拽关闭的底部抽屉',
+    html: `<div class="d35-frame" id="d35">
+      <button id="d35Open" class="h-8 px-3 rounded-full bg-[var(--s-fg)] text-[var(--s-inv)] text-[11.5px] font-semibold cursor-pointer active:scale-95 transition">打开抽屉面板</button>
+      <div class="d35-mask" id="d35Mask"></div>
+      <div class="d35-sheet" id="d35Sheet">
+        <div class="w-8 h-1 rounded-full bg-[var(--s-border-strong)] mx-auto mb-2.5 cursor-grab"></div>
+        <div class="text-xs font-semibold">分享与导出</div>
+        <div class="text-[10.5px] opacity-55 mt-1">向下拖拽面板或点遮罩关闭</div>
+      </div>
+    </div>`,
+    init(root) {
+      const frame = root.querySelector('#d35');
+      const sheet = root.querySelector('#d35Sheet');
+      root.querySelector('#d35Open').onclick = () => frame.classList.add('is-open');
+      root.querySelector('#d35Mask').onclick = () => frame.classList.remove('is-open');
+      sheet.onpointerdown = (e) => {
+        sheet.setPointerCapture(e.pointerId);
+        const startY = e.clientY;
+        let dy = 0;
+        sheet.classList.add('is-drag');
+        sheet.onpointermove = (ev) => {
+          dy = Math.max(0, ev.clientY - startY);
+          sheet.style.transform = `translateY(${dy}px)`;
+        };
+        sheet.onpointerup = sheet.onpointercancel = () => {
+          sheet.classList.remove('is-drag');
+          sheet.style.transform = '';
+          sheet.onpointermove = null;
+          if (dy > 34) frame.classList.remove('is-open');
+        };
+      };
+    }
+  },
+  {
+    id: 'context-menu', num: '36', cat: 'nav', name: 'Cursor Context Menu', cn: '鼠标坐标定位右键菜单',
+    html: `<div class="d36-zone" id="d36">
+      <span>在此处右键 / 点击呼出菜单</span>
+      <div class="d36-menu" id="d36M">
+        <div class="d26-opt" data-a="复制路径">复制路径</div>
+        <div class="d26-opt" data-a="在 Finder 打开">在 Finder 打开</div>
+        <div class="d26-opt text-[var(--s-danger)]" data-a="移到废纸篓">移到废纸篓</div>
+      </div>
+    </div>`,
+    init(root) {
+      const zone = root.querySelector('#d36');
+      const menu = root.querySelector('#d36M');
+      const openAt = (e) => {
+        e.preventDefault();
+        const r = zone.getBoundingClientRect();
+        const x = Math.min(r.width - 128, Math.max(6, e.clientX - r.left));
+        const y = Math.min(r.height - 92, Math.max(6, e.clientY - r.top));
+        menu.style.left = x + 'px'; menu.style.top = y + 'px';
+        menu.classList.add('is-open');
+      };
+      zone.oncontextmenu = openAt;
+      zone.onclick = (e) => { if (!e.target.closest('.d36-menu')) openAt(e); };
+      menu.querySelectorAll('.d26-opt').forEach(o => o.onclick = (e) => {
+        e.stopPropagation(); menu.classList.remove('is-open'); toast(`执行：${o.dataset.a}`);
+      });
+    }
+  },
+
+  // ==================== 3. 输入与选择 (37-42) ====================
+  {
+    id: 'tag-input', num: '37', cat: 'picker', name: 'Spring Tag Input', cn: '弹性标签输入（无跳变移除）',
+    html: `<div class="d37-box" id="d37">
+      <span class="d37-tag">UI<button class="d37-x opacity-50 hover:opacity-100 cursor-pointer border-0 bg-transparent text-inherit p-0">×</button></span>
+      <span class="d37-tag">Motion<button class="d37-x opacity-50 hover:opacity-100 cursor-pointer border-0 bg-transparent text-inherit p-0">×</button></span>
+      <input id="d37In" placeholder="输完按回车..." class="flex-1 min-w-[68px] bg-transparent text-[11.5px] outline-none border-none" style="color: var(--s-fg)" />
+    </div>`,
+    init(root) {
+      const box = root.querySelector('#d37');
+      const inp = root.querySelector('#d37In');
+      const bindDel = (tag) => tag.querySelector('.d37-x').onclick = () => {
+        tag.classList.add('is-out');
+        setTimeout(() => tag.remove(), 240);
+      };
+      box.querySelectorAll('.d37-tag').forEach(bindDel);
+      inp.onkeydown = (e) => {
+        if (e.key === 'Enter' && inp.value.trim()) {
+          e.preventDefault();
+          const tag = document.createElement('span');
+          tag.className = 'd37-tag';
+          tag.innerHTML = `${inp.value.trim().slice(0, 10)}<button class="d37-x opacity-50 hover:opacity-100 cursor-pointer border-0 bg-transparent text-inherit p-0">×</button>`;
+          box.insertBefore(tag, inp);
+          bindDel(tag);
+          inp.value = '';
+        }
+      };
+    }
+  },
+  {
+    id: 'dual-range', num: '38', cat: 'picker', name: 'Dual-Thumb Range', cn: '双端区间滑块 + 拖拽浮标',
+    html: `<div class="flex flex-col items-center gap-1">
+      <div class="d38-wrap" id="d38">
+        <div class="d38-track">
+          <div class="d38-range" id="d38R"></div>
+          <div class="d38-th" id="d38A"><span class="d38-pop" id="d38Pa">20</span></div>
+          <div class="d38-th" id="d38B"><span class="d38-pop" id="d38Pb">75</span></div>
+        </div>
+      </div>
+      <span id="d38Lbl" class="text-[10.5px] font-mono opacity-55">¥20 — ¥75</span>
+    </div>`,
+    init(root) {
+      const wrap = root.querySelector('#d38');
+      const range = root.querySelector('#d38R');
+      const thA = root.querySelector('#d38A'), thB = root.querySelector('#d38B');
+      const pA = root.querySelector('#d38Pa'), pB = root.querySelector('#d38Pb');
+      const lbl = root.querySelector('#d38Lbl');
+      let a = 20, b = 75;
+      const sync = () => {
+        thA.style.left = a + '%'; thB.style.left = b + '%';
+        range.style.left = a + '%'; range.style.width = (b - a) + '%';
+        pA.textContent = a; pB.textContent = b;
+        lbl.textContent = `¥${a} — ¥${b}`;
+      };
+      sync();
+      const drag = (th, isA) => {
+        th.onpointerdown = (e) => {
+          th.setPointerCapture(e.pointerId); th.classList.add('is-drag');
+          th.onpointermove = (ev) => {
+            const r = wrap.getBoundingClientRect();
+            const v = Math.round(Math.max(0, Math.min(100, ((ev.clientX - r.left) / r.width) * 100)));
+            if (isA) a = Math.min(v, b - 10); else b = Math.max(v, a + 10);
+            sync();
+          };
+          th.onpointerup = th.onpointercancel = () => { th.classList.remove('is-drag'); th.onpointermove = null; };
+        };
+      };
+      drag(thA, true); drag(thB, false);
+    }
+  },
+  {
+    id: 'color-swatch', num: '39', cat: 'picker', name: 'Gliding Swatch Picker', cn: '弹簧外环追踪色板选择器',
+    html: `<div class="flex flex-col items-center gap-2.5">
+      <div class="d39-row" id="d39">
+        <div class="d39-ring" id="d39Ring"></div>
+        ${['#f4f4f5','#3b82f6','#10b981','#f59e0b','#f43f5e'].map((c,i)=>`<button class="d39-sw" data-i="${i}" data-c="${c}" style="background:${c}"></button>`).join('')}
+      </div>
+      <span id="d39Hex" class="text-[11px] font-mono opacity-65">#F4F4F5</span>
+    </div>`,
+    init(root) {
+      const ring = root.querySelector('#d39Ring');
+      const hex = root.querySelector('#d39Hex');
+      root.querySelectorAll('.d39-sw').forEach((s, i) => s.onclick = () => {
+        ring.style.transform = `translateX(${i * 34}px)`;
+        hex.textContent = s.dataset.c.toUpperCase();
+      });
+    }
+  },
+  {
+    id: 'combobox', num: '40', cat: 'picker', name: 'Fluid Combobox', cn: '模糊过滤下拉选择器',
+    html: `<div class="d40-wrap" id="d40">
+      <input id="d40In" value="Claude Sonnet" placeholder="选择模型..." class="w-full h-9 px-3 rounded-xl bg-[var(--s-surface)] border border-[var(--s-border)] text-xs font-medium outline-none focus:border-[var(--s-fg)] transition" style="color: var(--s-fg)" />
+      <div class="d40-menu" id="d40M">
+        ${['Claude Sonnet','DeepSeek V4','Gemini Pro','GPT-5'].map((m,i)=>`<div class="d40-opt" data-v="${m}"><span>${m}</span><span class="d40-ck ${i===0?'':'opacity-0'}">✓</span></div>`).join('')}
+      </div>
+    </div>`,
+    init(root) {
+      const wrap = root.querySelector('#d40');
+      const inp = root.querySelector('#d40In');
+      const opts = [...root.querySelectorAll('.d40-opt')];
+      inp.onfocus = () => wrap.classList.add('is-open');
+      inp.onblur = () => setTimeout(() => wrap.classList.remove('is-open'), 150);
+      inp.oninput = () => {
+        const q = inp.value.toLowerCase();
+        opts.forEach(o => o.style.display = o.dataset.v.toLowerCase().includes(q) ? '' : 'none');
+      };
+      opts.forEach(o => o.onmousedown = () => {
+        inp.value = o.dataset.v;
+        opts.forEach(x => x.querySelector('.d40-ck').classList.toggle('opacity-0', x !== o));
+        opts.forEach(x => x.style.display = '');
+      });
+    }
+  },
+  {
+    id: 'scrub-slider', num: '41', cat: 'picker', name: 'Scrub Bar Control', cn: '电容式拖拽数值滑条',
+    html: `<div class="d41-track" id="d41">
+      <div class="d41-fill" id="d41F" style="width:64%"></div>
+      <div class="d41-bar" id="d41B" style="left:calc(64% - 4px)"></div>
+      <div class="relative z-10 h-full px-2.5 flex items-center justify-between text-[11px] font-medium pointer-events-none">
+        <span class="opacity-65">不透明度</span><span id="d41V" class="font-mono font-bold">64%</span>
+      </div>
+    </div>`,
+    init(root) {
+      const tr = root.querySelector('#d41');
+      const fill = root.querySelector('#d41F');
+      const bar = root.querySelector('#d41B');
+      const val = root.querySelector('#d41V');
+      const update = (e) => {
+        const r = tr.getBoundingClientRect();
+        const pct = Math.round(Math.max(4, Math.min(100, ((e.clientX - r.left) / r.width) * 100)));
+        fill.style.width = pct + '%';
+        bar.style.left = `calc(${pct}% - 5px)`;
+        val.textContent = pct + '%';
+      };
+      tr.onpointerdown = (e) => {
+        tr.setPointerCapture(e.pointerId); tr.classList.add('is-drag'); update(e);
+        tr.onpointermove = update;
+        tr.onpointerup = tr.onpointercancel = () => { tr.classList.remove('is-drag'); tr.onpointermove = null; };
+      };
+    }
+  },
+  {
+    id: 'shortcut-rec', num: '42', cat: 'picker', name: 'Shortcut Recorder', cn: '快捷键录制器（支持真实按键）',
+    html: `<div class="flex flex-col items-center gap-2">
+      <div class="d42-box" id="d42" tabindex="0"><span class="d42-kbd">⌘</span><span class="d42-kbd">K</span></div>
+      <span id="d42Hint" class="text-[10.5px] opacity-55">点击录制，按下任意键</span>
+    </div>`,
+    init(root) {
+      const box = root.querySelector('#d42');
+      const hint = root.querySelector('#d42Hint');
+      let rec = false;
+      box.onclick = () => {
+        rec = true; box.classList.add('is-rec');
+        box.innerHTML = `<span class="text-[11px] text-[var(--s-info)] animate-pulse">请按下组合键...</span>`;
+        box.focus();
+      };
+      box.onkeydown = (e) => {
+        if (!rec) return;
+        e.preventDefault();
+        const keys = [];
+        if (e.metaKey) keys.push('⌘');
+        if (e.ctrlKey) keys.push('⌃');
+        if (e.altKey) keys.push('⌥');
+        if (e.shiftKey) keys.push('⇧');
+        if (!['Meta','Control','Alt','Shift'].includes(e.key)) {
+          keys.push(e.key.length === 1 ? e.key.toUpperCase() : e.key);
+          rec = false; box.classList.remove('is-rec');
+          box.innerHTML = keys.map(k => `<span class="d42-kbd">${k}</span>`).join('');
+          hint.textContent = '✓ 已更新快捷键';
+        }
+      };
+      box.onblur = () => { if (rec) { rec = false; box.classList.remove('is-rec'); box.innerHTML = `<span class="d42-kbd">⌘</span><span class="d42-kbd">K</span>`; } };
+    }
+  },
+
+  // ==================== 4. 数据与反馈 (43-48) ====================
+  {
+    id: 'metric-card', num: '43', cat: 'data', name: 'Morphing Metric Card', cn: '曲线变形 KPI 数据指标卡',
+    html: `<div class="d43-card">
+      <div class="flex items-center justify-between">
+        <span class="text-[10.5px] opacity-55">活跃用户</span>
+        <button id="d43Tog" class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[var(--s-surface-2)] cursor-pointer">7D</button>
+      </div>
+      <div class="flex items-baseline gap-2 mt-1">
+        <span id="d43Val" class="text-lg font-bold font-mono">12,480</span>
+        <span id="d43Pct" class="text-[10.5px] font-semibold text-[var(--s-ok)]">+14.2%</span>
+      </div>
+      <svg class="w-full h-9 mt-2 overflow-visible" viewBox="0 0 180 36" fill="none">
+        <path id="d43P" class="d43-path" d="M2 30 Q 38 28, 60 18 T 120 16 T 178 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </div>`,
+    init(root) {
+      const tog = root.querySelector('#d43Tog');
+      const val = root.querySelector('#d43Val');
+      const pct = root.querySelector('#d43Pct');
+      const path = root.querySelector('#d43P');
+      let m = 0;
+      const data = [
+        { k: '7D', v: '12,480', p: '+14.2%', d: 'M2 30 Q 38 28, 60 18 T 120 16 T 178 6' },
+        { k: '30D', v: '48,920', p: '+31.8%', d: 'M2 32 Q 42 14, 72 22 T 132 10 T 178 3' }
+      ];
+      tog.onclick = () => {
+        m = 1 - m;
+        tog.textContent = data[m].k;
+        val.textContent = data[m].v;
+        pct.textContent = data[m].p;
+        path.setAttribute('d', data[m].d);
+      };
+    }
+  },
+  {
+    id: 'filter-rows', num: '44', cat: 'data', name: 'Smooth Filter Rows', cn: '无跳变高度折叠列表筛选',
+    html: `<div class="w-52">
+      <div class="flex gap-1 mb-2">
+        <button class="d44-f is-on px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[var(--s-fg)] text-[var(--s-inv)] cursor-pointer" data-f="all">全部</button>
+        <button class="d44-f px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[var(--s-surface)] opacity-70 cursor-pointer" data-f="done">已完成</button>
+        <button class="d44-f px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[var(--s-surface)] opacity-70 cursor-pointer" data-f="todo">进行中</button>
+      </div>
+      <div class="d44-row" data-s="done"><div class="px-2.5 py-1.5 rounded-lg bg-[var(--s-surface)] border border-[var(--s-border)] text-[11px] flex justify-between"><span>打包 Electron</span><span class="text-[var(--s-ok)]">✓</span></div></div>
+      <div class="d44-row" data-s="todo"><div class="px-2.5 py-1.5 rounded-lg bg-[var(--s-surface)] border border-[var(--s-border)] text-[11px] flex justify-between"><span>接入 OCR 接口</span><span class="text-[var(--s-warn)]">●</span></div></div>
+      <div class="d44-row" data-s="done"><div class="px-2.5 py-1.5 rounded-lg bg-[var(--s-surface)] border border-[var(--s-border)] text-[11px] flex justify-between"><span>同步 KV 配置</span><span class="text-[var(--s-ok)]">✓</span></div></div>
+    </div>`,
+    init(root) {
+      const btns = [...root.querySelectorAll('.d44-f')];
+      const rows = [...root.querySelectorAll('.d44-row')];
+      btns.forEach(b => b.onclick = () => {
+        const f = b.dataset.f;
+        btns.forEach(x => {
+          const on = x === b;
+          x.style.background = on ? 'var(--s-fg)' : 'var(--s-surface)';
+          x.style.color = on ? 'var(--s-inv)' : 'var(--s-fg)';
+          x.style.opacity = on ? '1' : '0.7';
+        });
+        rows.forEach(r => r.classList.toggle('is-hide', f !== 'all' && r.dataset.s !== f));
+      });
+    }
+  },
+  {
+    id: 'transfer-card', num: '45', cat: 'data', name: 'File Transfer Card', cn: '可暂停/继续文件传输进度卡',
+    html: `<div class="d45-card">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0"><div class="text-[11.5px] font-semibold truncate">devNotes-arm64.dmg</div><div id="d45Sub" class="text-[10px] opacity-55 font-mono">42% · 18.4 MB/s</div></div>
+        <button id="d45Btn" class="w-7 h-7 rounded-full bg-[var(--s-surface-2)] text-[11px] grid place-items-center cursor-pointer shrink-0">❚❚</button>
+      </div>
+      <div class="w-full h-1.5 rounded-full bg-[var(--s-surface-2)] mt-2.5 overflow-hidden">
+        <div id="d45Bar" class="h-full bg-[var(--s-fg)] rounded-full transition-all duration-150" style="width:42%"></div>
+      </div>
+    </div>`,
+    init(root) {
+      const btn = root.querySelector('#d45Btn');
+      const sub = root.querySelector('#d45Sub');
+      const bar = root.querySelector('#d45Bar');
+      let p = 42, paused = false;
+      setInterval(() => {
+        if (paused) return;
+        p = p >= 100 ? 0 : p + 2;
+        bar.style.width = p + '%';
+        sub.textContent = p >= 100 ? '✓ 传输完成' : `${p}% · ${(16 + (p % 5) * 0.7).toFixed(1)} MB/s`;
+      }, 240);
+      btn.onclick = () => {
+        paused = !paused;
+        btn.textContent = paused ? '▶' : '❚❚';
+        if (paused) sub.textContent = `${p}% · 已暂停`;
+      };
+    }
+  },
+  {
+    id: 'avatar-fan', num: '46', cat: 'data', name: 'Avatar Stack Fan', cn: '堆叠头像悬停散开 + 姓名浮标',
+    html: `<div class="d46-row">
+      ${[
+        {n:'Lin', c:'#3b82f6'}, {n:'Kai', c:'#10b981'}, {n:'Mia', c:'#f59e0b'}, {n:'Zoe', c:'#ec4899'}
+      ].map(a => `<div class="d46-av" style="background:${a.c}">${a.n[0]}<span class="d46-tip">${a.n}</span></div>`).join('')}
+    </div>`,
+    init() {}
+  },
+  {
+    id: 'bell-alert', num: '47', cat: 'data', name: 'Pendulum Alert Bell', cn: '物理钟摆通知铃铛 + 角标清空',
+    html: `<div class="flex items-center gap-3">
+      <button id="d47Btn" class="relative w-11 h-11 rounded-2xl bg-[var(--s-surface)] border border-[var(--s-border)] grid place-items-center cursor-pointer active:scale-95 transition">
+        <svg id="d47Bell" class="d47-bell w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span id="d47B" class="d47-badge absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[var(--s-danger)] text-[var(--s-inv)] text-[10px] font-bold grid place-items-center">3</span>
+      </button>
+      <div class="flex flex-col gap-1">
+        <button id="d47Ping" class="h-6 px-2.5 rounded-md bg-[var(--s-surface)] border border-[var(--s-border)] text-[10.5px] cursor-pointer">+ 来新消息</button>
+        <button id="d47Clr" class="h-6 px-2.5 rounded-md bg-[var(--s-surface)] border border-[var(--s-border)] text-[10.5px] opacity-65 hover:opacity-100 cursor-pointer">全部已读</button>
+      </div>
+    </div>`,
+    init(root) {
+      const bell = root.querySelector('#d47Bell');
+      const badge = root.querySelector('#d47B');
+      let count = 3;
+      const ring = () => { bell.classList.remove('is-ring'); void bell.offsetWidth; bell.classList.add('is-ring'); };
+      const sync = () => { badge.textContent = count; badge.classList.toggle('is-zero', count === 0); };
+      root.querySelector('#d47Ping').onclick = () => { count++; sync(); ring(); };
+      root.querySelector('#d47Btn').onclick = () => { count = 0; sync(); };
+      root.querySelector('#d47Clr').onclick = () => { count = 0; sync(); };
+    }
+  },
+  {
+    id: 'inline-diff', num: '48', cat: 'data', name: 'Inline Diff Toggle', cn: '代码/文案对比视图切换',
+    html: `<div class="d48-box">
+      <div class="px-2.5 py-1.5 border-b border-[var(--s-border)] flex items-center justify-between font-sans">
+        <span class="text-[10.5px] font-semibold opacity-70">spring.ts</span>
+        <button id="d48Btn" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-[var(--s-surface-2)] cursor-pointer">查看 Diff</button>
+      </div>
+      <div class="d48-line" id="d48L1" style="color:var(--s-muted)">  stiffness: 180,</div>
+      <div class="d48-line" id="d48L2" style="color:var(--s-fg)">  damping: 22,</div>
+    </div>`,
+    init(root) {
+      const btn = root.querySelector('#d48Btn');
+      const l1 = root.querySelector('#d48L1'), l2 = root.querySelector('#d48L2');
+      let diff = false;
+      btn.onclick = () => {
+        diff = !diff;
+        btn.textContent = diff ? '返回原码' : '查看 Diff';
+        l1.style.background = diff ? 'rgba(239,68,68,0.16)' : '';
+        l1.style.color = diff ? '#f87171' : 'var(--s-muted)';
+        l1.textContent = diff ? '- stiffness: 180,' : '  stiffness: 180,';
+        l2.style.background = diff ? 'rgba(16,185,129,0.16)' : '';
+        l2.style.color = diff ? '#34d399' : 'var(--s-fg)';
+        l2.textContent = diff ? '+ stiffness: 320,' : '  damping: 22,';
+      };
+    }
+  }
+];
+
+const grid = document.getElementById('grid');
+let currentCat = 'all', currentQuery = '';
+
+function render() {
+  grid.innerHTML = '';
+  const list = DEMOS.filter(d => {
+    const matchCat = currentCat === 'all' || d.cat === currentCat;
+    const q = currentQuery.trim().toLowerCase();
+    return matchCat && (!q || d.name.toLowerCase().includes(q) || d.cn.includes(q));
+  });
+  list.forEach(d => {
+    const card = document.createElement('article');
+    card.className = 'mcard';
+    card.innerHTML = `
+      <div class="mcard-stage">
+        <span class="absolute top-3 left-3.5 text-[11px] font-mono font-semibold opacity-30 select-none">${d.num}</span>
+        <button class="mcard-th absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-white/[0.07] hover:bg-white/[0.16] text-xs grid place-items-center cursor-pointer" title="切换单卡明暗舞台">☀</button>
+        <div class="stage-host w-full h-full grid place-items-center px-3">${d.html}</div>
+      </div>
+      <div class="px-4 py-3 flex items-center justify-between gap-2 border-t border-white/[0.06]">
+        <div class="min-w-0">
+          <div class="text-[13px] font-semibold text-zinc-100 truncate">${d.name}</div>
+          <div class="text-[11px] text-zinc-500 truncate">${d.cn}</div>
+        </div>
+        <button class="code-btn h-7 px-2.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.13] border border-white/[0.07] text-zinc-300 text-[11px] font-mono transition cursor-pointer shrink-0">&lt;/&gt;</button>
+      </div>
+    `;
+    const stage = card.querySelector('.mcard-stage');
+    card.querySelector('.mcard-th').onclick = (e) => {
+      const isLight = stage.classList.toggle('is-light');
+      e.currentTarget.textContent = isLight ? '☾' : '☀';
+    };
+    card.querySelector('.code-btn').onclick = () => {
+      document.getElementById('modalTitle').textContent = `${d.num} · ${d.name}`;
+      document.getElementById('modalSub').textContent = d.cn;
+      document.getElementById('modalCode').textContent = `<!-- ${d.name} (${d.cn}) -->\n${d.html}\n\n<script>\n${d.init.toString()}\n<\/script>`;
+      const modal = document.getElementById('codeModal');
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+    };
+    grid.appendChild(card);
+    d.init(card.querySelector('.stage-host'));
+  });
+}
+
+document.getElementById('closeModalBtn').onclick = () => {
+  const m = document.getElementById('codeModal');
+  m.classList.add('hidden'); m.classList.remove('flex');
+};
+document.getElementById('codeModal').onclick = (e) => {
+  if (e.target.id === 'codeModal') document.getElementById('closeModalBtn').click();
+};
+document.getElementById('copyCodeBtn').onclick = () => {
+  navigator.clipboard.writeText(document.getElementById('modalCode').textContent);
+  toast('已复制独立源码');
+};
+document.getElementById('catBar').onclick = (e) => {
+  const btn = e.target.closest('.mcat');
+  if (!btn) return;
+  document.querySelectorAll('.mcat').forEach(b => b.classList.remove('is-on'));
+  btn.classList.add('is-on');
+  currentCat = btn.dataset.cat;
+  render();
+};
+document.getElementById('searchInput').oninput = (e) => {
+  currentQuery = e.target.value;
+  render();
+};
+
+render();
+</script>
+</body>
+</html>

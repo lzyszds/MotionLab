@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tactile &amp; Pocket Studio — 30 触感 · 磨砂插袋 · 模切贴纸微交互组件</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root {
+    --canvas: #f3f2ee;
+    --card-bg: #ffffff;
+    --stage-bg: #f7f6f2;
+    --ink: #141518;
+    --muted: #767882;
+    --line: rgba(20, 21, 24, 0.08);
+    --line-strong: rgba(20, 21, 24, 0.16);
+
+    /* Soft Pastel Palette */
+    --p-butter: #fde68a;
+    --p-mint: #bbf7d0;
+    --p-blush: #fbcfe8;
+    --p-lilac: #ddd6fe;
+    --p-sky: #bae6fd;
+    --p-peach: #fed7aa;
+
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --flow: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    margin: 0;
+  }
+
+  /* Main Gallery Card */
+  #grid { position: relative; }
+  .mcard {
+    background: var(--card-bg);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 8px 24px -14px rgba(20,21,24,0.12), 0 1px 2px rgba(20,21,24,0.04);
+    will-change: transform, opacity;
+    transition: border-color .24s var(--ease), box-shadow .32s var(--ease);
+  }
+  .mcard:hover {
+    border-color: var(--line-strong);
+    box-shadow: 0 18px 38px -18px rgba(20,21,24,0.18), 0 2px 6px rgba(20,21,24,0.05);
+  }
+  .mcard.is-leaving {
+    position: absolute !important;
+    pointer-events: none;
+    z-index: 0;
+    transition: transform .42s var(--flow), opacity .3s ease, filter .3s ease !important;
+    transform: scale(0.88) translateY(10px) !important;
+    opacity: 0 !important;
+    filter: blur(6px) !important;
+  }
+  .mcard-stage {
+    position: relative;
+    height: 218px;
+    background: var(--stage-bg);
+    background-image: radial-gradient(rgba(20,21,24,0.065) 1px, transparent 1px);
+    background-size: 16px 16px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    transition: background-color .28s var(--ease);
+  }
+  .mcard-stage.is-dark {
+    background-color: #16171b;
+    background-image: radial-gradient(rgba(255,255,255,0.07) 1px, transparent 1px);
+    color: #f4f4f5;
+  }
+  .mcard-th { opacity: 0; transition: opacity .2s, transform .25s var(--spring), background-color .2s; }
+  .mcard:hover .mcard-th { opacity: 1; }
+  .mcard-th:active { transform: scale(0.88); }
+
+  /* Filter Pills */
+  .mcat {
+    height: 34px; padding: 0 15px; border-radius: 999px;
+    border: 1px solid var(--line); background: #fff;
+    font-size: 12.5px; font-weight: 600; color: #5c5f6a;
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    box-shadow: 0 2px 6px -3px rgba(20,21,24,0.08);
+    transition: all .24s var(--spring);
+  }
+  .mcat:hover { color: var(--ink); transform: translateY(-1px); }
+  .mcat.is-on {
+    background: var(--ink); color: #fff; border-color: var(--ink);
+    box-shadow: 0 8px 18px -8px rgba(20,21,24,0.45);
+  }
+
+  /* Reusable Tactile & Sticker Primitives */
+  .tactile-surface {
+    background: #ffffff;
+    border: 1px solid rgba(20,21,24,0.09);
+    box-shadow: 0 6px 16px -6px rgba(20,21,24,0.12), 0 1px 2px rgba(20,21,24,0.06), inset 0 1px 0 rgba(255,255,255,0.95);
+  }
+  .tactile-well {
+    background: #e9e8e3;
+    box-shadow: inset 0 2px 5px rgba(20,21,24,0.12), 0 1px 0 rgba(255,255,255,0.8);
+  }
+  .sticker {
+    border: 3px solid #ffffff;
+    box-shadow: 0 7px 16px -5px rgba(20,21,24,0.22), 0 2px 4px rgba(20,21,24,0.08);
+  }
+  .pocket-glass {
+    background: linear-gradient(180deg, rgba(255,255,255,0.62) 0%, rgba(255,255,255,0.42) 100%);
+    backdrop-filter: blur(14px) saturate(1.35);
+    -webkit-backdrop-filter: blur(14px) saturate(1.35);
+    border: 1.5px solid rgba(255,255,255,0.88);
+    box-shadow: 0 14px 28px -12px rgba(20,21,24,0.18), inset 0 1.5px 0 rgba(255,255,255,0.95);
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes stickerPop { 0%{transform:scale(0.4) rotate(-14deg);opacity:0} 65%{transform:scale(1.12) rotate(4deg);opacity:1} 100%{transform:scale(1) rotate(-4deg);opacity:1} }
+  @keyframes bump { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+  .roll-vp { position: relative; overflow: hidden; display: inline-grid; place-items: center; }
+  .roll-item { position: absolute; inset: 0; display: grid; place-items: center; transition: transform .36s var(--spring), opacity .22s, filter .22s; }
+
+  /* ================= 01 Frosted Pocket Card ================= */
+  .p01-wrap { position: relative; width: 174px; height: 132px; cursor: pointer; }
+  .p01-back { position: absolute; inset: 22px 6px 0; border-radius: 18px; background: #e8e7e2; border: 1px solid rgba(20,21,24,0.08); }
+  .p01-card {
+    position: absolute; left: 14px; right: 14px; top: 24px; height: 92px; border-radius: 14px;
+    background: var(--p-butter); color: var(--ink); padding: 11px 12px;
+    border: 1.5px solid rgba(255,255,255,0.9);
+    box-shadow: 0 8px 18px -8px rgba(20,21,24,0.2);
+    transition: transform .52s var(--spring);
+  }
+  .p01-wrap:hover .p01-card, .p01-wrap.is-open .p01-card { transform: translateY(-28px) rotate(-2.5deg); }
+  .p01-pocket {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 74px; border-radius: 14px 14px 20px 20px;
+    z-index: 2; padding: 12px 14px; display: flex; align-items: flex-end; justify-content: space-between;
+  }
+  .p01-notch {
+    position: absolute; top: 7px; left: 50%; transform: translateX(-50%);
+    width: 34px; height: 4px; border-radius: 99px; background: rgba(20,21,24,0.14);
+  }
+
+  /* ================= 02 Inspiration Pocket Stack ================= */
+  .p02-wrap { position: relative; width: 184px; height: 138px; cursor: pointer; }
+  .p02-c {
+    position: absolute; left: 18px; right: 18px; top: 30px; height: 82px; border-radius: 14px;
+    padding: 9px 11px; border: 2px solid #fff; color: var(--ink);
+    box-shadow: 0 8px 16px -8px rgba(20,21,24,0.22);
+    transition: transform .52s var(--spring);
+  }
+  .p02-c[data-i="0"] { background: var(--p-blush); transform: translateY(0) rotate(-4deg); z-index: 1; }
+  .p02-c[data-i="1"] { background: var(--p-sky); transform: translateY(4px) rotate(3deg); z-index: 2; }
+  .p02-c[data-i="2"] { background: var(--p-mint); transform: translateY(8px) rotate(-1deg); z-index: 3; }
+  .p02-wrap:hover .p02-c[data-i="0"] { transform: translate(-18px, -24px) rotate(-11deg); }
+  .p02-wrap:hover .p02-c[data-i="1"] { transform: translate(18px, -22px) rotate(10deg); }
+  .p02-wrap:hover .p02-c[data-i="2"] { transform: translate(0px, -32px) rotate(0deg); }
+  .p02-front {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 70px; border-radius: 14px 14px 20px 20px; z-index: 5;
+    display: flex; align-items: flex-end; justify-content: space-between; padding: 11px 14px;
+  }
+
+  /* ================= 03 Peeking Ticket Pocket ================= */
+  .p03-wrap { position: relative; width: 178px; height: 136px; cursor: pointer; }
+  .p03-ticket {
+    position: absolute; left: 16px; right: 16px; top: 26px; height: 92px; border-radius: 13px;
+    background: #fff; border: 1.5px solid rgba(20,21,24,0.1); padding: 10px 12px; color: var(--ink);
+    box-shadow: 0 10px 20px -10px rgba(20,21,24,0.22);
+    transition: transform .54s var(--spring);
+  }
+  .p03-wrap.is-out .p03-ticket { transform: translateY(-28px); }
+  .p03-stamp {
+    position: absolute; right: 8px; top: 8px; padding: 2px 6px; border-radius: 6px;
+    background: var(--p-mint); color: var(--ink); font-size: 9px; font-weight: 800;
+    transform: rotate(10deg) scale(0); opacity: 0; transition: all .36s var(--spring) .12s;
+  }
+  .p03-wrap.is-out .p03-stamp { transform: rotate(10deg) scale(1); opacity: 1; }
+
+  /* ================= 04 Frosted Quick Folder ================= */
+  .p04-wrap { position: relative; width: 158px; height: 122px; cursor: pointer; }
+  .p04-back {
+    position: absolute; inset: 18px 0 0; border-radius: 16px; background: #1c1d22;
+  }
+  .p04-tab {
+    position: absolute; top: 8px; left: 0; width: 64px; height: 22px; border-radius: 10px 12px 0 0; background: #1c1d22;
+  }
+  .p04-doc {
+    position: absolute; left: 14px; right: 14px; top: 28px; height: 74px; border-radius: 11px;
+    border: 2px solid #fff; transition: transform .5s var(--spring);
+  }
+  .p04-doc.d1 { background: var(--p-lilac); transform: translateY(4px) rotate(-3deg); }
+  .p04-doc.d2 { background: var(--p-peach); transform: translateY(8px) rotate(2deg); }
+  .p04-wrap:hover .p04-doc.d1, .p04-wrap.is-open .p04-doc.d1 { transform: translate(-10px, -24px) rotate(-9deg); }
+  .p04-wrap:hover .p04-doc.d2, .p04-wrap.is-open .p04-doc.d2 { transform: translate(12px, -20px) rotate(8deg); }
+  .p04-front {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 76px; border-radius: 14px 14px 18px 18px;
+    z-index: 4; transform-origin: bottom; transition: transform .46s var(--spring);
+    padding: 11px 13px; display: flex; align-items: flex-end; justify-content: space-between;
+  }
+  .p04-wrap:hover .p04-front, .p04-wrap.is-open .p04-front { transform: perspective(360px) rotateX(-16deg); }
+
+  /* ================= 05 Pocket Receipt Drawer ================= */
+  .p05-wrap { position: relative; width: 172px; height: 142px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; cursor: pointer; }
+  .p05-slip {
+    width: 132px; padding: 10px 11px 14px; border-radius: 10px 10px 0 0; background: #fff; color: var(--ink);
+    border: 1px solid rgba(20,21,24,0.1); box-shadow: 0 8px 18px -8px rgba(20,21,24,0.18);
+    transform: translateY(54px); transition: transform .54s var(--spring);
+  }
+  .p05-wrap.is-out .p05-slip { transform: translateY(10px); }
+  .p05-mouth {
+    position: relative; z-index: 3; width: 168px; height: 52px; border-radius: 14px 14px 18px 18px;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 14px;
+  }
+
+  /* ================= 06 Translucent Media Sleeve ================= */
+  .p06-wrap { position: relative; width: 186px; height: 112px; display: flex; align-items: center; cursor: pointer; }
+  .p06-disc {
+    position: absolute; left: 32px; width: 92px; height: 92px; border-radius: 50%;
+    background: radial-gradient(circle, var(--p-blush) 0 18%, #18181b 19% 46%, #27272a 48% 50%, #18181b 52% 100%);
+    box-shadow: 0 10px 22px -8px rgba(0,0,0,0.45);
+    transition: transform .56s var(--spring);
+  }
+  .p06-wrap.is-play .p06-disc { transform: translateX(52px); }
+  .p06-spin { position: absolute; inset: 0; border-radius: 50%; }
+  .p06-wrap.is-play .p06-spin { animation: spin 3.2s linear infinite; }
+  .p06-sleeve {
+    position: relative; z-index: 3; width: 104px; height: 104px; border-radius: 16px;
+    padding: 11px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+
+  /* ================= 07 Sticker Reaction Bar ================= */
+  .s07-st {
+    height: 30px; padding: 0 10px; border-radius: 999px; color: var(--ink);
+    font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px;
+    cursor: pointer; transition: transform .3s var(--spring);
+  }
+  .s07-st:hover { transform: scale(1.1) rotate(-3deg); }
+  .s07-st:active { transform: scale(0.9); }
+  .s07-pop {
+    position: absolute; bottom: 42px; left: 50%; transform: translateX(-50%) scale(0.84);
+    padding: 5px; border-radius: 999px; display: flex; gap: 5px;
+    opacity: 0; pointer-events: none; filter: blur(4px);
+    transition: all .34s var(--spring);
+  }
+  .s07-wrap.is-open .s07-pop { opacity: 1; pointer-events: auto; filter: blur(0); transform: translateX(-50%) scale(1); }
+
+  /* ================= 08 Peel-Off Corner Sticker ================= */
+  .s08-wrap { position: relative; width: 146px; height: 74px; cursor: pointer; }
+  .s08-under {
+    position: absolute; inset: 4px; border-radius: 16px; background: var(--ink); color: #fff;
+    display: grid; place-items: center; font-size: 11px; font-weight: 700; font-family: ui-monospace, monospace;
+  }
+  .s08-top {
+    position: absolute; inset: 0; border-radius: 18px; background: var(--p-lilac); color: var(--ink);
+    display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 800;
+    transform-origin: bottom left; transition: transform .5s var(--spring), border-radius .4s;
+  }
+  .s08-wrap:hover .s08-top { transform: rotate(-6deg) translate(-3px, -5px); }
+  .s08-wrap.is-peel .s08-top { transform: rotate(-22deg) translate(-16px, -24px) scale(0.96); }
+
+  /* ================= 09 Draggable Sticker Board ================= */
+  .s09-board {
+    position: relative; width: 214px; height: 132px; border-radius: 16px;
+    background: #fff; border: 1.5px dashed rgba(20,21,24,0.16); touch-action: none; user-select: none;
+  }
+  .s09-st {
+    position: absolute; padding: 5px 11px; border-radius: 999px; font-size: 11px; font-weight: 800;
+    color: var(--ink); cursor: grab; will-change: transform;
+    transition: transform .24s var(--spring), box-shadow .2s;
+  }
+  .s09-st.is-drag {
+    cursor: grabbing; z-index: 20;
+    box-shadow: 0 18px 28px -8px rgba(20,21,24,0.32);
+  }
+
+  /* ================= 10 Die-cut Status Stamp ================= */
+  .s10-card {
+    position: relative; width: 206px; padding: 13px 14px; border-radius: 16px; color: var(--ink); cursor: pointer;
+  }
+  .s10-badge {
+    position: absolute; right: 10px; top: -10px; padding: 3px 10px; border-radius: 999px;
+    background: var(--p-mint); color: var(--ink); font-size: 10px; font-weight: 900; letter-spacing: .04em;
+    transform: scale(0) rotate(-18deg); opacity: 0; pointer-events: none;
+    transition: transform .42s var(--spring), opacity .22s;
+  }
+  .s10-card.is-done .s10-badge { transform: scale(1) rotate(7deg); opacity: 1; }
+
+  /* ================= 11 Sticker Tag Picker ================= */
+  .s11-tag {
+    height: 30px; padding: 0 12px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+    background: #fff; color: #5c5f6a; border: 2px solid rgba(20,21,24,0.1); cursor: pointer;
+    transition: all .34s var(--spring);
+  }
+  .s11-tag.is-on {
+    color: var(--ink); border: 3px solid #fff;
+    box-shadow: 0 7px 14px -5px rgba(20,21,24,0.24);
+    transform: rotate(var(--rot)) scale(1.06);
+  }
+
+  /* ================= 12 Tear-off Coupon Sticker ================= */
+  .s12-wrap { position: relative; display: flex; align-items: center; cursor: pointer; }
+  .s12-left {
+    height: 44px; padding: 0 14px; border-radius: 12px 4px 4px 12px;
+    background: var(--p-butter); color: var(--ink); border: 2.5px solid #fff; border-right: 0;
+    display: flex; align-items: center; font-family: ui-monospace, monospace; font-size: 12px; font-weight: 800;
+    box-shadow: 0 8px 16px -8px rgba(20,21,24,0.2);
+  }
+  .s12-right {
+    height: 44px; padding: 0 12px; border-radius: 4px 12px 12px 4px;
+    background: var(--ink); color: #fff; border: 2.5px solid #fff; border-left: 2px dashed rgba(255,255,255,0.65);
+    display: flex; align-items: center; font-size: 11px; font-weight: 700;
+    box-shadow: 0 8px 16px -8px rgba(20,21,24,0.26);
+    transform-origin: top left; transition: transform .5s var(--spring), opacity .34s;
+  }
+  .s12-wrap.is-torn .s12-right { transform: translate(18px, 14px) rotate(18deg); opacity: 0; }
+
+  /* ================= 13 Soft Keycap Switch ================= */
+  .t13-key {
+    position: relative; height: 48px; min-width: 112px; padding: 0 18px; border-radius: 14px;
+    background: linear-gradient(180deg, #ffffff 0%, #f3f2ee 100%); color: var(--ink);
+    border: 1.5px solid rgba(20,21,24,0.12);
+    box-shadow: 0 5px 0 #d5d3cb, 0 10px 20px -6px rgba(20,21,24,0.22), inset 0 1.5px 0 #fff;
+    font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    cursor: pointer; transition: transform .14s var(--ease), box-shadow .14s var(--ease);
+  }
+  .t13-key:active, .t13-key.is-down {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 #d5d3cb, 0 3px 8px -4px rgba(20,21,24,0.2), inset 0 1px 0 #fff;
+  }
+  .t13-led { width: 8px; height: 8px; border-radius: 50%; background: #d4d4d8; transition: background-color .25s, box-shadow .25s; }
+  .t13-key.is-on .t13-led { background: #10b981; box-shadow: 0 0 10px rgba(16,185,129,0.75); }
+
+  /* ================= 14 Pill Toggle Pastel ================= */
+  .t14-sw {
+    width: 66px; height: 36px; padding: 4px; border-radius: 999px; border: 1px solid rgba(20,21,24,0.08);
+    cursor: pointer; transition: background-color .35s var(--ease);
+  }
+  .t14-sw.is-on { background: var(--p-mint); }
+  .t14-knob {
+    width: 26px; height: 26px; border-radius: 999px; background: #fff;
+    box-shadow: 0 4px 10px -2px rgba(20,21,24,0.22), inset 0 1px 0 #fff;
+    transition: transform .42s var(--spring), width .2s var(--ease);
+  }
+  .t14-sw.is-on .t14-knob { transform: translateX(30px); }
+  .t14-sw:active .t14-knob { width: 32px; }
+  .t14-sw.is-on:active .t14-knob { transform: translateX(24px); }
+
+  /* ================= 15 Tactile Segmented Bar ================= */
+  .t15-bar {
+    position: relative; display: grid; grid-template-columns: repeat(3, 58px); padding: 4px;
+    border-radius: 14px;
+  }
+  .t15-pill {
+    position: absolute; top: 4px; left: 4px; width: 58px; height: 32px; border-radius: 10px;
+    background: #fff; box-shadow: 0 4px 10px -3px rgba(20,21,24,0.16), 0 1px 2px rgba(20,21,24,0.08);
+    transition: transform .44s var(--spring);
+  }
+  .t15-bar button {
+    position: relative; z-index: 1; height: 32px; border: 0; background: none;
+    font-size: 11.5px; font-weight: 700; color: #71717a; cursor: pointer; transition: color .2s;
+  }
+  .t15-bar button.is-on { color: var(--ink); }
+
+  /* ================= 16 Plush Stepper Counter ================= */
+  .t16-wrap { display: inline-flex; align-items: center; gap: 6px; padding: 5px; border-radius: 16px; }
+  .t16-wrap.is-bump { animation: bump .28s ease-in-out; }
+  .t16-btn {
+    width: 32px; height: 32px; border-radius: 10px; border: 1px solid rgba(20,21,24,0.08);
+    background: #fff; color: var(--ink); font-size: 15px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 3px 0 #dcdad3, 0 5px 10px -4px rgba(20,21,24,0.16);
+    transition: transform .14s, box-shadow .14s;
+  }
+  .t16-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #dcdad3; }
+
+  /* ================= 17 Tactile Slider Pill ================= */
+  .t17-tr {
+    position: relative; width: 186px; height: 28px; border-radius: 999px; padding: 3px;
+    cursor: ew-resize; user-select: none; touch-action: none;
+  }
+  .t17-fill { height: 100%; border-radius: 999px; background: var(--p-sky); transition: width .05s linear; }
+  .t17-th {
+    position: absolute; top: 50%; width: 22px; height: 22px; border-radius: 50%;
+    background: #fff; border: 2px solid var(--ink); transform: translate(-50%, -50%);
+    box-shadow: 0 4px 10px -2px rgba(20,21,24,0.25); transition: transform .24s var(--spring);
+  }
+  .t17-tr.is-drag .t17-th { transform: translate(-50%, -50%) scale(1.18); }
+
+  /* ================= 18 Hold-to-Stamp Button ================= */
+  .t18-btn {
+    position: relative; width: 152px; height: 40px; border-radius: 999px;
+    background: #fff; color: var(--ink); border: 1.5px solid var(--ink);
+    overflow: hidden; cursor: pointer; user-select: none; touch-action: none;
+    box-shadow: 0 4px 0 var(--ink); transition: transform .18s var(--spring), box-shadow .18s;
+  }
+  .t18-btn.is-hold { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+  .t18-fill { position: absolute; inset: 0; background: var(--p-lilac); transform-origin: left; transform: scaleX(0); }
+
+  /* ================= 19 Pastel Status Pill ================= */
+  .f19-pill {
+    height: 36px; padding: 0 14px; border-radius: 999px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px; color: var(--ink);
+    transition: width .42s var(--spring), background-color .3s, transform .25s var(--spring);
+  }
+  .f19-pill:active { transform: scale(0.94); }
+
+  /* ================= 20 Tactile Toast Stack ================= */
+  .f20-wrap { width: 214px; height: 146px; display: flex; flex-direction: column; align-items: center; }
+  .f20-stack { position: relative; width: 214px; flex: 1; }
+  .f20-it {
+    position: absolute; left: 0; right: 0; bottom: 4px; height: 38px; padding: 0 12px; border-radius: 13px;
+    display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 600; color: var(--ink);
+    transition: transform .44s var(--spring), opacity .3s;
+  }
+
+  /* ================= 21 Soft Confirm Pill ================= */
+  .f21-shell {
+    position: relative; height: 38px; width: 96px; border-radius: 999px; overflow: hidden;
+    transition: width .46s var(--spring);
+  }
+  .f21-shell.is-open { width: 194px; }
+  .f21-a, .f21-b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; transition: transform .4s var(--spring), opacity .22s, filter .22s; }
+  .f21-shell.is-open .f21-a { transform: translateX(-24px); opacity: 0; filter: blur(3px); pointer-events: none; }
+  .f21-shell:not(.is-open) .f21-b { transform: translateX(24px); opacity: 0; filter: blur(3px); pointer-events: none; }
+
+  /* ================= 22 Copy Sticker Feedback ================= */
+  .f22-badge {
+    position: absolute; top: -15px; right: -8px; padding: 2px 8px; border-radius: 999px;
+    background: var(--p-mint); color: var(--ink); font-size: 9.5px; font-weight: 900;
+    opacity: 0; transform: scale(0.4) rotate(-14deg); pointer-events: none;
+  }
+  .f22-badge.is-pop { animation: stickerPop .42s var(--spring) forwards; }
+
+  /* ================= 23 Progress Capsule ================= */
+  .f23-seg { height: 10px; border-radius: 999px; overflow: hidden; cursor: pointer; }
+  .f23-fl { height: 100%; width: 100%; border-radius: 999px; transform-origin: left; transform: scaleX(0); transition: transform .44s var(--spring); }
+
+  /* ================= 24 Tactile Upload Pocket ================= */
+  .f24-wrap { position: relative; width: 176px; height: 132px; cursor: pointer; }
+  .f24-file {
+    position: absolute; left: 32px; right: 32px; top: 8px; height: 58px; border-radius: 12px;
+    background: var(--p-peach); color: var(--ink); border: 2px solid #fff;
+    display: grid; place-items: center; font-size: 10.5px; font-weight: 800;
+    box-shadow: 0 8px 16px -6px rgba(20,21,24,0.2);
+    transition: transform .54s var(--spring), opacity .3s;
+  }
+  .f24-wrap.is-in .f24-file { transform: translateY(44px) scale(0.92); }
+  .f24-pocket {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 74px; border-radius: 14px 14px 20px 20px; z-index: 3;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 10px 14px; gap: 6px;
+  }
+
+  /* ================= 25 Soft Search Pocket ================= */
+  .u25-box {
+    height: 40px; width: 40px; padding: 0 11px; border-radius: 999px;
+    display: flex; align-items: center; overflow: hidden; cursor: pointer; color: var(--ink);
+    transition: width .48s var(--spring);
+  }
+  .u25-box.is-open { width: 206px; }
+
+  /* ================= 26 Tactile Color Swatches ================= */
+  .u26-row { position: relative; display: inline-flex; gap: 9px; padding: 6px; }
+  .u26-ring {
+    position: absolute; top: 2px; left: 2px; width: 32px; height: 32px; border-radius: 50%;
+    border: 2.5px solid var(--ink); pointer-events: none; transition: transform .42s var(--spring);
+  }
+  .u26-sw {
+    width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; cursor: pointer;
+    box-shadow: 0 4px 10px -3px rgba(20,21,24,0.25); transition: transform .24s var(--spring);
+  }
+  .u26-sw:active { transform: scale(0.84); }
+
+  /* ================= 27 Pastel Rating Pills ================= */
+  .u27-b {
+    width: 34px; height: 34px; border-radius: 12px; border: 2px solid transparent;
+    background: #fff; font-size: 15px; cursor: pointer;
+    box-shadow: 0 4px 10px -4px rgba(20,21,24,0.14);
+    transition: transform .34s var(--spring), background-color .22s, border-color .22s;
+  }
+  .u27-b:hover { transform: translateY(-4px) scale(1.1); }
+  .u27-b.is-on { border-color: #fff; box-shadow: 0 8px 16px -5px rgba(20,21,24,0.24); transform: translateY(-3px) rotate(-5deg) scale(1.08); }
+
+  /* ================= 28 Frosted Popover Menu ================= */
+  .u28-menu {
+    position: absolute; left: 50%; top: 42px; width: 156px; padding: 5px; border-radius: 15px;
+    transform-origin: top center; transform: translateX(-50%) translateY(-8px) scale(0.9);
+    opacity: 0; filter: blur(4px); pointer-events: none;
+    transition: transform .36s var(--spring), opacity .22s, filter .22s;
+  }
+  .u28-wrap.is-open .u28-menu { transform: translateX(-50%) translateY(0) scale(1); opacity: 1; filter: blur(0); pointer-events: auto; }
+  .u28-hl {
+    position: absolute; left: 5px; right: 5px; top: 5px; height: 28px; border-radius: 9px;
+    background: var(--p-butter); opacity: 0; pointer-events: none; transition: transform .24s var(--ease), opacity .15s;
+  }
+  .u28-it {
+    position: relative; z-index: 1; height: 28px; padding: 0 9px; border-radius: 9px; color: var(--ink);
+    display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; font-weight: 600; cursor: pointer;
+  }
+
+  /* ================= 29 Soft Accordion Card ================= */
+  .u29-box { width: 214px; border-radius: 15px; overflow: hidden; color: var(--ink); position: relative; }
+  .u29-accent { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--p-lilac); transform: scaleY(0); transition: transform .36s var(--spring); }
+  .u29-box.is-open .u29-accent { transform: scaleY(1); }
+  .u29-grid { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .4s var(--ease); }
+  .u29-box.is-open .u29-grid { grid-template-rows: 1fr; }
+  .u29-grid > div { overflow: hidden; }
+
+  /* ================= 30 FLIP Pastel Column ================= */
+  .u30-col { position: relative; width: 204px; height: 136px; display: flex; flex-direction: column; gap: 5px; }
+  .u30-it {
+    height: 23px; padding: 0 9px; border-radius: 8px; background: #fff; color: var(--ink);
+    border: 1px solid rgba(20,21,24,0.08); box-shadow: 0 2px 6px -3px rgba(20,21,24,0.1);
+    display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; font-weight: 700; flex: none;
+  }
+  .u30-ghost { position: absolute; pointer-events: none; z-index: 0; transition: transform .42s var(--flow), opacity .3s ease, filter .3s ease; }
+</style>
+</head>
+<body class="min-h-screen pb-24">
+  <header class="sticky top-0 z-40 backdrop-blur-xl bg-[#f3f2ee]/85 border-b border-black/[0.06]">
+    <div class="max-w-[1420px] mx-auto px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-xl bg-[#141518] text-white font-black text-xs grid place-items-center shadow-md">TP</div>
+        <div>
+          <h1 class="text-sm font-bold tracking-tight text-[#141518]">Tactile &amp; Pocket Studio · 30 柔和触感微交互</h1>
+          <p class="text-[11px] text-zinc-500">Tactile UI · Frosted Translucent Pocket · Die-cut Sticker · Soft Pastel + Monochrome</p>
+        </div>
+      </div>
+      <input id="searchInput" type="text" placeholder="搜索 30 个触感组件..." class="h-8 w-44 sm:w-56 px-3.5 rounded-full bg-white border border-black/10 text-xs text-[#141518] placeholder:text-zinc-400 focus:outline-none focus:border-black/30 shadow-sm" />
+    </div>
+  </header>
+
+  <div class="max-w-[1420px] mx-auto px-6 pt-6 pb-5 flex flex-wrap items-center justify-between gap-3">
+    <div id="catBar" class="flex flex-wrap gap-2">
+      <button class="mcat is-on" data-cat="all">全部 <span class="opacity-60 text-[11px]">30</span></button>
+      <button class="mcat" data-cat="pocket">磨砂插袋 <span class="opacity-60 text-[11px]">6</span></button>
+      <button class="mcat" data-cat="sticker">模切贴纸 <span class="opacity-60 text-[11px]">6</span></button>
+      <button class="mcat" data-cat="tactile">触感控件 <span class="opacity-60 text-[11px]">6</span></button>
+      <button class="mcat" data-cat="feedback">柔和反馈 <span class="opacity-60 text-[11px]">6</span></button>
+      <button class="mcat" data-cat="ui">实用组件 <span class="opacity-60 text-[11px]">6</span></button>
+    </div>
+    <span class="text-xs text-zinc-500">切换分类支持 FLIP 流动补位 · 悬停卡片右上角可切暗色舞台 · 点击 &lt;/&gt; 复制源码</span>
+  </div>
+
+  <main id="grid" class="max-w-[1420px] mx-auto px-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></main>
+
+  <!-- Code Modal -->
+  <div id="codeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-md p-4">
+    <div class="w-full max-w-2xl rounded-2xl bg-white border border-black/10 overflow-hidden shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-black/[0.08] flex items-center justify-between">
+        <div>
+          <h3 id="modalTitle" class="text-sm font-bold text-[#141518]"></h3>
+          <p id="modalSub" class="text-xs text-zinc-500"></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="copyCodeBtn" class="h-8 px-3.5 rounded-lg bg-[#141518] text-white text-xs font-semibold hover:opacity-90 transition cursor-pointer">复制源码</button>
+          <button id="closeModalBtn" class="h-8 w-8 rounded-lg bg-black/5 text-zinc-500 hover:text-black grid place-items-center cursor-pointer">✕</button>
+        </div>
+      </div>
+      <pre class="p-5 text-xs font-mono text-zinc-800 bg-[#faf9f6] overflow-auto max-h-[65vh] leading-relaxed"><code id="modalCode"></code></pre>
+    </div>
+  </div>
+
+  <div id="globalToast" class="fixed bottom-6 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 pointer-events-none z-50 px-4 py-2 rounded-full bg-[#141518] text-white text-xs font-semibold shadow-2xl transition-all duration-300"></div>
+
+<script>
+function toast(msg) {
+  const el = document.getElementById('globalToast');
+  el.textContent = msg;
+  el.classList.remove('opacity-0', 'translate-y-4');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.add('opacity-0', 'translate-y-4'), 1600);
+}
+
+function rollText(vp, text, dir = 1) {
+  const old = vp.querySelector('.roll-item');
+  const next = document.createElement('span');
+  next.className = 'roll-item';
+  next.textContent = text;
+  next.style.transform = `translateY(${dir * 16}px)`; next.style.opacity = '0'; next.style.filter = 'blur(3px)';
+  vp.appendChild(next);
+  requestAnimationFrame(() => {
+    if (old) { old.style.transform = `translateY(${-dir * 16}px)`; old.style.opacity = '0'; old.style.filter = 'blur(3px)'; }
+    next.style.transform = 'translateY(0)'; next.style.opacity = '1'; next.style.filter = 'blur(0)';
+  });
+  if (old) setTimeout(() => old.remove(), 360);
+}
+
+const DEMOS = [
+  // ==================== 1. 磨砂插袋 (01-06) ====================
+  {
+    id: 'frosted-pocket-card', num: '01', cat: 'pocket', name: 'Frosted Pocket Card', cn: '磨砂半透明插袋抽拉卡',
+    html: `<div class="p01-wrap" id="p01">
+      <div class="p01-back"></div>
+      <div class="p01-card">
+        <div class="text-[11px] font-extrabold">灵感速记 #14</div>
+        <div class="text-[10px] opacity-65 mt-1">磨砂半透明质感 + 柔和奶油黄</div>
+      </div>
+      <div class="p01-pocket pocket-glass">
+        <div class="p01-notch"></div>
+        <span class="text-[11px] font-bold text-[#141518]">Pocket</span>
+        <span class="text-[10px] font-mono text-zinc-600">01 / 04</span>
+      </div>
+    </div>`,
+    init(root) { root.querySelector('#p01').onclick = (e) => e.currentTarget.classList.toggle('is-open'); }
+  },
+  {
+    id: 'pocket-stack', num: '02', cat: 'pocket', name: 'Inspiration Pocket Stack', cn: '多卡马卡龙磨砂灵感袋',
+    html: `<div class="p02-wrap" id="p02">
+      <div class="p02-c" data-i="0"><div class="text-[10px] font-extrabold">配色方案</div></div>
+      <div class="p02-c" data-i="1"><div class="text-[10px] font-extrabold">动效曲线</div></div>
+      <div class="p02-c" data-i="2"><div class="text-[10px] font-extrabold">组件草图</div></div>
+      <div class="p02-front pocket-glass">
+        <span class="text-[11px] font-bold text-[#141518]">3 条灵感</span>
+        <span class="w-5 h-5 rounded-full bg-[#141518] text-white text-[10px] grid place-items-center">+</span>
+      </div>
+    </div>`,
+    init(root) {
+      const cards = [...root.querySelectorAll('.p02-c')];
+      root.querySelector('#p02').onclick = () => {
+        const order = cards.map(c => Number(c.dataset.i));
+        cards.forEach((c, idx) => c.dataset.i = String((order[idx] + 1) % 3));
+      };
+    }
+  },
+  {
+    id: 'ticket-pocket', num: '03', cat: 'pocket', name: 'Peeking Ticket Pocket', cn: '磨砂票据插袋抽拉核销',
+    html: `<div class="p03-wrap" id="p03">
+      <div class="p03-ticket">
+        <span class="p03-stamp">USED</span>
+        <div class="text-[10px] font-mono opacity-45">PASS · A09</div>
+        <div class="text-xs font-extrabold mt-0.5">Design Summit</div>
+        <div class="border-t border-dashed border-black/15 mt-2 pt-1.5 text-[9.5px] opacity-60">点击抽出并核销入场券</div>
+      </div>
+      <div class="p01-pocket pocket-glass" style="height:64px">
+        <span class="text-[10.5px] font-bold text-[#141518]">Ticket Sleeve</span>
+        <span class="text-[10px] font-mono text-zinc-600">TAP ↑</span>
+      </div>
+    </div>`,
+    init(root) { root.querySelector('#p03').onclick = (e) => e.currentTarget.classList.toggle('is-out'); }
+  },
+  {
+    id: 'frosted-folder', num: '04', cat: 'pocket', name: 'Frosted Quick Folder', cn: '磨砂前盖触感文件夹',
+    html: `<div class="p04-wrap" id="p04">
+      <div class="p04-tab"></div>
+      <div class="p04-back"></div>
+      <div class="p04-doc d1"></div>
+      <div class="p04-doc d2"></div>
+      <div class="p04-front pocket-glass">
+        <span class="text-[11px] font-bold text-[#141518]">Assets</span>
+        <span class="text-[10px] font-mono text-zinc-600">12 files</span>
+      </div>
+    </div>`,
+    init(root) { root.querySelector('#p04').onclick = (e) => e.currentTarget.classList.toggle('is-open'); }
+  },
+  {
+    id: 'receipt-pocket', num: '05', cat: 'pocket', name: 'Pocket Receipt Drawer', cn: '磨砂袋口账单收据抽屉',
+    html: `<div class="p05-wrap" id="p05">
+      <div class="p05-slip">
+        <div class="text-[9.5px] font-mono font-bold text-center border-b border-dashed border-black/15 pb-1">RECEIPT</div>
+        <div class="flex justify-between text-[10px] mt-1.5"><span>Pro Pack</span><b>¥99</b></div>
+        <div class="flex justify-between text-[10px] mt-0.5 opacity-60"><span>Tax</span><span>¥0</span></div>
+      </div>
+      <div class="p05-mouth pocket-glass">
+        <span class="text-[11px] font-bold text-[#141518]">账单插袋</span>
+        <span id="p05Ic" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#141518] text-white">抽出</span>
+      </div>
+    </div>`,
+    init(root) {
+      const w = root.querySelector('#p05'), ic = root.querySelector('#p05Ic');
+      w.onclick = () => { const o = w.classList.toggle('is-out'); ic.textContent = o ? '收起' : '抽出'; };
+    }
+  },
+  {
+    id: 'media-sleeve', num: '06', cat: 'pocket', name: 'Translucent Media Sleeve', cn: '磨砂唱片封套（点击滑出播放）',
+    html: `<div class="p06-wrap" id="p06">
+      <div class="p06-disc"><div class="p06-spin"></div></div>
+      <div class="p06-sleeve pocket-glass">
+        <span class="w-6 h-6 rounded-full bg-[#141518] text-white text-[10px] grid place-items-center" id="p06Ic">▶</span>
+        <div><div class="text-[11px] font-extrabold text-[#141518]">Lo-Fi Tape</div><div class="text-[9.5px] text-zinc-600">点击滑出黑胶</div></div>
+      </div>
+    </div>`,
+    init(root) {
+      const w = root.querySelector('#p06'), ic = root.querySelector('#p06Ic');
+      w.onclick = () => { const p = w.classList.toggle('is-play'); ic.textContent = p ? '❚❚' : '▶'; };
+    }
+  },
+
+  // ==================== 2. 模切贴纸 (07-12) ====================
+  {
+    id: 'sticker-react', num: '07', cat: 'sticker', name: 'Sticker Reaction Bar', cn: '模切贴纸点赞反应条',
+    html: `<div class="relative s07-wrap flex items-center gap-2 mt-6" id="s07">
+      <div class="s07-pop tactile-surface">
+        <button class="s07-pick w-7 h-7 rounded-full hover:scale-125 transition cursor-pointer border-0 bg-transparent" data-e="✨" data-c="#fde68a">✨</button>
+        <button class="s07-pick w-7 h-7 rounded-full hover:scale-125 transition cursor-pointer border-0 bg-transparent" data-e="🩷" data-c="#fbcfe8">🩷</button>
+        <button class="s07-pick w-7 h-7 rounded-full hover:scale-125 transition cursor-pointer border-0 bg-transparent" data-e="🍀" data-c="#bbf7d0">🍀</button>
+      </div>
+      <div id="s07List" class="flex items-center gap-1.5">
+        <button class="s07-st sticker" style="background:var(--p-butter);transform:rotate(-3deg)"><span>✨</span><b>6</b></button>
+      </div>
+      <button id="s07Add" class="w-8 h-8 rounded-full tactile-surface text-[#141518] font-bold text-sm grid place-items-center cursor-pointer active:scale-90 transition">+</button>
+    </div>`,
+    init(root) {
+      const wrap = root.querySelector('#s07'), list = root.querySelector('#s07List');
+      root.querySelector('#s07Add').onclick = () => wrap.classList.toggle('is-open');
+      list.onclick = (e) => {
+        const b = e.target.closest('.s07-st'); if (!b) return;
+        const cnt = b.querySelector('b'); cnt.textContent = Number(cnt.textContent) + 1;
+      };
+      root.querySelectorAll('.s07-pick').forEach(p => p.onclick = () => {
+        wrap.classList.remove('is-open');
+        const btn = document.createElement('button');
+        btn.className = 's07-st sticker';
+        btn.style.background = p.dataset.c;
+        btn.style.animation = 'stickerPop .38s var(--spring) forwards';
+        btn.innerHTML = `<span>${p.dataset.e}</span><b>1</b>`;
+        if (list.children.length >= 3) list.firstElementChild.remove();
+        list.appendChild(btn);
+      });
+    }
+  },
+  {
+    id: 'peel-sticker', num: '08', cat: 'sticker', name: 'Peel-Off Sticker', cn: '可掀角模切贴纸（藏彩蛋）',
+    html: `<div class="s08-wrap" id="s08">
+      <div class="s08-under">CODE: SOFT26</div>
+      <div class="s08-top sticker"><span>✦ 掀开贴纸</span></div>
+    </div>`,
+    init(root) { root.querySelector('#s08').onclick = (e) => e.currentTarget.classList.toggle('is-peel'); }
+  },
+  {
+    id: 'drag-stickers', num: '09', cat: 'sticker', name: 'Draggable Sticker Board', cn: '自由拖拽模切贴纸板',
+    html: `<div class="s09-board" id="s09">
+      <div class="s09-st sticker" style="background:var(--p-butter);left:16px;top:18px;transform:rotate(-7deg)">NEW ✦</div>
+      <div class="s09-st sticker" style="background:var(--p-blush);left:110px;top:24px;transform:rotate(6deg)">LOVE ♥</div>
+      <div class="s09-st sticker" style="background:var(--p-mint);left:54px;top:72px;transform:rotate(-3deg)">SHIPPED ✓</div>
+    </div>`,
+    init(root) {
+      const board = root.querySelector('#s09');
+      let z = 5;
+      board.querySelectorAll('.s09-st').forEach(st => {
+        st.onpointerdown = (e) => {
+          st.setPointerCapture(e.pointerId);
+          st.classList.add('is-drag'); st.style.zIndex = ++z;
+          const sx = e.clientX, sy = e.clientY;
+          const ox = parseFloat(st.style.left), oy = parseFloat(st.style.top);
+          st.onpointermove = (ev) => {
+            const br = board.getBoundingClientRect();
+            const nx = Math.max(4, Math.min(br.width - st.offsetWidth - 4, ox + ev.clientX - sx));
+            const ny = Math.max(4, Math.min(br.height - st.offsetHeight - 4, oy + ev.clientY - sy));
+            st.style.left = nx + 'px'; st.style.top = ny + 'px';
+          };
+          st.onpointerup = st.onpointercancel = () => { st.classList.remove('is-drag'); st.onpointermove = null; };
+        };
+      });
+    }
+  },
+  {
+    id: 'status-stamp', num: '10', cat: 'sticker', name: 'Die-cut Status Stamp', cn: '点击盖章完成任务卡',
+    html: `<div class="s10-card tactile-surface" id="s10">
+      <span class="s10-badge sticker">APPROVED ✓</span>
+      <div class="text-xs font-extrabold">首页触感改版</div>
+      <div class="text-[10.5px] text-zinc-500 mt-1">点击卡片盖上模切贴纸印章</div>
+    </div>`,
+    init(root) { root.querySelector('#s10').onclick = (e) => e.currentTarget.classList.toggle('is-done'); }
+  },
+  {
+    id: 'sticker-tags', num: '11', cat: 'sticker', name: 'Sticker Tag Picker', cn: '模切贴纸多选标签组',
+    html: `<div class="flex flex-wrap justify-center gap-2 w-52" id="s11">
+      <button class="s11-tag is-on" style="--rot:-4deg;background:var(--p-butter)">Tactile</button>
+      <button class="s11-tag" style="--rot:4deg" data-bg="var(--p-blush)">Pocket</button>
+      <button class="s11-tag is-on" style="--rot:3deg;background:var(--p-sky)">Pastel</button>
+      <button class="s11-tag" style="--rot:-3deg" data-bg="var(--p-mint)">Sticker</button>
+    </div>`,
+    init(root) {
+      const bgs = ['var(--p-butter)', 'var(--p-blush)', 'var(--p-sky)', 'var(--p-mint)'];
+      root.querySelectorAll('.s11-tag').forEach((t, i) => t.onclick = () => {
+        const on = t.classList.toggle('is-on');
+        t.style.background = on ? bgs[i] : '#fff';
+      });
+    }
+  },
+  {
+    id: 'tear-coupon', num: '12', cat: 'sticker', name: 'Tear-off Coupon Sticker', cn: '锯齿虚线撕拉贴纸券',
+    html: `<div class="s12-wrap" id="s12" title="点击撕下并复制">
+      <div class="s12-left">PASTEL-50</div>
+      <div class="s12-right">撕下 ✂</div>
+    </div>`,
+    init(root) {
+      const w = root.querySelector('#s12');
+      w.onclick = () => {
+        if (w.classList.contains('is-torn')) { w.classList.remove('is-torn'); return; }
+        w.classList.add('is-torn');
+        toast('已撕下并复制优惠码：PASTEL-50');
+        setTimeout(() => w.classList.remove('is-torn'), 1800);
+      };
+    }
+  },
+
+  // ==================== 3. 触感控件 (13-18) ====================
+  {
+    id: 'soft-keycap', num: '13', cat: 'tactile', name: 'Soft Keycap Switch', cn: '实体触感键帽开关',
+    html: `<button class="t13-key is-on" id="t13"><span class="t13-led"></span><span>Focus Mode</span></button>`,
+    init(root) { root.querySelector('#t13').onclick = (e) => e.currentTarget.classList.toggle('is-on'); }
+  },
+  {
+    id: 'pastel-toggle', num: '14', cat: 'tactile', name: 'Pastel Tactile Toggle', cn: '凹槽柔光马卡龙开关',
+    html: `<button class="t14-sw tactile-well is-on" id="t14" aria-label="Toggle"><div class="t14-knob"></div></button>`,
+    init(root) { root.querySelector('#t14').onclick = (e) => e.currentTarget.classList.toggle('is-on'); }
+  },
+  {
+    id: 'tactile-seg', num: '15', cat: 'tactile', name: 'Tactile Segmented Bar', cn: '凹槽浮起触感分段器',
+    html: `<div class="t15-bar tactile-well" id="t15">
+      <div class="t15-pill" id="t15P"></div>
+      <button class="is-on" data-i="0">灵感</button><button data-i="1">手稿</button><button data-i="2">成品</button>
+    </div>`,
+    init(root) {
+      const pill = root.querySelector('#t15P'), btns = [...root.querySelectorAll('#t15 button')];
+      let cur = 0;
+      btns.forEach((b, i) => b.onclick = () => {
+        if (i === cur) return;
+        const x = i * 58;
+        pill.style.transform = `translateX(${x}px) scaleX(1.18) scaleY(0.9)`;
+        setTimeout(() => pill.style.transform = `translateX(${x}px) scaleX(1) scaleY(1)`, 140);
+        btns.forEach((x, j) => x.classList.toggle('is-on', j === i)); cur = i;
+      });
+    }
+  },
+  {
+    id: 'plush-stepper', num: '16', cat: 'tactile', name: 'Plush Stepper Counter', cn: '实体软弹数字步进器',
+    html: `<div class="t16-wrap tactile-well" id="t16">
+      <button class="t16-btn" id="t16M">−</button>
+      <div class="roll-vp w-9 h-7 text-sm font-mono font-extrabold text-[#141518]" id="t16Vp"><span class="roll-item">3</span></div>
+      <button class="t16-btn" id="t16P">+</button>
+    </div>`,
+    init(root) {
+      const wrap = root.querySelector('#t16'), vp = root.querySelector('#t16Vp');
+      let v = 3;
+      const step = (d) => {
+        const nv = v + d;
+        if (nv < 0 || nv > 9) { wrap.classList.remove('is-bump'); void wrap.offsetWidth; wrap.classList.add('is-bump'); return; }
+        v = nv; rollText(vp, String(v), d);
+      };
+      root.querySelector('#t16M').onclick = () => step(-1);
+      root.querySelector('#t16P').onclick = () => step(1);
+    }
+  },
+  {
+    id: 'tactile-slider', num: '17', cat: 'tactile', name: 'Tactile Pastel Slider', cn: '天蓝凹槽触感滑块',
+    html: `<div class="flex flex-col items-center gap-2">
+      <div class="t17-tr tactile-well" id="t17">
+        <div class="t17-fill" id="t17F" style="width:62%"></div>
+        <div class="t17-th" id="t17Th" style="left:62%"></div>
+      </div>
+      <span id="t17V" class="text-[11px] font-mono font-bold text-zinc-500">62%</span>
+    </div>`,
+    init(root) {
+      const tr = root.querySelector('#t17'), fill = root.querySelector('#t17F'), th = root.querySelector('#t17Th'), val = root.querySelector('#t17V');
+      const set = (e) => {
+        const r = tr.getBoundingClientRect();
+        const p = Math.round(Math.max(8, Math.min(96, ((e.clientX - r.left) / r.width) * 100)));
+        fill.style.width = p + '%'; th.style.left = p + '%'; val.textContent = p + '%';
+      };
+      tr.onpointerdown = (e) => {
+        tr.setPointerCapture(e.pointerId); tr.classList.add('is-drag'); set(e);
+        tr.onpointermove = set; tr.onpointerup = tr.onpointercancel = () => { tr.classList.remove('is-drag'); tr.onpointermove = null; };
+      };
+    }
+  },
+  {
+    id: 'hold-stamp', num: '18', cat: 'tactile', name: 'Hold-to-Stamp Button', cn: '长按触感薰衣草充能钮',
+    html: `<button class="t18-btn" id="t18"><div class="t18-fill" id="t18F"></div><span id="t18T" class="relative z-10 text-xs font-extrabold">长按确认归档</span></button>`,
+    init(root) {
+      const btn = root.querySelector('#t18'), fill = root.querySelector('#t18F'), tx = root.querySelector('#t18T');
+      let p = 0, hold = false, done = false, raf;
+      const tick = () => {
+        if (done) return;
+        p = hold ? Math.min(1, p + 0.028) : Math.max(0, p - 0.06);
+        fill.style.transform = `scaleX(${p})`;
+        if (p >= 1) {
+          done = true; btn.classList.remove('is-hold'); tx.textContent = '✓ 已归档完成';
+          setTimeout(() => { done = false; p = 0; fill.style.transform = 'scaleX(0)'; tx.textContent = '长按确认归档'; }, 1300);
+          return;
+        }
+        if (hold || p > 0) raf = requestAnimationFrame(tick);
+      };
+      btn.onpointerdown = (e) => { if (done) return; btn.setPointerCapture(e.pointerId); hold = true; btn.classList.add('is-hold'); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); };
+      btn.onpointerup = btn.onpointercancel = () => { hold = false; btn.classList.remove('is-hold'); };
+    }
+  },
+
+  // ==================== 4. 柔和反馈 (19-24) ====================
+  {
+    id: 'pastel-status', num: '19', cat: 'feedback', name: 'Pastel Status Pill', cn: '柔和马卡龙状态胶囊',
+    html: `<button class="f19-pill tactile-surface" id="f19" style="width:124px;background:var(--p-butter)">
+      <span class="w-2 h-2 rounded-full bg-[#141518] shrink-0"></span>
+      <span class="roll-vp flex-1 h-5 text-xs font-extrabold" id="f19Vp"><span class="roll-item">Drafting</span></span>
+    </button>`,
+    init(root) {
+      const btn = root.querySelector('#f19'), vp = root.querySelector('#f19Vp');
+      const st = [
+        { t: 'Drafting', w: 124, bg: 'var(--p-butter)' },
+        { t: 'In Review', w: 132, bg: 'var(--p-lilac)' },
+        { t: 'Published ✓', w: 142, bg: 'var(--p-mint)' }
+      ];
+      let i = 0;
+      btn.onclick = () => { i = (i + 1) % 3; btn.style.width = st[i].w + 'px'; btn.style.background = st[i].bg; rollText(vp, st[i].t, 1); };
+    }
+  },
+  {
+    id: 'pastel-toast-stack', num: '20', cat: 'feedback', name: 'Frosted Toast Stack', cn: '磨砂叠层柔和通知栈',
+    html: `<div class="f20-wrap">
+      <button id="f20Add" class="h-6 px-3 rounded-full bg-[#141518] text-white text-[10.5px] font-semibold cursor-pointer active:scale-95 transition mb-1">+ 推送柔和提示</button>
+      <div class="f20-stack" id="f20Stack"></div>
+    </div>`,
+    init(root) {
+      const stack = root.querySelector('#f20Stack');
+      const list = [
+        { t: '灵感已存入插袋', c: 'var(--p-butter)' },
+        { t: '贴纸包同步完成', c: 'var(--p-mint)' },
+        { t: '配色已导出 PNG', c: 'var(--p-blush)' },
+        { t: '云端备份成功', c: 'var(--p-sky)' }
+      ];
+      let seq = 0, hov = false; const items = [];
+      const layout = () => items.forEach((el, idx) => {
+        el.style.transform = hov ? `translateY(${-idx * 42}px) scale(1)` : `translateY(${-idx * 8}px) scale(${1 - idx * 0.055})`;
+        el.style.opacity = idx < 3 ? String(hov ? 1 : 1 - idx * 0.22) : '0';
+        el.style.zIndex = String(10 - idx);
+      });
+      const push = (d) => {
+        const el = document.createElement('div');
+        el.className = 'f20-it pocket-glass';
+        el.innerHTML = `<span class="flex items-center gap-2"><i class="w-2.5 h-2.5 rounded-full inline-block" style="background:${d.c};border:1.5px solid #141518"></i>${d.t}</span><span class="text-[9.5px] opacity-55">刚刚</span>`;
+        el.style.transform = 'translateY(26px) scale(0.9)'; el.style.opacity = '0';
+        stack.appendChild(el); items.unshift(el); requestAnimationFrame(layout);
+        if (items.length > 3) { const old = items.pop(); old.style.opacity = '0'; setTimeout(() => old.remove(), 360); }
+      };
+      push(list[seq++]); push(list[seq++]); push(list[seq++]);
+      root.querySelector('#f20Add').onclick = () => push(list[seq++ % list.length]);
+      stack.onmouseenter = () => { hov = true; layout(); };
+      stack.onmouseleave = () => { hov = false; layout(); };
+    }
+  },
+  {
+    id: 'soft-confirm', num: '21', cat: 'feedback', name: 'Soft Confirm Pill', cn: '触感行内展开二次确认',
+    html: `<div class="f21-shell tactile-surface" id="f21">
+      <div class="f21-a"><button id="f21Del" class="text-xs font-bold text-rose-500 cursor-pointer border-0 bg-transparent">移除卡片</button></div>
+      <div class="f21-b px-1.5">
+        <button id="f21Yes" class="flex-1 h-7 rounded-full bg-rose-500 text-white text-[11px] font-bold border-0 cursor-pointer">确认移除</button>
+        <button id="f21No" class="w-7 h-7 rounded-full bg-black/[0.06] text-[#141518] text-xs font-bold border-0 cursor-pointer">✕</button>
+      </div>
+    </div>`,
+    init(root) {
+      const sh = root.querySelector('#f21');
+      root.querySelector('#f21Del').onclick = () => sh.classList.add('is-open');
+      root.querySelector('#f21No').onclick = () => sh.classList.remove('is-open');
+      root.querySelector('#f21Yes').onclick = () => { sh.classList.remove('is-open'); toast('已移除卡片'); };
+    }
+  },
+  {
+    id: 'copy-sticker', num: '22', cat: 'feedback', name: 'Copy Sticker Pop', cn: '复制弹出模切贴纸反馈',
+    html: `<div class="relative">
+      <span class="f22-badge sticker" id="f22B">COPIED!</span>
+      <button id="f22Btn" class="h-10 px-4 rounded-xl tactile-surface text-[#141518] font-mono text-xs font-bold flex items-center gap-2.5 cursor-pointer active:scale-95 transition">
+        <span>#FDE68A</span><span class="opacity-50">⧉</span>
+      </button>
+    </div>`,
+    init(root) {
+      const b = root.querySelector('#f22B');
+      let t;
+      root.querySelector('#f22Btn').onclick = () => {
+        clearTimeout(t);
+        b.classList.remove('is-pop'); void b.offsetWidth; b.classList.add('is-pop');
+        t = setTimeout(() => b.classList.remove('is-pop'), 1200);
+      };
+    }
+  },
+  {
+    id: 'pastel-progress', num: '23', cat: 'feedback', name: 'Pastel Step Capsule', cn: '马卡龙凹槽分段进度胶囊',
+    html: `<div class="w-52 flex flex-col items-center gap-3">
+      <div class="w-full grid grid-cols-4 gap-1.5" id="f23Bar">
+        <div class="f23-seg tactile-well"><div class="f23-fl" style="background:var(--p-butter)"></div></div>
+        <div class="f23-seg tactile-well"><div class="f23-fl" style="background:var(--p-peach)"></div></div>
+        <div class="f23-seg tactile-well"><div class="f23-fl" style="background:var(--p-blush)"></div></div>
+        <div class="f23-seg tactile-well"><div class="f23-fl" style="background:var(--p-mint)"></div></div>
+      </div>
+      <button id="f23Next" class="h-7 px-3.5 rounded-full bg-[#141518] text-white text-[11px] font-semibold cursor-pointer active:scale-95 transition">推进进度 (2/4)</button>
+    </div>`,
+    init(root) {
+      const segs = [...root.querySelectorAll('.f23-seg')], btn = root.querySelector('#f23Next');
+      let cur = 1;
+      const sync = () => {
+        segs.forEach((s, i) => s.querySelector('.f23-fl').style.transform = `scaleX(${i <= cur ? 1 : 0})`);
+        btn.textContent = cur === 3 ? '全部完成 ✓ (点此重播)' : `推进进度 (${cur + 1}/4)`;
+      };
+      sync();
+      segs.forEach((s, i) => s.onclick = () => { cur = i; sync(); });
+      btn.onclick = () => { cur = (cur + 1) % 4; sync(); };
+    }
+  },
+  {
+    id: 'upload-pocket', num: '24', cat: 'feedback', name: 'Pocket Drop Upload', cn: '文件投递进磨砂插袋',
+    html: `<div class="f24-wrap" id="f24">
+      <div class="f24-file" id="f24File">sketch.fig</div>
+      <div class="f24-pocket pocket-glass">
+        <div class="w-full h-1.5 rounded-full bg-black/10 overflow-hidden"><div id="f24Bar" class="h-full bg-[#141518] rounded-full transition-all duration-500" style="width:0%"></div></div>
+        <span id="f24Tx" class="text-[10.5px] font-bold text-[#141518]">点击投递进插袋</span>
+      </div>
+    </div>`,
+    init(root) {
+      const w = root.querySelector('#f24'), bar = root.querySelector('#f24Bar'), tx = root.querySelector('#f24Tx');
+      let busy = false;
+      w.onclick = () => {
+        if (busy) return; busy = true;
+        w.classList.add('is-in'); bar.style.width = '100%'; tx.textContent = '已安全存入 ✓';
+        setTimeout(() => { w.classList.remove('is-in'); bar.style.width = '0%'; tx.textContent = '点击投递进插袋'; busy = false; }, 1600);
+      };
+    }
+  },
+
+  // ==================== 5. 实用组件 (25-30) ====================
+  {
+    id: 'soft-search', num: '25', cat: 'ui', name: 'Soft Search Capsule', cn: '触感展开搜索胶囊',
+    html: `<div class="u25-box tactile-surface" id="u25">
+      <span class="text-sm shrink-0">⌕</span>
+      <input id="u25In" placeholder="搜索灵感插袋..." class="w-full ml-2 bg-transparent text-xs outline-none" />
+    </div>`,
+    init(root) {
+      const b = root.querySelector('#u25'), inp = root.querySelector('#u25In');
+      b.onclick = () => { b.classList.add('is-open'); setTimeout(() => inp.focus(), 60); };
+      inp.onblur = () => { if (!inp.value) b.classList.remove('is-open'); };
+    }
+  },
+  {
+    id: 'pastel-swatches', num: '26', cat: 'ui', name: 'Pastel Swatch Picker', cn: '马卡龙色板弹簧追踪环',
+    html: `<div class="flex flex-col items-center gap-2.5">
+      <div class="u26-row" id="u26">
+        <div class="u26-ring" id="u26R"></div>
+        ${['#fde68a','#bbf7d0','#fbcfe8','#ddd6fe','#bae6fd'].map((c,i)=>`<button class="u26-sw" data-i="${i}" data-c="${c}" style="background:${c}"></button>`).join('')}
+      </div>
+      <span id="u26Tag" class="sticker px-2.5 py-0.5 rounded-full text-[10px] font-mono font-extrabold text-[#141518]" style="background:#fde68a">#FDE68A</span>
+    </div>`,
+    init(root) {
+      const ring = root.querySelector('#u26R'), tag = root.querySelector('#u26Tag');
+      root.querySelectorAll('.u26-sw').forEach((s, i) => s.onclick = () => {
+        ring.style.transform = `translateX(${i * 33}px)`;
+        tag.textContent = s.dataset.c.toUpperCase();
+        tag.style.background = s.dataset.c;
+      });
+    }
+  },
+  {
+    id: 'pastel-rating', num: '27', cat: 'ui', name: 'Pastel Mood Rating', cn: '触感马卡龙心情评分条',
+    html: `<div class="flex gap-2" id="u27">
+      ${[
+        {e:'☁️',c:'var(--p-sky)'},{e:'🍋',c:'var(--p-butter)'},{e:'🍑',c:'var(--p-peach)'},{e:'🌸',c:'var(--p-blush)'},{e:'🍀',c:'var(--p-mint)'}
+      ].map((x,i)=>`<button class="u27-b ${i===3?'is-on':''}" data-c="${x.c}" style="${i===3?'background:'+x.c:''}">${x.e}</button>`).join('')}
+    </div>`,
+    init(root) {
+      const btns = [...root.querySelectorAll('.u27-b')];
+      btns.forEach(b => b.onclick = () => {
+        btns.forEach(x => { x.classList.remove('is-on'); x.style.background = '#fff'; });
+        b.classList.add('is-on'); b.style.background = b.dataset.c;
+      });
+    }
+  },
+  {
+    id: 'frosted-menu', num: '28', cat: 'ui', name: 'Frosted Popover Menu', cn: '磨砂弹出菜单 + 奶油滑块高亮',
+    html: `<div class="relative u28-wrap -mt-12" id="u28">
+      <button id="u28Btn" class="h-9 px-4 rounded-full tactile-surface text-xs font-bold text-[#141518] cursor-pointer active:scale-95 transition">快捷操作 ▾</button>
+      <div class="u28-menu pocket-glass" id="u28M">
+        <div class="u28-hl" id="u28Hl"></div>
+        <div class="u28-it"><span>新建插袋</span><span class="opacity-45 text-[10px]">⌘N</span></div>
+        <div class="u28-it"><span>贴上标签</span><span class="opacity-45 text-[10px]">⌘T</span></div>
+        <div class="u28-it"><span>导出卡片</span><span class="opacity-45 text-[10px]">⌘E</span></div>
+      </div>
+    </div>`,
+    init(root) {
+      const wrap = root.querySelector('#u28'), hl = root.querySelector('#u28Hl'), menu = root.querySelector('#u28M');
+      const items = [...menu.querySelectorAll('.u28-it')];
+      root.querySelector('#u28Btn').onclick = () => wrap.classList.toggle('is-open');
+      items.forEach((it, idx) => {
+        it.onmouseenter = () => { hl.style.opacity = '1'; hl.style.transform = `translateY(${idx * 28}px)`; };
+        it.onclick = () => { wrap.classList.remove('is-open'); toast(`已触发：${it.firstElementChild.textContent}`); };
+      });
+      menu.onmouseleave = () => hl.style.opacity = '0';
+    }
+  },
+  {
+    id: 'soft-accordion', num: '29', cat: 'ui', name: 'Soft Accordion Card', cn: '柔和色条零抖动折叠卡',
+    html: `<div class="u29-box tactile-surface is-open" id="u29">
+      <div class="u29-accent"></div>
+      <button id="u29Btn" class="w-full px-4 py-2.5 flex items-center justify-between text-xs font-bold cursor-pointer bg-transparent border-0 text-inherit">
+        <span>材质与光影规范</span><span id="u29Ic" class="transition-transform duration-300 rotate-180">▾</span>
+      </button>
+      <div class="u29-grid"><div class="px-4 pb-3 text-[11px] text-zinc-500 leading-relaxed">黑白极简骨架搭配 12px 磨砂插袋与厚白边贴纸，克制而有触感。</div></div>
+    </div>`,
+    init(root) {
+      const box = root.querySelector('#u29'), ic = root.querySelector('#u29Ic');
+      root.querySelector('#u29Btn').onclick = () => { const o = box.classList.toggle('is-open'); ic.style.transform = o ? 'rotate(180deg)' : ''; };
+    }
+  },
+  {
+    id: 'flip-pastel-col', num: '30', cat: 'ui', name: 'FLIP Pastel Column', cn: '纵向流式马卡龙列表重排',
+    html: `<div class="flex flex-col items-center gap-2">
+      <div class="inline-flex p-0.5 rounded-full tactile-well text-[10px] font-bold" id="u30Tabs">
+        <button class="px-2.5 py-1 rounded-full bg-[#141518] text-white cursor-pointer border-0" data-c="all">全部 (5)</button>
+        <button class="px-2.5 py-1 rounded-full text-zinc-500 cursor-pointer border-0 bg-transparent" data-c="pin">置顶 (2)</button>
+      </div>
+      <div class="u30-col" id="u30Col"></div>
+    </div>`,
+    init(root) {
+      const col = root.querySelector('#u30Col'), tabs = [...root.querySelectorAll('#u30Tabs button')];
+      const data = [
+        { id: '1', t: '灵感插袋', c: 'var(--p-butter)', pin: true },
+        { id: '2', t: '贴纸规范', c: 'var(--p-blush)', pin: false },
+        { id: '3', t: '触感开关', c: 'var(--p-sky)', pin: false },
+        { id: '4', t: '磨砂菜单', c: 'var(--p-lilac)', pin: false },
+        { id: '5', t: '配色系统', c: 'var(--p-mint)', pin: true }
+      ];
+      const map = new Map();
+      data.forEach(d => {
+        const el = document.createElement('div');
+        el.className = 'u30-it'; el.dataset.id = d.id;
+        el.innerHTML = `<span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full inline-block" style="background:${d.c};border:1.5px solid #141518"></i>${d.t}</span><span class="opacity-40 font-mono text-[9.5px]">0${d.id}</span>`;
+        map.set(d.id, el); col.appendChild(el);
+      });
+      let cur = 'all';
+      tabs.forEach(b => b.onclick = () => {
+        if (b.dataset.c === cur) return; cur = b.dataset.c;
+        tabs.forEach(x => { const on = x === b; x.style.background = on ? '#141518' : 'transparent'; x.style.color = on ? '#fff' : '#71717a'; });
+        const cr = col.getBoundingClientRect();
+        const vis = [...col.querySelectorAll(':scope > .u30-it:not(.u30-ghost)')];
+        const first = new Map(vis.map(el => [el.dataset.id, el.getBoundingClientRect()]));
+        const nextIds = new Set(data.filter(d => cur === 'all' || d.pin).map(d => d.id));
+        vis.forEach(el => {
+          if (!nextIds.has(el.dataset.id)) {
+            const r = first.get(el.dataset.id), g = el.cloneNode(true);
+            g.className = 'u30-it u30-ghost'; g.style.left = '0'; g.style.top = (r.top - cr.top) + 'px'; g.style.width = r.width + 'px'; g.style.height = r.height + 'px';
+            col.appendChild(g);
+            requestAnimationFrame(() => { g.style.opacity = '0'; g.style.transform = 'translateX(14px) scale(0.94)'; g.style.filter = 'blur(4px)'; });
+            setTimeout(() => g.remove(), 420); el.remove();
+          }
+        });
+        data.forEach(d => { if (nextIds.has(d.id)) col.appendChild(map.get(d.id)); });
+        data.forEach(d => {
+          if (!nextIds.has(d.id)) return;
+          const el = map.get(d.id), last = el.getBoundingClientRect(), f = first.get(d.id);
+          if (f) {
+            const dy = f.top - last.top;
+            if (Math.abs(dy) > 0.5) {
+              el.style.transition = 'none'; el.style.transform = `translateY(${dy}px)`;
+              requestAnimationFrame(() => { el.style.transition = 'transform .5s cubic-bezier(0.22,1,0.36,1)'; el.style.transform = 'translateY(0)'; });
+            }
+          } else {
+            el.style.transition = 'none'; el.style.opacity = '0'; el.style.transform = 'translateY(10px)'; el.style.filter = 'blur(4px)';
+            requestAnimationFrame(() => { el.style.transition = 'transform .44s cubic-bezier(0.22,1,0.36,1), opacity .3s, filter .3s'; el.style.opacity = '1'; el.style.transform = 'translateY(0)'; el.style.filter = 'blur(0)'; });
+          }
+        });
+      });
+    }
+  }
+];
+
+/* ================= Global Gallery with FLIP Flow ================= */
+const grid = document.getElementById('grid');
+const cardMap = new Map();
+let currentCat = 'all', currentQuery = '';
+
+DEMOS.forEach(d => {
+  const card = document.createElement('article');
+  card.className = 'mcard';
+  card.dataset.id = d.id;
+  card.innerHTML = `
+    <div class="mcard-stage">
+      <span class="absolute top-3 left-3.5 text-[11px] font-mono font-bold text-black/30 select-none">${d.num}</span>
+      <button class="mcard-th absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-black/[0.06] hover:bg-black/[0.12] text-xs grid place-items-center cursor-pointer" title="切换浅/暗色舞台">☾</button>
+      <div class="stage-host w-full h-full grid place-items-center px-3">${d.html}</div>
+    </div>
+    <div class="px-4 py-3 flex items-center justify-between gap-2 border-t border-black/[0.06] bg-white">
+      <div class="min-w-0">
+        <div class="text-[13px] font-bold text-[#141518] truncate">${d.name}</div>
+        <div class="text-[11px] text-zinc-500 truncate">${d.cn}</div>
+      </div>
+      <button class="code-btn h-7 px-2.5 rounded-lg bg-[#f3f2ee] hover:bg-[#141518] hover:text-white border border-black/[0.07] text-[#141518] text-[11px] font-mono font-semibold transition cursor-pointer shrink-0">&lt;/&gt;</button>
+    </div>
+  `;
+  const stage = card.querySelector('.mcard-stage');
+  card.querySelector('.mcard-th').onclick = (e) => {
+    const dark = stage.classList.toggle('is-dark');
+    e.currentTarget.textContent = dark ? '☀' : '☾';
+  };
+  card.querySelector('.code-btn').onclick = () => {
+    document.getElementById('modalTitle').textContent = `${d.num} · ${d.name}`;
+    document.getElementById('modalSub').textContent = d.cn;
+    document.getElementById('modalCode').textContent = `<!-- ${d.name} (${d.cn}) -->\n${d.html}\n\n<script>\n${d.init.toString()}\n<\/script>`;
+    const modal = document.getElementById('codeModal');
+    modal.classList.remove('hidden'); modal.classList.add('flex');
+  };
+  cardMap.set(d.id, card);
+  grid.appendChild(card);
+  d.init(card.querySelector('.stage-host'));
+});
+
+function flipFilter() {
+  const gRect = grid.getBoundingClientRect();
+  const visibleNow = [...grid.querySelectorAll(':scope > .mcard:not(.is-leaving)')];
+  const firstRects = new Map();
+  visibleNow.forEach(el => firstRects.set(el.dataset.id, el.getBoundingClientRect()));
+
+  const q = currentQuery.trim().toLowerCase();
+  const nextList = DEMOS.filter(d => {
+    const matchCat = currentCat === 'all' || d.cat === currentCat;
+    return matchCat && (!q || d.name.toLowerCase().includes(q) || d.cn.includes(q));
+  });
+  const nextIds = new Set(nextList.map(d => d.id));
+
+  visibleNow.forEach(el => {
+    if (!nextIds.has(el.dataset.id)) {
+      const r = firstRects.get(el.dataset.id);
+      const clone = el.cloneNode(true);
+      clone.style.left = (r.left - gRect.left) + 'px';
+      clone.style.top = (r.top - gRect.top) + 'px';
+      clone.style.width = r.width + 'px';
+      clone.style.height = r.height + 'px';
+      clone.style.position = 'absolute';
+      clone.style.pointerEvents = 'none';
+      grid.appendChild(clone);
+      requestAnimationFrame(() => clone.classList.add('is-leaving'));
+      setTimeout(() => clone.remove(), 440);
+      el.remove();
+    }
+  });
+
+  nextList.forEach(d => grid.appendChild(cardMap.get(d.id)));
+
+  nextList.forEach(d => {
+    const el = cardMap.get(d.id);
+    const last = el.getBoundingClientRect();
+    const first = firstRects.get(d.id);
+    if (first) {
+      const dx = first.left - last.left;
+      const dy = first.top - last.top;
+      if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+        el.style.transition = 'none';
+        el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+        requestAnimationFrame(() => {
+          el.style.transition = 'transform .56s cubic-bezier(0.22, 1, 0.36, 1)';
+          el.style.transform = 'translate3d(0, 0, 0)';
+        });
+      }
+    } else {
+      el.style.transition = 'none';
+      el.style.opacity = '0';
+      el.style.transform = 'scale(0.88) translateY(14px)';
+      el.style.filter = 'blur(6px)';
+      requestAnimationFrame(() => {
+        el.style.transition = 'transform .5s cubic-bezier(0.22, 1, 0.36, 1), opacity .36s ease, filter .36s ease';
+        el.style.opacity = '1';
+        el.style.transform = 'scale(1) translateY(0)';
+        el.style.filter = 'blur(0)';
+      });
+    }
+  });
+}
+
+document.getElementById('catBar').onclick = (e) => {
+  const btn = e.target.closest('.mcat');
+  if (!btn) return;
+  document.querySelectorAll('.mcat').forEach(b => b.classList.remove('is-on'));
+  btn.classList.add('is-on');
+  currentCat = btn.dataset.cat;
+  flipFilter();
+};
+document.getElementById('searchInput').oninput = (e) => { currentQuery = e.target.value; flipFilter(); };
+document.getElementById('closeModalBtn').onclick = () => {
+  const m = document.getElementById('codeModal');
+  m.classList.add('hidden'); m.classList.remove('flex');
+};
+document.getElementById('codeModal').onclick = (e) => {
+  if (e.target.id === 'codeModal') document.getElementById('closeModalBtn').click();
+};
+document.getElementById('copyCodeBtn').onclick = () => {
+  navigator.clipboard.writeText(document.getElementById('modalCode').textContent);
+  toast('已复制独立源码');
+};
+</script>
+</body>
+</html>

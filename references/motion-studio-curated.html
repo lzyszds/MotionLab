@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Motion Studio Curated — 14 精选高定微交互 + FLIP 流式重排</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root {
+    --bg: #0a0a0c;
+    --panel: #111114;
+    --surface: #18181c;
+    --fg: #f4f4f5;
+    --muted: #71717a;
+    --border: rgba(255,255,255,0.08);
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --flow: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    margin: 0;
+  }
+
+  /* Main Grid & FLIP Cards */
+  #grid { position: relative; }
+  .mcard {
+    background: #101013;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 18px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    will-change: transform, opacity;
+    transition: border-color .24s var(--ease), box-shadow .32s var(--ease);
+  }
+  .mcard:hover {
+    border-color: rgba(255,255,255,0.18);
+    box-shadow: 0 20px 40px -24px rgba(var(--s-shadow), 0.85);
+  }
+  .mcard.is-leaving {
+    position: absolute !important;
+    pointer-events: none;
+    z-index: 0;
+    transition: transform .42s var(--flow), opacity .32s ease, filter .32s ease !important;
+    transform: scale(0.84) translateY(10px) !important;
+    opacity: 0 !important;
+    filter: blur(6px) !important;
+  }
+  .mcard-stage {
+    position: relative;
+    height: 210px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    transition: background-color .28s var(--ease), color .28s var(--ease);
+    --s-bg: #0c0c0e;
+    --s-surface: #17171b;
+    --s-surface-2: #24242b;
+    --s-fg: #f4f4f5;
+    --s-inv: #0c0c0e;
+    --s-muted: #8a8a95;
+    --s-border: rgba(255,255,255,0.1);
+    --s-border-strong: rgba(255,255,255,0.22);
+    background: var(--s-bg);
+    color: var(--s-fg);
+  }
+  .mcard-stage.is-light {
+    --s-bg: #f3f4f6;
+    --s-surface: #ffffff;
+    --s-surface-2: #e5e7eb;
+    --s-fg: #111215;
+    --s-inv: #ffffff;
+    --s-muted: #6b7280;
+    --s-border: rgba(15,20,34,0.1);
+    --s-border-strong: rgba(15,20,34,0.24);
+  }
+  .mcard-stage::before {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(circle at 50% 0%, var(--s-glow), transparent 68%);
+    pointer-events: none;
+  }
+  .mcard-th { opacity: 0; transition: opacity .2s, background-color .2s, transform .25s var(--spring); }
+  .mcard:hover .mcard-th { opacity: 1; }
+  .mcard-th:active { transform: scale(0.88); }
+
+  .mcat {
+    height: 32px; padding: 0 14px; border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.08); background: #141418;
+    font-size: 12.5px; font-weight: 500; color: #a1a1aa;
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    transition: all .22s var(--ease);
+  }
+  .mcat:hover { color: #fff; border-color: rgba(255,255,255,0.2); }
+  .mcat.is-on { background: #f4f4f5; color: #0a0a0c; border-color: #f4f4f5; font-weight: 600; }
+
+  /* ================= 01 FLIP Column Filter ================= */
+  .f01-wrap { width: 214px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .f01-tabs {
+    position: relative; display: inline-flex; padding: 3px; border-radius: 999px;
+    background: var(--s-surface); border: 1px solid var(--s-border);
+  }
+  .f01-tabs button {
+    height: 22px; padding: 0 9px; border-radius: 999px; border: 0; background: none;
+    font-size: 10.5px; font-weight: 600; color: var(--s-muted); cursor: pointer;
+    transition: color .2s, background-color .25s var(--ease);
+  }
+  .f01-tabs button.is-on { background: var(--s-fg); color: var(--s-inv); }
+  .f01-col {
+    position: relative; width: 206px; height: 136px;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .f01-item {
+    height: 23px; padding: 0 9px; border-radius: 7px;
+    background: var(--s-surface); border: 1px solid var(--s-border);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 10.5px; font-weight: 600; will-change: transform, opacity; flex: none;
+  }
+  .f01-item .f01-l { display: flex; align-items: center; gap: 6px; }
+  .f01-item i { width: 6px; height: 6px; border-radius: 50%; flex: none; }
+  .f01-item em { font-style: normal; font-size: 9.5px; opacity: 0.45; font-family: ui-monospace, monospace; }
+  .f01-ghost {
+    position: absolute; pointer-events: none; z-index: 0;
+    transition: transform .42s var(--flow), opacity .32s ease, filter .32s ease;
+  }
+
+  /* ================= 02 Reasoning Accordion ================= */
+  .r02-box {
+    width: 216px; border-radius: 13px; background: var(--s-surface); border: 1px solid var(--s-border);
+    overflow: hidden; transition: border-color .28s;
+  }
+  .r02-box.is-open { border-color: var(--s-border-strong); }
+  .r02-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--s-fg);
+    box-shadow: 0 0 8px var(--s-fg); animation: pulseDot 1.6s ease-in-out infinite;
+  }
+  @keyframes pulseDot { 0%,100%{transform:scale(0.8);opacity:.5} 50%{transform:scale(1.15);opacity:1} }
+  .r02-grid { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .42s var(--ease); }
+  .r02-box.is-open .r02-grid { grid-template-rows: 1fr; }
+  .r02-inner { overflow: hidden; }
+  .r02-steps { padding: 0 12px 11px 16px; display: flex; flex-direction: column; gap: 6px; position: relative; }
+  .r02-steps::before {
+    content: ""; position: absolute; left: 19px; top: 4px; bottom: 14px; width: 1px; background: var(--s-border-strong);
+  }
+  .r02-step {
+    display: flex; align-items: center; gap: 8px; font-size: 10.5px; color: var(--s-muted);
+    transform: translateY(-6px); opacity: 0; filter: blur(3px);
+    transition: transform .36s var(--ease), opacity .3s, filter .3s;
+  }
+  .r02-box.is-open .r02-step { transform: translateY(0); opacity: 1; filter: blur(0); }
+  .r02-box.is-open .r02-step:nth-child(1) { transition-delay: 40ms; }
+  .r02-box.is-open .r02-step:nth-child(2) { transition-delay: 110ms; }
+  .r02-box.is-open .r02-step:nth-child(3) { transition-delay: 180ms; }
+  .r02-step b { width: 7px; height: 7px; border-radius: 50%; background: var(--s-fg); flex: none; position: relative; z-index: 1; }
+
+  /* ================= 03 Tilt Card ================= */
+  .t03-s { width: 164px; height: 112px; perspective: 520px; display: grid; place-items: center; }
+  .t03-c {
+    position: relative; width: 136px; height: 84px; border-radius: 14px;
+    background: linear-gradient(145deg, #3f3f46, #18181b);
+    border: 1px solid rgba(255,255,255,0.2); padding: 12px;
+    display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
+    box-shadow: 0 20px 36px -14px rgba(var(--s-shadow), 0.8); will-change: transform;
+    transition: transform .4s var(--ease);
+  }
+  .t03-c.is-track { transition: transform .08s linear; }
+  .t03-gl {
+    position: absolute; inset: -45%;
+    background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.34), transparent 55%);
+    pointer-events: none; mix-blend-mode: overlay; transition: transform .1s linear;
+  }
+
+  /* ================= 04 Cart Badge ================= */
+  .c04-row { display: flex; align-items: center; gap: 12px; position: relative; }
+  .c04-bag {
+    position: relative; width: 50px; height: 46px; border-radius: 14px;
+    background: var(--s-surface); border: 1px solid var(--s-border);
+    display: grid; place-items: center; cursor: pointer;
+    transition: transform .42s var(--spring);
+  }
+  .c04-num {
+    position: absolute; top: -7px; right: -7px; min-width: 21px; height: 21px; padding: 0 5px;
+    border-radius: 999px; background: var(--s-fg); color: var(--s-inv);
+    font-size: 11px; font-weight: 800; display: grid; place-items: center;
+    transition: transform .38s var(--spring);
+  }
+  .c04-add {
+    width: 36px; height: 36px; border-radius: 11px; border: 0;
+    background: var(--s-fg); color: var(--s-inv); font-size: 18px; font-weight: 600;
+    display: grid; place-items: center; cursor: pointer; transition: transform .25s var(--spring);
+  }
+  .c04-add:active { transform: scale(0.84); }
+  .c04-fly {
+    position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--s-fg);
+    pointer-events: none; z-index: 10;
+  }
+
+  /* ================= 05 Plan Picker ================= */
+  .p05-g {
+    position: relative; display: grid; grid-template-columns: repeat(3, 56px); gap: 6px; padding: 5px;
+    border-radius: 15px; background: var(--s-surface); border: 1px solid var(--s-border);
+  }
+  .p05-hl {
+    position: absolute; top: 5px; left: 5px; width: 56px; height: 56px; border-radius: 11px;
+    border: 1.5px solid var(--s-fg); background: var(--s-glow); pointer-events: none;
+    transition: transform .44s var(--spring);
+  }
+  .p05-hl i {
+    position: absolute; top: -6px; right: -6px; width: 15px; height: 15px; border-radius: 50%;
+    background: var(--s-fg); color: var(--s-inv); font-size: 9px; font-style: normal; font-weight: 900;
+    display: grid; place-items: center; transition: transform .32s var(--spring);
+  }
+  .p05-c {
+    height: 56px; border-radius: 11px; border: 0; background: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    z-index: 1; color: var(--s-muted); cursor: pointer; transition: color .25s;
+  }
+  .p05-c.is-on { color: var(--s-fg); }
+
+  /* ================= 06 Haptic Dial ================= */
+  .h06-w {
+    position: relative; width: 104px; height: 104px; display: grid; place-items: center;
+    cursor: grab; user-select: none; touch-action: none;
+  }
+  .h06-w:active { cursor: grabbing; }
+  .h06-ticks { position: absolute; inset: 0; pointer-events: none; }
+  .h06-ticks b {
+    position: absolute; left: 50%; top: 3px; width: 2px; height: 6px; margin-left: -1px;
+    border-radius: 99px; background: var(--s-fg); opacity: 0.18; transform-origin: 50% 49px;
+    transition: opacity .15s, height .15s;
+  }
+  .h06-ticks b.is-lit { opacity: 0.95; height: 8px; }
+  .h06-knob {
+    position: relative; width: 66px; height: 66px; border-radius: 50%;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--s-fg) 16%, var(--s-bg)), var(--s-bg));
+    border: 1px solid var(--s-border-strong);
+    box-shadow: 0 14px 26px -10px rgba(var(--s-shadow), 0.85), inset 0 1px 1px color-mix(in srgb, var(--s-fg) 14%, transparent);
+    display: grid; place-items: center; transition: transform .34s var(--spring);
+  }
+  .h06-knob.is-drag { transition: transform .06s linear; }
+  .h06-knob i { position: absolute; top: 7px; width: 5px; height: 5px; border-radius: 50%; background: var(--s-fg); box-shadow: 0 0 8px var(--s-fg); }
+  .h06-knob span { font-family: ui-monospace, monospace; font-size: 13px; font-weight: 700; color: var(--s-fg); transition: transform .34s var(--spring); }
+  .h06-knob.is-drag span { transition: transform .06s linear; }
+
+  /* ================= 07 Liquid Tab Pill ================= */
+  .l07-bar {
+    position: relative; display: grid; grid-template-columns: repeat(3, 50px); padding: 5px;
+    border-radius: 999px; background: var(--s-surface); border: 1px solid var(--s-border);
+  }
+  .l07-p {
+    position: absolute; top: 5px; left: 5px; width: 50px; height: 34px; border-radius: 999px;
+    background: var(--s-fg); transition: transform .46s var(--spring);
+  }
+  .l07-bar button {
+    height: 34px; z-index: 1; border: 0; background: none; font-size: 13px;
+    color: var(--s-muted); cursor: pointer; transition: color .25s;
+  }
+  .l07-bar button.is-on { color: var(--s-inv); }
+
+  /* ================= 08 Magnetic Dock ================= */
+  .m08-bar {
+    display: flex; align-items: flex-end; gap: 8px; padding: 9px 12px; border-radius: 18px;
+    background: var(--s-surface); border: 1px solid var(--s-border); height: 52px;
+  }
+  .m08-bar i {
+    width: 28px; height: 28px; border-radius: 9px; background: var(--s-surface-2);
+    border: 1px solid var(--s-border); font-style: normal; font-size: 12px; color: var(--s-fg);
+    display: grid; place-items: center; transform-origin: bottom center; will-change: transform;
+    cursor: pointer; transition: background-color .18s, color .18s, transform .22s var(--ease);
+  }
+  .m08-bar.is-track i { transition: background-color .15s, color .15s, transform .08s linear; }
+  .m08-bar i.is-hot { background: var(--s-fg); color: var(--s-inv); }
+
+  /* ================= 09 Thought Pill ================= */
+  .a09-wrap {
+    position: relative; padding: 1.5px; border-radius: 999px; overflow: hidden;
+    background: var(--s-border); cursor: pointer;
+  }
+  .a09-wrap::before {
+    content: ""; position: absolute; inset: -140%;
+    background: conic-gradient(from 0deg, transparent 0 250deg, var(--s-fg) 315deg, transparent 360deg);
+    animation: spin 2.4s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .a09-in {
+    position: relative; z-index: 1; height: 38px; padding: 0 16px; border-radius: 999px;
+    background: var(--s-bg); display: flex; align-items: center; gap: 9px;
+  }
+  .a09-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--s-fg);
+    box-shadow: 0 0 10px var(--s-fg); animation: pulseDot 1.2s ease-in-out infinite;
+  }
+  .a09-vp { height: 18px; overflow: hidden; }
+  .a09-tr { display: flex; flex-direction: column; transition: transform .52s var(--spring); }
+  .a09-tr span { height: 18px; line-height: 18px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+
+  /* ================= 10 Segmented Progress ================= */
+  .s10-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; width: 200px; }
+  .s10-seg {
+    height: 6px; border-radius: 99px; background: var(--s-surface-2); overflow: hidden; cursor: pointer;
+  }
+  .s10-fill {
+    height: 100%; width: 100%; background: var(--s-fg); border-radius: 99px;
+    transform-origin: left; transform: scaleX(0); transition: transform .48s var(--ease);
+  }
+  /* the current (last-filled) segment always runs a monochrome flowing light;
+     bright core on a dim base keeps it monochrome on both dark and light stages */
+  .s10-seg.is-cur .s10-fill {
+    background-color: color-mix(in srgb, var(--s-fg) 40%, var(--s-surface-2));
+    background-image: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--s-fg) 90%, transparent) 50%, transparent 100%);
+    background-repeat: no-repeat;
+    background-size: 55% 100%;
+    animation: s10Flow 1.3s ease-in-out infinite;
+  }
+  @keyframes s10Flow {
+    0% { background-position: -55% 0; }
+    100% { background-position: 155% 0; }
+  }
+
+  /* ================= 11 Inertia Wheel (3D) ================= */
+  .i11-vp {
+    position: relative; width: 152px; height: 114px; overflow: hidden;
+    perspective: 420px; cursor: ns-resize; user-select: none; touch-action: none;
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 28%, #000 72%, transparent);
+    mask-image: linear-gradient(180deg, transparent, #000 28%, #000 72%, transparent);
+  }
+  .i11-hl {
+    position: absolute; left: 8px; right: 8px; top: 50%; height: 30px; margin-top: -15px;
+    border-radius: 9px; background: var(--s-surface); border: 1px solid var(--s-border); pointer-events: none;
+  }
+  .i11-ring { position: absolute; inset: 0; transform-style: preserve-3d; }
+  .i11-it {
+    position: absolute; left: 0; right: 0; top: 50%; height: 28px; margin-top: -14px;
+    display: grid; place-items: center; font-size: 13px; font-weight: 700; font-family: ui-monospace, monospace;
+    backface-visibility: hidden; will-change: transform, opacity;
+  }
+
+  /* ================= 12 Liquid Gooey FAB ================= */
+  .g12-stage {
+    position: relative; width: 176px; height: 140px; display: grid; place-items: center;
+    filter: url(#goo-filter);
+  }
+  .g12-main {
+    position: relative; z-index: 3; width: 46px; height: 46px; border-radius: 50%; border: 0;
+    background: var(--s-fg); color: var(--s-inv); font-size: 22px; font-weight: 400;
+    display: grid; place-items: center; cursor: pointer;
+    transition: transform .42s var(--spring);
+  }
+  .g12-stage.is-open .g12-main { transform: rotate(45deg) scale(0.92); }
+  .g12-sub {
+    position: absolute; z-index: 2; width: 34px; height: 34px; border-radius: 50%; border: 0;
+    background: var(--s-fg); color: var(--s-inv); font-size: 13px;
+    display: grid; place-items: center; cursor: pointer;
+    transform: translate(0, 0) scale(0.5);
+    transition: transform .54s var(--spring);
+  }
+  .g12-stage.is-open .g12-sub[data-i="0"] { transform: translate(-52px, -24px) scale(1); transition-delay: 20ms; }
+  .g12-stage.is-open .g12-sub[data-i="1"] { transform: translate(0px, -54px) scale(1); transition-delay: 55ms; }
+  .g12-stage.is-open .g12-sub[data-i="2"] { transform: translate(52px, -24px) scale(1); transition-delay: 90ms; }
+
+  /* ================= 13 Pixel Dissolve ================= */
+  .p13-wrap { position: relative; width: 196px; height: 112px; display: grid; place-items: center; }
+  .p13-btn {
+    position: relative; z-index: 2; height: 38px; padding: 0 18px; border-radius: 10px;
+    background: var(--s-fg); color: var(--s-inv); border: 0; font-size: 12px; font-weight: 700;
+    cursor: pointer; transition: transform .24s var(--spring), opacity .15s;
+  }
+  .p13-btn:active { transform: scale(0.93); }
+  .p13-cv { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+  .p13-done {
+    position: absolute; z-index: 2; display: flex; align-items: center; gap: 6px;
+    font-size: 11.5px; font-weight: 600; opacity: 0; transform: scale(0.88); filter: blur(4px); pointer-events: none;
+    transition: all .4s var(--spring);
+  }
+  .p13-done.is-show { opacity: 1; transform: scale(1); filter: blur(0); pointer-events: auto; }
+
+  /* ================= 14 Hold Biometric Ring ================= */
+  .b14-btn {
+    position: relative; width: 78px; height: 78px; border-radius: 50%; border: 0; background: none;
+    display: grid; place-items: center; cursor: pointer; user-select: none; touch-action: none;
+    transition: transform .3s var(--spring);
+  }
+  .b14-btn.is-hold { transform: scale(0.93); }
+  .b14-core {
+    width: 52px; height: 52px; border-radius: 50%; background: var(--s-surface);
+    border: 1px solid var(--s-border); display: grid; place-items: center; color: var(--s-fg);
+    transition: background-color .3s, color .3s, transform .35s var(--spring), box-shadow .3s;
+  }
+  .b14-btn.is-done .b14-core {
+    background: #10b981; color: #fff; border-color: #10b981;
+    box-shadow: 0 0 26px rgba(16,185,129,0.55); transform: scale(1.06);
+  }
+</style>
+</head>
+<body class="min-h-screen pb-24">
+  <!-- SVG Gooey Filter -->
+  <svg width="0" height="0" class="absolute">
+    <defs>
+      <filter id="goo-filter">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="8" result="blur" />
+        <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9" result="goo" />
+        <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+      </filter>
+    </defs>
+  </svg>
+
+  <header class="sticky top-0 z-40 backdrop-blur-xl bg-[#0a0a0c]/85 border-b border-white/[0.07]">
+    <div class="max-w-[1420px] mx-auto px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-7 h-7 rounded-lg bg-zinc-100 text-zinc-950 font-black text-xs grid place-items-center">★</div>
+        <div>
+          <h1 class="text-sm font-semibold tracking-tight text-zinc-100">Motion Studio Curated · 14 精选高定 + 全局 FLIP 流式重排</h1>
+          <p class="text-[11px] text-zinc-500">切换下方分类体验主网格流式补位与渐隐消失 · 包含全部 13 枚点名组件 + FLIP 独立演示</p>
+        </div>
+      </div>
+      <input id="searchInput" type="text" placeholder="搜索组件..." class="h-8 w-44 sm:w-56 px-3.5 rounded-full bg-zinc-900/90 border border-white/10 text-xs text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-white/30" />
+    </div>
+  </header>
+
+  <div class="max-w-[1420px] mx-auto px-6 pt-6 pb-5 flex flex-wrap items-center justify-between gap-3">
+    <div id="catBar" class="flex flex-wrap gap-2">
+      <button class="mcat is-on" data-cat="all">全部 <span class="opacity-60 text-[11px]">14</span></button>
+      <button class="mcat" data-cat="ai">AI 与状态 <span class="opacity-60 text-[11px]">4</span></button>
+      <button class="mcat" data-cat="control">物理控制 <span class="opacity-60 text-[11px]">5</span></button>
+      <button class="mcat" data-cat="layout">布局与卡片 <span class="opacity-60 text-[11px]">5</span></button>
+    </div>
+    <span class="text-xs text-zinc-500">顶部切换分类已内置 FLIP 流动重排 · 点击 &lt;/&gt; 复制独立源码</span>
+  </div>
+
+  <main id="grid" class="max-w-[1420px] mx-auto px-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></main>
+
+  <!-- Code Modal -->
+  <div id="codeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-md p-4">
+    <div class="w-full max-w-2xl rounded-2xl bg-[#131317] border border-white/10 overflow-hidden shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between">
+        <div>
+          <h3 id="modalTitle" class="text-sm font-semibold text-zinc-100"></h3>
+          <p id="modalSub" class="text-xs text-zinc-500"></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="copyCodeBtn" class="h-8 px-3.5 rounded-lg bg-zinc-100 text-zinc-950 text-xs font-semibold hover:bg-white transition">复制源码</button>
+          <button id="closeModalBtn" class="h-8 w-8 rounded-lg bg-white/5 text-zinc-400 hover:text-white grid place-items-center">✕</button>
+        </div>
+      </div>
+      <pre class="p-5 text-xs font-mono text-zinc-300 overflow-auto max-h-[65vh] leading-relaxed"><code id="modalCode"></code></pre>
+    </div>
+  </div>
+
+  <div id="globalToast" class="fixed bottom-6 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 pointer-events-none z-50 px-4 py-2 rounded-full bg-zinc-100 text-zinc-950 text-xs font-semibold shadow-2xl transition-all duration-300"></div>
+
+<script>
+function toast(msg) {
+  const el = document.getElementById('globalToast');
+  el.textContent = msg;
+  el.classList.remove('opacity-0', 'translate-y-4');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.add('opacity-0', 'translate-y-4'), 1600);
+}
+
+const DEMOS = [
+  // 01 FLIP Column Filter
+  {
+    id: 'flip-col-filter', num: '01', cat: 'layout', name: 'FLIP Column Filter', cn: '纵向流式重排（4→2 垂直补位）',
+    html: `<div class="f01-wrap">
+      <div class="f01-tabs" id="f01Tabs">
+        <button class="is-on" data-c="all">第一类 (4)</button>
+        <button data-c="core">第二类 (2)</button>
+        <button data-c="sub">第三类 (2)</button>
+      </div>
+      <div class="f01-col" id="f01Col"></div>
+    </div>`,
+    init(root) {
+      const colEl = root.querySelector('#f01Col');
+      const tabs = [...root.querySelectorAll('#f01Tabs button')];
+      const itemsData = [
+        { id: 'a', label: '核心配置项', tag: '01', color: '#3b82f6', cats: ['all', 'core'] },
+        { id: 'b', label: '缓存策略', tag: '02', color: '#a1a1aa', cats: ['all', 'sub'] },
+        { id: 'd', label: '代理规则', tag: '03', color: '#a1a1aa', cats: ['all', 'sub'] },
+        { id: 'e', label: '端到端同步', tag: '04', color: '#10b981', cats: ['all', 'core'] }
+      ];
+      const elMap = new Map();
+      itemsData.forEach(d => {
+        const el = document.createElement('div');
+        el.className = 'f01-item';
+        el.dataset.id = d.id;
+        el.innerHTML = `<span class="f01-l"><i style="background:${d.color}"></i><span>${d.label}</span></span><em>#${d.tag}</em>`;
+        elMap.set(d.id, el);
+        colEl.appendChild(el);
+      });
+
+      let activeCat = 'all';
+      const switchCat = (cat) => {
+        if (cat === activeCat) return;
+        activeCat = cat;
+        const cRect = colEl.getBoundingClientRect();
+        // 1. FIRST: record current vertical rects
+        const firstRects = new Map();
+        const currentEls = [...colEl.querySelectorAll(':scope > .f01-item:not(.f01-ghost)')];
+        currentEls.forEach(el => firstRects.set(el.dataset.id, el.getBoundingClientRect()));
+
+        const nextIds = new Set(itemsData.filter(d => d.cats.includes(cat)).map(d => d.id));
+
+        // 2. Leaving items: clone in place, gently slide & blur out
+        currentEls.forEach(el => {
+          if (!nextIds.has(el.dataset.id)) {
+            const r = firstRects.get(el.dataset.id);
+            const ghost = el.cloneNode(true);
+            ghost.className = 'f01-item f01-ghost';
+            ghost.style.left = '0px';
+            ghost.style.top = (r.top - cRect.top) + 'px';
+            ghost.style.width = r.width + 'px';
+            ghost.style.height = r.height + 'px';
+            colEl.appendChild(ghost);
+            requestAnimationFrame(() => {
+              ghost.style.opacity = '0';
+              ghost.style.transform = 'translateX(14px) scale(0.94)';
+              ghost.style.filter = 'blur(4px)';
+            });
+            setTimeout(() => ghost.remove(), 420);
+            el.remove();
+          }
+        });
+
+        // 3. Mount next items in vertical column order
+        itemsData.forEach(d => {
+          if (nextIds.has(d.id)) colEl.appendChild(elMap.get(d.id));
+        });
+
+        // 4. LAST -> INVERT -> PLAY (smooth vertical glide)
+        itemsData.forEach(d => {
+          if (!nextIds.has(d.id)) return;
+          const el = elMap.get(d.id);
+          const last = el.getBoundingClientRect();
+          const first = firstRects.get(d.id);
+          if (first) {
+            const dy = first.top - last.top;
+            if (Math.abs(dy) > 0.5) {
+              el.style.transition = 'none';
+              el.style.transform = `translateY(${dy}px)`;
+              requestAnimationFrame(() => {
+                el.style.transition = 'transform .52s cubic-bezier(0.22, 1, 0.36, 1)';
+                el.style.transform = 'translateY(0)';
+              });
+            }
+          } else {
+            el.style.transition = 'none';
+            el.style.opacity = '0';
+            el.style.transform = 'translateY(12px) scale(0.96)';
+            el.style.filter = 'blur(4px)';
+            requestAnimationFrame(() => {
+              el.style.transition = 'transform .46s cubic-bezier(0.22, 1, 0.36, 1), opacity .32s ease, filter .32s ease';
+              el.style.opacity = '1';
+              el.style.transform = 'translateY(0) scale(1)';
+              el.style.filter = 'blur(0)';
+            });
+          }
+        });
+      };
+
+      tabs.forEach(b => b.onclick = () => {
+        tabs.forEach(x => x.classList.remove('is-on'));
+        b.classList.add('is-on');
+        switchCat(b.dataset.c);
+      });
+    }
+  },
+
+  // 02 Reasoning Accordion
+  {
+    id: 'reasoning-accordion', num: '02', cat: 'ai', name: 'Reasoning Accordion', cn: '推理步骤折叠',
+    html: `<div class="r02-box is-open" id="r02">
+      <button id="r02Btn" class="w-full px-3 py-2.5 flex items-center justify-between text-[11.5px] font-semibold cursor-pointer bg-transparent border-0 text-inherit">
+        <span class="flex items-center gap-2"><span class="r02-dot"></span>Thought for 2.4s</span>
+        <svg id="r02Ic" class="w-3.5 h-3.5 transition-transform duration-300 rotate-180" style="transition-timing-function:var(--spring)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="r02-grid"><div class="r02-inner">
+        <div class="r02-steps">
+          <div class="r02-step"><b></b><span>解析 DOM 几何与边界</span></div>
+          <div class="r02-step"><b></b><span>计算 FLIP 坐标插值</span></div>
+          <div class="r02-step"><b></b><span>合成 60fps 物理弹簧曲线</span></div>
+        </div>
+      </div></div>
+    </div>`,
+    init(root) {
+      const box = root.querySelector('#r02');
+      const ic = root.querySelector('#r02Ic');
+      root.querySelector('#r02Btn').onclick = () => {
+        const open = box.classList.toggle('is-open');
+        ic.style.transform = open ? 'rotate(180deg)' : 'rotate(0deg)';
+      };
+    }
+  },
+
+  // 03 Tilt Card
+  {
+    id: 'tilt-card', num: '03', cat: 'layout', name: 'Tilt Card', cn: '3D 镜面倾斜卡片',
+    html: `<div class="t03-s" id="t03S">
+      <div class="t03-c" id="t03C">
+        <div class="t03-gl" id="t03Gl"></div>
+        <div class="w-5 h-3.5 rounded bg-white/30"></div>
+        <div class="flex flex-col gap-1.5">
+          <i class="block w-14 h-1 rounded-full bg-white/40"></i>
+          <b class="block w-9 h-1 rounded-full bg-white/20"></b>
+        </div>
+      </div>
+    </div>`,
+    init(root) {
+      const stage = root.querySelector('#t03S');
+      const card = root.querySelector('#t03C');
+      const glare = root.querySelector('#t03Gl');
+      stage.onpointermove = (e) => {
+        const r = stage.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width - 0.5;
+        const py = (e.clientY - r.top) / r.height - 0.5;
+        card.classList.add('is-track');
+        card.style.transform = `rotateX(${(-py * 24).toFixed(2)}deg) rotateY(${(px * 26).toFixed(2)}deg) scale(1.03)`;
+        glare.style.transform = `translate(${(px * 44).toFixed(1)}px, ${(py * 34).toFixed(1)}px)`;
+      };
+      stage.onpointerleave = () => {
+        card.classList.remove('is-track');
+        card.style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)';
+        glare.style.transform = 'translate(0, 0)';
+      };
+    }
+  },
+
+  // 04 Cart Badge
+  {
+    id: 'cart-badge', num: '04', cat: 'layout', name: 'Cart Badge', cn: '购物车角标弹跳',
+    html: `<div class="c04-row" id="c04Row">
+      <div class="c04-bag" id="c04Bag" title="点击清零">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        <span class="c04-num" id="c04Num">3</span>
+      </div>
+      <button class="c04-add" id="c04Add">+</button>
+    </div>`,
+    init(root) {
+      const row = root.querySelector('#c04Row');
+      const bag = root.querySelector('#c04Bag');
+      const num = root.querySelector('#c04Num');
+      const add = root.querySelector('#c04Add');
+      let count = 3;
+      add.onclick = () => {
+        const dot = document.createElement('span');
+        dot.className = 'c04-fly';
+        dot.style.left = '76px'; dot.style.top = '20px';
+        row.appendChild(dot);
+        dot.animate([
+          { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+          { transform: 'translate(-28px, -24px) scale(1.2)', opacity: 1, offset: 0.5 },
+          { transform: 'translate(-52px, -4px) scale(0.4)', opacity: 0 }
+        ], { duration: 360, easing: 'cubic-bezier(0.22,1,0.36,1)' }).onfinish = () => {
+          dot.remove();
+          count++;
+          num.textContent = count;
+          bag.style.transform = 'scale(1.12) rotate(-6deg)';
+          num.style.transform = 'scale(1.38)';
+          setTimeout(() => { bag.style.transform = ''; num.style.transform = ''; }, 180);
+        };
+      };
+      bag.onclick = () => { count = 0; num.textContent = count; num.style.transform = 'scale(0.75)'; setTimeout(() => num.style.transform = '', 160); };
+    }
+  },
+
+  // 05 Plan Picker
+  {
+    id: 'plan-picker', num: '05', cat: 'layout', name: 'Plan Picker', cn: '套餐滑框选择器',
+    html: `<div class="p05-g" id="p05">
+      <div class="p05-hl" id="p05Hl"><i id="p05Ck">✓</i></div>
+      <button class="p05-c is-on" data-i="0"><b class="text-[11px] font-bold">Basic</b><span class="text-[9.5px] opacity-65">Free</span></button>
+      <button class="p05-c" data-i="1"><b class="text-[11px] font-bold">Pro</b><span class="text-[9.5px] opacity-65">$9/m</span></button>
+      <button class="p05-c" data-i="2"><b class="text-[11px] font-bold">Team</b><span class="text-[9.5px] opacity-65">$29/m</span></button>
+    </div>`,
+    init(root) {
+      const hl = root.querySelector('#p05Hl');
+      const ck = root.querySelector('#p05Ck');
+      const btns = [...root.querySelectorAll('.p05-c')];
+      btns.forEach((b, i) => b.onclick = () => {
+        hl.style.transform = `translateX(${i * 62}px)`;
+        ck.style.transform = 'scale(0.5)';
+        setTimeout(() => ck.style.transform = 'scale(1)', 140);
+        btns.forEach((x, j) => x.classList.toggle('is-on', j === i));
+      });
+    }
+  },
+
+  // 06 Haptic Dial
+  {
+    id: 'haptic-dial', num: '06', cat: 'control', name: 'Haptic Dial', cn: '精密阻尼旋钮（支持旋转拖拽）',
+    html: `<div class="h06-w" id="h06W">
+      <div class="h06-ticks" id="h06T">${Array.from({length:24},(_,i)=>`<b style="transform:rotate(${i*15}deg)"></b>`).join('')}</div>
+      <div class="h06-knob" id="h06K"><i></i><span id="h06V">40</span></div>
+    </div>`,
+    init(root) {
+      const wrap = root.querySelector('#h06W');
+      const knob = root.querySelector('#h06K');
+      const valEl = root.querySelector('#h06V');
+      const ticks = [...root.querySelectorAll('#h06T b')];
+      let step = 8; // 0..23
+      const renderDial = () => {
+        const deg = step * 15;
+        knob.style.transform = `rotate(${deg}deg)`;
+        valEl.style.transform = `rotate(${-deg}deg)`;
+        valEl.textContent = Math.round((step / 23) * 100);
+        ticks.forEach((t, i) => t.classList.toggle('is-lit', i <= step));
+      };
+      renderDial();
+      const angleToStep = (e) => {
+        const r = wrap.getBoundingClientRect();
+        const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        let deg = Math.atan2(e.clientY - cy, e.clientX - cx) * 180 / Math.PI + 90;
+        if (deg < 0) deg += 360;
+        return Math.round(deg / 15) % 24;
+      };
+      wrap.onpointerdown = (e) => {
+        wrap.setPointerCapture(e.pointerId);
+        knob.classList.add('is-drag');
+        step = angleToStep(e); renderDial();
+        wrap.onpointermove = (ev) => { step = angleToStep(ev); renderDial(); };
+        wrap.onpointerup = wrap.onpointercancel = () => { knob.classList.remove('is-drag'); wrap.onpointermove = null; };
+      };
+    }
+  },
+
+  // 07 Liquid Tab Pill
+  {
+    id: 'liquid-tab-pill', num: '07', cat: 'layout', name: 'Liquid Tab Pill', cn: '液态粘滞导航栏',
+    html: `<div class="l07-bar" id="l07">
+      <div class="l07-p" id="l07P"></div>
+      <button class="is-on" data-i="0">●</button>
+      <button data-i="1">◆</button>
+      <button data-i="2">▲</button>
+    </div>`,
+    init(root) {
+      const pill = root.querySelector('#l07P');
+      const btns = [...root.querySelectorAll('button')];
+      let cur = 0;
+      btns.forEach((b, i) => b.onclick = () => {
+        if (i === cur) return;
+        const dist = Math.abs(i - cur);
+        const x = i * 50;
+        pill.style.transform = `translateX(${x}px) scaleX(${1 + dist * 0.24}) scaleY(0.84)`;
+        setTimeout(() => { pill.style.transform = `translateX(${x}px) scaleX(1) scaleY(1)`; }, 150);
+        btns.forEach((x, j) => x.classList.toggle('is-on', j === i));
+        cur = i;
+      });
+    }
+  },
+
+  // 08 Magnetic Dock
+  {
+    id: 'magnetic-dock', num: '08', cat: 'control', name: 'Magnetic Dock', cn: '桌面磁吸放大底栏',
+    html: `<div class="m08-bar" id="m08">
+      <i>⌘</i><i>✦</i><i>◎</i><i>⚡</i><i>★</i>
+    </div>`,
+    init(root) {
+      const bar = root.querySelector('#m08');
+      const icons = [...bar.querySelectorAll('i')];
+      bar.onpointermove = (e) => {
+        bar.classList.add('is-track');
+        let best = -1, bestD = 999;
+        icons.forEach((ic, idx) => {
+          const r = ic.getBoundingClientRect();
+          const cx = r.left + r.width / 2;
+          const d = Math.abs(e.clientX - cx);
+          if (d < bestD) { bestD = d; best = idx; }
+          const inf = Math.exp(-(d * d) / (2 * 34 * 34));
+          const scale = 1 + inf * 0.54;
+          const ty = -inf * 9;
+          ic.style.transform = `translateY(${ty.toFixed(1)}px) scale(${scale.toFixed(3)})`;
+        });
+        icons.forEach((ic, idx) => ic.classList.toggle('is-hot', idx === best && bestD < 28));
+      };
+      bar.onpointerleave = () => {
+        bar.classList.remove('is-track');
+        icons.forEach(ic => { ic.style.transform = 'translateY(0) scale(1)'; ic.classList.remove('is-hot'); });
+      };
+    }
+  },
+
+  // 09 Thought Pill
+  {
+    id: 'thought-pill', num: '09', cat: 'ai', name: 'Thought Pill', cn: 'AI 思考流光胶囊',
+    html: `<div class="a09-wrap" id="a09">
+      <div class="a09-in">
+        <span class="a09-dot"></span>
+        <div class="a09-vp">
+          <div class="a09-tr" id="a09Tr">
+            <span>Reading tokens...</span>
+            <span>Composing UI...</span>
+            <span>✓ 3 screens ready</span>
+          </div>
+        </div>
+      </div>
+    </div>`,
+    init(root) {
+      const wrap = root.querySelector('#a09');
+      const tr = root.querySelector('#a09Tr');
+      let step = 0;
+      const next = () => { step = (step + 1) % 3; tr.style.transform = `translateY(${-step * 18}px)`; };
+      wrap.onclick = next;
+      setInterval(next, 2200);
+    }
+  },
+
+  // 10 Segmented Progress
+  {
+    id: 'segmented-progress', num: '10', cat: 'ai', name: 'Segmented Progress', cn: '分段步进进度条',
+    html: `<div class="flex flex-col items-center gap-3">
+      <div class="w-[204px] flex items-center justify-between text-[11px]">
+        <span id="s10Lbl" class="font-semibold">步骤 2/4 · 编译资源</span>
+        <span id="s10Pct" class="font-mono opacity-60">50%</span>
+      </div>
+      <div class="s10-bar" id="s10Bar">
+        <div class="s10-seg" data-i="0"><div class="s10-fill"></div></div>
+        <div class="s10-seg" data-i="1"><div class="s10-fill"></div></div>
+        <div class="s10-seg" data-i="2"><div class="s10-fill"></div></div>
+        <div class="s10-seg" data-i="3"><div class="s10-fill"></div></div>
+      </div>
+      <button id="s10Next" class="h-6 px-3 rounded-full bg-[var(--s-surface)] border border-[var(--s-border)] text-[10.5px] font-semibold cursor-pointer hover:border-[var(--s-border-strong)] active:scale-95 transition">推进下一阶段 →</button>
+    </div>`,
+    init(root) {
+      const segs = [...root.querySelectorAll('.s10-seg')];
+      const lbl = root.querySelector('#s10Lbl');
+      const pct = root.querySelector('#s10Pct');
+      const names = ['解析依赖', '编译资源', '优化产物', '部署完成 ✓'];
+      let cur = 1;
+      const sync = () => {
+        segs.forEach((s, i) => {
+          // the last filled segment (the leading edge) is the one that flows
+          s.classList.toggle('is-cur', i === cur);
+          s.querySelector('.s10-fill').style.transform = `scaleX(${i <= cur ? 1 : 0})`;
+        });
+        lbl.textContent = `步骤 ${cur + 1}/4 · ${names[cur]}`;
+        pct.textContent = `${(cur + 1) * 25}%`;
+      };
+      sync();
+      segs.forEach((s, i) => s.onclick = () => { cur = i; sync(); });
+      root.querySelector('#s10Next').onclick = () => { cur = (cur + 1) % 4; sync(); };
+    }
+  },
+
+  // 11 Inertia Wheel (3D)
+  {
+    id: 'inertia-wheel', num: '11', cat: 'control', name: 'Inertia Wheel', cn: '3D 惯性滚轮（拖拽/滚轮）',
+    html: `<div class="i11-vp" id="i11Vp">
+      <div class="i11-hl"></div>
+      <div class="i11-ring" id="i11Ring"></div>
+    </div>`,
+    init(root) {
+      const vp = root.querySelector('#i11Vp');
+      const ring = root.querySelector('#i11Ring');
+      const vals = ['30 fps', '60 fps', '90 fps', '120 fps', '144 fps', '240 fps', 'Auto'];
+      const els = vals.map(v => {
+        const d = document.createElement('div');
+        d.className = 'i11-it'; d.textContent = v; ring.appendChild(d); return d;
+      });
+      let pos = 3, vel = 0, dragging = false, lastY = 0, raf;
+      const render = () => {
+        els.forEach((el, i) => {
+          const diff = i - pos;
+          const ang = diff * 26;
+          const rad = ang * Math.PI / 180;
+          const y = Math.sin(rad) * 58;
+          const z = (Math.cos(rad) - 1) * 58;
+          const op = Math.max(0, 1 - Math.abs(diff) * 0.34);
+          el.style.transform = `translate3d(0, ${y.toFixed(1)}px, ${z.toFixed(1)}px) rotateX(${(-ang).toFixed(1)}deg)`;
+          el.style.opacity = op.toFixed(2);
+        });
+      };
+      render();
+      const loop = () => {
+        if (!dragging) {
+          pos += vel;
+          vel *= 0.9;
+          const target = Math.max(0, Math.min(vals.length - 1, Math.round(pos)));
+          pos += (target - pos) * 0.16;
+          if (Math.abs(vel) < 0.002 && Math.abs(target - pos) < 0.004) {
+            pos = target; vel = 0; render(); return;
+          }
+        }
+        render();
+        raf = requestAnimationFrame(loop);
+      };
+      vp.onpointerdown = (e) => {
+        vp.setPointerCapture(e.pointerId); dragging = true; lastY = e.clientY; vel = 0;
+        cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+        vp.onpointermove = (ev) => {
+          const dy = ev.clientY - lastY; lastY = ev.clientY;
+          const delta = -dy / 28;
+          pos = Math.max(-0.6, Math.min(vals.length - 0.4, pos + delta));
+          vel = delta * 0.85;
+        };
+        vp.onpointerup = vp.onpointercancel = () => { dragging = false; vp.onpointermove = null; };
+      };
+      vp.onwheel = (e) => {
+        e.preventDefault();
+        vel += Math.sign(e.deltaY) * 0.18;
+        cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+      };
+    }
+  },
+
+  // 12 Liquid Gooey FAB
+  {
+    id: 'liquid-gooey-fab', num: '12', cat: 'control', name: 'Liquid Gooey FAB', cn: '水银液态融球展开',
+    html: `<div class="g12-stage" id="g12">
+      <button class="g12-sub" data-i="0" title="笔记">✎</button>
+      <button class="g12-sub" data-i="1" title="截图">⌖</button>
+      <button class="g12-sub" data-i="2" title="传输">⇄</button>
+      <button class="g12-main" id="g12Main">+</button>
+    </div>`,
+    init(root) {
+      const stage = root.querySelector('#g12');
+      root.querySelector('#g12Main').onclick = () => stage.classList.toggle('is-open');
+      root.querySelectorAll('.g12-sub').forEach(b => b.onclick = () => {
+        stage.classList.remove('is-open');
+        toast(`触发快捷操作：${b.title}`);
+      });
+    }
+  },
+
+  // 13 Pixel Dissolve
+  {
+    id: 'pixel-dissolve', num: '13', cat: 'ai', name: 'Pixel Dissolve', cn: '像素粒子消散确认',
+    html: `<div class="p13-wrap" id="p13W">
+      <canvas class="p13-cv" id="p13Cv" width="196" height="112"></canvas>
+      <button class="p13-btn" id="p13Btn">销毁临时密钥</button>
+      <div class="p13-done" id="p13Done">
+        <span class="text-[var(--s-ok)]">✓ 已彻底销毁</span>
+        <button id="p13Re" class="text-[10.5px] underline opacity-70 cursor-pointer border-0 bg-transparent text-inherit">重播</button>
+      </div>
+    </div>`,
+    init(root) {
+      const btn = root.querySelector('#p13Btn');
+      const cv = root.querySelector('#p13Cv');
+      const done = root.querySelector('#p13Done');
+      const re = root.querySelector('#p13Re');
+      const ctx = cv.getContext('2d');
+      btn.onclick = () => {
+        const fg = getComputedStyle(btn).backgroundColor;
+        btn.style.opacity = '0'; btn.style.pointerEvents = 'none';
+        const parts = [];
+        for (let x = 44; x < 152; x += 4) {
+          for (let y = 38; y < 74; y += 4) {
+            parts.push({
+              x, y,
+              vx: (Math.random() - 0.2) * 2.8,
+              vy: -Math.random() * 2.6 - 0.4,
+              life: 1,
+              decay: 0.018 + Math.random() * 0.02,
+              s: 2 + Math.random() * 2
+            });
+          }
+        }
+        const anim = () => {
+          ctx.clearRect(0, 0, cv.width, cv.height);
+          let alive = 0;
+          parts.forEach(p => {
+            if (p.life <= 0) return;
+            alive++;
+            p.x += p.vx; p.y += p.vy; p.vy += 0.04; p.life -= p.decay;
+            ctx.globalAlpha = Math.max(0, p.life);
+            ctx.fillStyle = fg;
+            ctx.fillRect(p.x, p.y, p.s, p.s);
+          });
+          if (alive > 0) requestAnimationFrame(anim);
+          else done.classList.add('is-show');
+        };
+        requestAnimationFrame(anim);
+      };
+      re.onclick = () => {
+        done.classList.remove('is-show');
+        btn.style.opacity = '1'; btn.style.pointerEvents = 'auto';
+      };
+    }
+  },
+
+  // 14 Hold Biometric Ring
+  {
+    id: 'hold-biometric-ring', num: '14', cat: 'control', name: 'Hold Biometric Ring', cn: '长按充能确认环',
+    html: `<div class="flex flex-col items-center gap-1.5">
+      <button class="b14-btn" id="b14">
+        <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 80 80">
+          <circle cx="40" cy="40" r="34" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="3.5"/>
+          <circle id="b14Arc" cx="40" cy="40" r="34" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="213.6"/>
+        </svg>
+        <div class="b14-core" id="b14Core">
+          <svg id="b14Ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 11c0 3.5-1.5 6.5-4 8"/><path d="M16 11a4 4 0 0 0-8 0c0 2.5-.8 4.8-2 6.5"/><path d="M20 11a8 8 0 0 0-16 0c0 1.5-.3 3-.8 4.2"/><path d="M12 11v4a5 5 0 0 1-1.5 3.6"/></svg>
+        </div>
+      </button>
+      <span id="b14Tx" class="text-[10.5px] opacity-55">长按解锁授权</span>
+    </div>`,
+    init(root) {
+      const btn = root.querySelector('#b14');
+      const arc = root.querySelector('#b14Arc');
+      const ic = root.querySelector('#b14Ic');
+      const tx = root.querySelector('#b14Tx');
+      const C = 213.6;
+      let p = 0, holding = false, done = false, raf;
+      const tick = () => {
+        if (done) return;
+        p = holding ? Math.min(1, p + 0.025) : Math.max(0, p - 0.06);
+        arc.style.strokeDashoffset = (C * (1 - p)).toFixed(2);
+        arc.style.stroke = p > 0.85 ? '#10b981' : 'currentColor';
+        if (p >= 1) {
+          done = true; btn.classList.remove('is-hold'); btn.classList.add('is-done');
+          ic.innerHTML = `<path d="M5 13l4 4L19 7" stroke-width="2.6"/>`;
+          tx.textContent = '✓ 已验证通过';
+          setTimeout(() => {
+            done = false; p = 0; arc.style.strokeDashoffset = C; arc.style.stroke = 'currentColor';
+            btn.classList.remove('is-done');
+            ic.innerHTML = `<path d="M12 11c0 3.5-1.5 6.5-4 8"/><path d="M16 11a4 4 0 0 0-8 0c0 2.5-.8 4.8-2 6.5"/><path d="M20 11a8 8 0 0 0-16 0c0 1.5-.3 3-.8 4.2"/><path d="M12 11v4a5 5 0 0 1-1.5 3.6"/>`;
+            tx.textContent = '长按解锁授权';
+          }, 1500);
+          return;
+        }
+        if (holding || p > 0) raf = requestAnimationFrame(tick);
+      };
+      btn.onpointerdown = (e) => { if (done) return; btn.setPointerCapture(e.pointerId); holding = true; btn.classList.add('is-hold'); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); };
+      btn.onpointerup = btn.onpointercancel = () => { holding = false; btn.classList.remove('is-hold'); };
+    }
+  }
+];
+
+/* ================= Global Gallery with Real FLIP Flow ================= */
+const grid = document.getElementById('grid');
+const cardMap = new Map();
+let currentCat = 'all', currentQuery = '';
+
+// Mount all 14 cards once so their internal states & listeners stay alive
+DEMOS.forEach(d => {
+  const card = document.createElement('article');
+  card.className = 'mcard';
+  card.dataset.id = d.id;
+  card.innerHTML = `
+    <div class="mcard-stage">
+      <span class="absolute top-3 left-3.5 text-[11px] font-mono font-semibold opacity-30 select-none">${d.num}</span>
+      <button class="mcard-th absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-white/[0.07] hover:bg-white/[0.16] text-xs grid place-items-center cursor-pointer" title="切换单卡明暗舞台">☀</button>
+      <div class="stage-host w-full h-full grid place-items-center px-3">${d.html}</div>
+    </div>
+    <div class="px-4 py-3 flex items-center justify-between gap-2 border-t border-white/[0.06]">
+      <div class="min-w-0">
+        <div class="text-[13px] font-semibold text-zinc-100 truncate">${d.name}</div>
+        <div class="text-[11px] text-zinc-500 truncate">${d.cn}</div>
+      </div>
+      <button class="code-btn h-7 px-2.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.13] border border-white/[0.07] text-zinc-300 text-[11px] font-mono transition cursor-pointer shrink-0">&lt;/&gt;</button>
+    </div>
+  `;
+  cardMap.set(d.id, card);
+  grid.appendChild(card);
+  d.init(card.querySelector('.stage-host'));
+});
+
+function flipFilter() {
+  const gRect = grid.getBoundingClientRect();
+  const visibleNow = [...grid.querySelectorAll(':scope > .mcard:not(.is-leaving)')];
+  const firstRects = new Map();
+  visibleNow.forEach(el => firstRects.set(el.dataset.id, el.getBoundingClientRect()));
+
+  const q = currentQuery.trim().toLowerCase();
+  const nextList = DEMOS.filter(d => {
+    const matchCat = currentCat === 'all' || d.cat === currentCat;
+    return matchCat && (!q || d.name.toLowerCase().includes(q) || d.cn.includes(q));
+  });
+  const nextIds = new Set(nextList.map(d => d.id));
+
+  // Spawn leaving clones so exiting cards smoothly flow & fade out at their exact previous spot
+  visibleNow.forEach(el => {
+    if (!nextIds.has(el.dataset.id)) {
+      const r = firstRects.get(el.dataset.id);
+      const clone = el.cloneNode(true);
+      clone.style.left = (r.left - gRect.left) + 'px';
+      clone.style.top = (r.top - gRect.top) + 'px';
+      clone.style.width = r.width + 'px';
+      clone.style.height = r.height + 'px';
+      clone.style.position = 'absolute';
+      clone.style.pointerEvents = 'none';
+      grid.appendChild(clone);
+      requestAnimationFrame(() => clone.classList.add('is-leaving'));
+      setTimeout(() => clone.remove(), 440);
+      el.remove();
+    }
+  });
+
+  // Append matched cards in order
+  nextList.forEach(d => grid.appendChild(cardMap.get(d.id)));
+
+  // FLIP remaining & entering cards
+  nextList.forEach(d => {
+    const el = cardMap.get(d.id);
+    const last = el.getBoundingClientRect();
+    const first = firstRects.get(d.id);
+    if (first) {
+      const dx = first.left - last.left;
+      const dy = first.top - last.top;
+      if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+        el.style.transition = 'none';
+        el.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+        requestAnimationFrame(() => {
+          el.style.transition = 'transform .56s cubic-bezier(0.22, 1, 0.36, 1)';
+          el.style.transform = 'translate3d(0, 0, 0)';
+        });
+      }
+    } else {
+      el.style.transition = 'none';
+      el.style.opacity = '0';
+      el.style.transform = 'scale(0.88) translateY(14px)';
+      el.style.filter = 'blur(6px)';
+      requestAnimationFrame(() => {
+        el.style.transition = 'transform .5s cubic-bezier(0.22, 1, 0.36, 1), opacity .36s ease, filter .36s ease';
+        el.style.opacity = '1';
+        el.style.transform = 'scale(1) translateY(0)';
+        el.style.filter = 'blur(0)';
+      });
+    }
+  });
+}
+
+document.getElementById('catBar').onclick = (e) => {
+  const btn = e.target.closest('.mcat');
+  if (!btn) return;
+  document.querySelectorAll('.mcat').forEach(b => b.classList.remove('is-on'));
+  btn.classList.add('is-on');
+  currentCat = btn.dataset.cat;
+  flipFilter();
+};
+document.getElementById('searchInput').oninput = (e) => {
+  currentQuery = e.target.value;
+  flipFilter();
+};
+document.getElementById('closeModalBtn').onclick = () => {
+  const m = document.getElementById('codeModal');
+  m.classList.add('hidden'); m.classList.remove('flex');
+};
+document.getElementById('codeModal').onclick = (e) => {
+  if (e.target.id === 'codeModal') document.getElementById('closeModalBtn').click();
+};
+document.getElementById('copyCodeBtn').onclick = () => {
+  navigator.clipboard.writeText(document.getElementById('modalCode').textContent);
+  toast('已复制独立源码');
+};
+</script>
+</body>
+</html>
