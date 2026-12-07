@@ -127,6 +127,11 @@ export function LibraryView({
     }
   }, [cols]);
 
+  // ice is a full-bleed glass family: its components only read well in the
+  // master-detail stage, so the family pins the split view and hides others.
+  const lockedSplit = style === 'ice';
+  const viewMode: ViewMode = lockedSplit ? 'split' : view;
+
   const demos = useMemo(() => demosOfStyle(style), [style]);
   const total = countOfStyle(style);
   const sectionMeta = sectionsOfStyle(style).find((s) => s.key === section) ?? null;
@@ -173,7 +178,7 @@ export function LibraryView({
             )}
           </label>
 
-          {view === 'grid' && (
+          {viewMode === 'grid' && (
             <div className="cols-switch" role="group" aria-label="每行列数">
               {GRID_COLS.map((n) => (
                 <button
@@ -190,6 +195,7 @@ export function LibraryView({
             </div>
           )}
 
+          {!lockedSplit && (
           <div className="view-switch" role="group" aria-label="视图方式">
             <button
               type="button"
@@ -219,6 +225,7 @@ export function LibraryView({
               <Rows3 size={15} aria-hidden />
             </button>
           </div>
+          )}
         </div>
       </header>
 
@@ -226,7 +233,9 @@ export function LibraryView({
         <span className="chip mono">
           {list.length} / {sectionMeta?.count ?? total}
         </span>
-        <span className="library-hint">点击组件直接交互 · 舞台右上角切换明暗与重播</span>
+        <span className="library-hint">
+          {lockedSplit ? '冰蓝家族使用主从预览 · 左侧挑选，右侧直接交互' : '点击组件直接交互 · 舞台右上角切换明暗与重播'}
+        </span>
       </div>
 
       {total === 0 ? (
@@ -241,7 +250,7 @@ export function LibraryView({
             清空搜索
           </button>
         </div>
-      ) : view === 'grid' ? (
+      ) : viewMode === 'grid' ? (
         <div className="mgrid mgrid-fixed" style={{ '--grid-cols': cols } as React.CSSProperties}>
           {list.map((demo) => (
             <MotionCard
@@ -254,7 +263,7 @@ export function LibraryView({
             />
           ))}
         </div>
-      ) : view === 'list' ? (
+      ) : viewMode === 'list' ? (
         <div className="mlist" role="list">
           {list.map((demo) => {
             const isSel = selected.includes(demo.slug);
