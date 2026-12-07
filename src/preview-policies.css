@@ -37,6 +37,11 @@
 .split-stage [data-ice-wide] .acc-wrap > .acc-item {
   align-self: stretch;
 }
+/* pricing plans: the plan-card copy lost its own padding upstream, so title
+   and button hug the shell's rounded edge once the columns widen */
+.split-stage [data-ice-wide].price-wrap .plan-card {
+  padding: 22px 20px 18px;
+}
 
 /* Full-stage tables size to their content, so on a narrow stacked stage they
    would spill past the host; keep them inside it (their cells wrap, and the
