@@ -33,10 +33,9 @@ function buildSvg(root: HTMLElement, rules: string, crop: FilmCrop, scoped: bool
   const w = root.offsetWidth + crop.left + crop.right;
   const h = root.offsetHeight + crop.top + crop.bottom;
   // an external SVG must be well-formed: comments and a stray `</style>` would
-  // end the style element early.
-  // A bare declaration before the first rule makes the browser drop every
-  // rule after it, so the font default goes on the frame element instead
-  // The page's variables (fonts, text colour) are not in the image, and colours
+  // end the style element early. A bare declaration before the first rule
+  // makes the browser drop every rule after it, so the font default goes on
+  // the frame element instead. The page's variables (fonts, text colour) are not in the image, and colours
   // baked into the copy's style attributes resolve against them: they are
   // pinned here, keyed like the rest so the demo's own rules still win.
   const base =
