@@ -198,13 +198,12 @@ function SplitBody({
           );
         })}
       </div>
-      {/* keyed by slug so switching demos remounts to a clean stage state */}
+      {/* keyed by slug so switching demos unmounts the old host (its effect
+          cleanup clears the demo root) and remounts into a clean stage */}
       {splitDemo && (
-        <SplitPreview
-          key={splitDemo.slug}
-          demo={splitDemo}
-          onOpenDetail={onOpenDetail}
-        />
+        <div key={splitDemo.slug} className="split-key" style={{ display: 'contents' }}>
+          <SplitPreview demo={splitDemo} onOpenDetail={onOpenDetail} />
+        </div>
       )}
     </div>
   );
