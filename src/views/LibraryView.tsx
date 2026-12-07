@@ -2,6 +2,8 @@ import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useSta
 import { Search, X, CheckSquare, Download, Package, LayoutGrid, List, Rows3, Check, Plus, FileCode2, Sparkles, RotateCw, Sun, Moon } from 'lucide-react';
 import { STYLES, countOfStyle, demosOfStyle, searchText, sectionsOfStyle, type Demo, type DemoSection, type StyleKey } from '../data';
 import { MotionCard } from '../components/MotionCard';
+import { ListPreview } from '../components/ListPreview';
+import { SplitThumb } from '../components/SplitThumb';
 import { Segmented } from '../components/ui';
 import { collectionToMarkdown, demoToMarkdown } from '../lib/exporters';
 import { downloadFile } from '../lib/clipboard';
@@ -168,6 +170,7 @@ function SplitBody({
                 onClick={() => setSplitSlug(demo.slug)}
                 aria-current={active}
               >
+                <SplitThumb demo={demo} />
                 <span className="split-item-num">{demo.num}</span>
                 <span className="split-item-text">
                   <b>{demo.cn}</b>
@@ -408,6 +411,7 @@ const LibraryResults = memo(function LibraryResults({
                 className={`mlist-row${isSel ? ' is-selected' : ''}`}
                 data-slug={demo.slug}
               >
+                <ListPreview demo={demo} onOpenDetail={onOpenDetail} />
                 <span className="mlist-code">{demo.code}</span>
                 <button
                   type="button"

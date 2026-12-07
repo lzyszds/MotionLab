@@ -95,6 +95,14 @@ export function mountDemo(host: HTMLElement, demo: Demo): () => void {
   return () => clearMount(host);
 }
 
+/** Static rendering for thumbnails: the demo markup and CSS, no init. The
+    root and its overlays are left in place; the caller crops the root. */
+export function staticDemo(host: HTMLElement, demo: Demo) {
+  injectDemoCss(demo);
+  host.innerHTML = demo.html;
+  markDemoRoot(host);
+}
+
 /** Re-run a demo from scratch (fresh DOM) — used by the replay button. */
 export function replayDemo(host: HTMLElement | null, demo: Demo) {
   if (!host) return;
