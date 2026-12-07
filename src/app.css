@@ -733,6 +733,8 @@
 }
 /* fixed column count chosen by the user (--grid-cols set inline) */
 .mgrid-fixed { grid-template-columns: repeat(var(--grid-cols, 4), minmax(0, 1fr)); }
+/* stale results still on screen while the deferred search lands */
+.mgrid.is-pending { opacity: 0.6; }
 
 /* ---------------- List view ---------------- */
 
