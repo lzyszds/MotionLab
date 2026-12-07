@@ -25,9 +25,27 @@
   --muted: #767b87;
   --line: rgba(15, 20, 34, 0.09);
   --line-strong: rgba(15, 20, 34, 0.16);
-  --shadow-sm: 0 1px 2px rgba(15, 20, 34, 0.05);
-  --shadow-md: 0 14px 32px -18px rgba(15, 20, 34, 0.28), 0 2px 4px rgba(15, 20, 34, 0.04);
-  --shadow-lg: 0 32px 64px -32px rgba(15, 20, 34, 0.42);
+  --ml-shadow-1: 0 1px 2px rgba(15, 20, 34, 0.06);
+  --ml-shadow-2: 0 18px 40px -20px rgba(15, 20, 34, 0.30), 0 2px 4px rgba(15, 20, 34, 0.05);
+  --ml-shadow-3: 0 40px 80px -36px rgba(15, 20, 34, 0.42);
+  --shadow-sm: var(--ml-shadow-1);
+  --shadow-md: var(--ml-shadow-2);
+  --shadow-lg: var(--ml-shadow-3);
+
+  /* Glass shell — frosted surfaces shared by every family. The family blocks
+     below swap the tint, accent and canvas; the structure stays identical. */
+  --ml-glass: rgba(255, 255, 255, 0.6);
+  --ml-glass-strong: rgba(255, 255, 255, 0.84);
+  --ml-glass-fallback: #f3f5f9;
+  --ml-blur: 18px;
+  --ml-sat: 140%;
+  --ml-edge: rgba(255, 255, 255, 0.72);
+  --ml-edge-line: rgba(15, 20, 34, 0.08);
+  --ml-edge-glow: rgba(56, 189, 248, 0.85);
+  --ml-track: rgba(17, 18, 22, 0.06);
+  --ml-glow: rgba(56, 189, 248, 0.16);
+  --ml-sheen: rgba(255, 255, 255, 0.6);
+  --ml-scrim: rgba(9, 12, 20, 0.32);
 
   /* Stage (demo canvas) — stays dark even in light mode for craft */
   --stage-bg: #0d0d0f;
@@ -53,6 +71,7 @@
   --radius-1: 10px;
   --radius-2: 14px;
   --radius-3: 20px;
+  --radius-4: 26px;
   --radius-pill: 999px;
 
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Helvetica Neue', sans-serif;
@@ -69,9 +88,22 @@
     --muted: #8b8f9c;
     --line: rgba(255, 255, 255, 0.08);
     --line-strong: rgba(255, 255, 255, 0.16);
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
-    --shadow-md: 0 18px 40px -20px rgba(0, 0, 0, 0.7), 0 2px 4px rgba(0, 0, 0, 0.3);
-    --shadow-lg: 0 40px 80px -40px rgba(0, 0, 0, 0.85);
+  --shadow-sm: var(--ml-shadow-1);
+    --shadow-md: var(--ml-shadow-2);
+    --shadow-lg: var(--ml-shadow-3);
+    --ml-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --ml-shadow-2: 0 18px 40px -20px rgba(0, 0, 0, 0.7), 0 2px 4px rgba(0, 0, 0, 0.3);
+    --ml-shadow-3: 0 40px 80px -40px rgba(0, 0, 0, 0.85);
+    --ml-glass: rgba(22, 23, 27, 0.6);
+    --ml-glass-strong: rgba(28, 29, 34, 0.86);
+    --ml-glass-fallback: #17181c;
+    --ml-edge: rgba(255, 255, 255, 0.12);
+    --ml-edge-line: rgba(255, 255, 255, 0.08);
+    --ml-edge-glow: rgba(170, 184, 210, 0.55);
+    --ml-track: rgba(255, 255, 255, 0.07);
+    --ml-glow: rgba(120, 140, 175, 0.16);
+    --ml-sheen: rgba(255, 255, 255, 0.1);
+    --ml-scrim: rgba(0, 0, 0, 0.42);
     --accent: #8a97ff;
     --accent-ink: #0b0b12;
   }
@@ -86,11 +118,367 @@
   --muted: #8b8f9c;
   --line: rgba(255, 255, 255, 0.08);
   --line-strong: rgba(255, 255, 255, 0.16);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
-  --shadow-md: 0 18px 40px -20px rgba(0, 0, 0, 0.7), 0 2px 4px rgba(0, 0, 0, 0.3);
-  --shadow-lg: 0 40px 80px -40px rgba(0, 0, 0, 0.85);
+  --shadow-sm: var(--ml-shadow-1);
+  --shadow-md: var(--ml-shadow-2);
+  --shadow-lg: var(--ml-shadow-3);
+  --ml-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --ml-shadow-2: 0 18px 40px -20px rgba(0, 0, 0, 0.7), 0 2px 4px rgba(0, 0, 0, 0.3);
+  --ml-shadow-3: 0 40px 80px -40px rgba(0, 0, 0, 0.85);
+  --ml-glass: rgba(22, 23, 27, 0.6);
+  --ml-glass-strong: rgba(28, 29, 34, 0.86);
+  --ml-glass-fallback: #17181c;
+  --ml-edge: rgba(255, 255, 255, 0.12);
+  --ml-edge-line: rgba(255, 255, 255, 0.08);
+  --ml-edge-glow: rgba(170, 184, 210, 0.55);
+  --ml-track: rgba(255, 255, 255, 0.07);
+  --ml-glow: rgba(120, 140, 175, 0.16);
+  --ml-sheen: rgba(255, 255, 255, 0.1);
+  --ml-scrim: rgba(0, 0, 0, 0.42);
   --accent: #8a97ff;
   --accent-ink: #0b0b12;
+}
+
+/* ---------------- Family skins ----------------
+   The same glass structure in three palettes. Text contrast verified on the
+   glass surface: studio ink/muted 17.6:1 / 4.9:1, macaron 16.4:1 / 4.97:1,
+   ice 16.4:1 / 5.15:1 (light); dark variants all ≥ 5.5:1. */
+:root[data-style='studio'] {
+  --paper: #eef0f4;
+  --panel: #f5f7fa;
+  --panel-solid: #fbfcfe;
+  --ink: #111216;
+  --ink-soft: #41454f;
+  --muted: #6b7080;
+  --line: rgba(15, 20, 34, 0.1);
+  --line-strong: rgba(15, 20, 34, 0.18);
+  --accent: #202127;
+  --accent-ink: #ffffff;
+  --ml-glass: rgba(255, 255, 255, 0.62);
+  --ml-glass-strong: rgba(255, 255, 255, 0.86);
+  --ml-glass-fallback: #f3f5f9;
+  --ml-edge: rgba(255, 255, 255, 0.72);
+  --ml-edge-line: rgba(15, 20, 34, 0.08);
+  --ml-edge-glow: rgba(150, 160, 180, 0.75);
+  --ml-track: rgba(17, 18, 22, 0.06);
+  --ml-glow: rgba(160, 172, 196, 0.18);
+  --ml-sheen: rgba(255, 255, 255, 0.6);
+}
+:root[data-style='macaron'] {
+  --paper: #f5efe7;
+  --panel: #faf5ee;
+  --panel-solid: #fffaf4;
+  --ink: #141518;
+  --ink-soft: #4b3f45;
+  --muted: #6a6a74;
+  --line: rgba(20, 21, 24, 0.1);
+  --line-strong: rgba(20, 21, 24, 0.18);
+  --accent: #9d3f77;
+  --accent-ink: #ffffff;
+  --ml-glass: rgba(255, 250, 244, 0.64);
+  --ml-glass-strong: rgba(255, 252, 247, 0.88);
+  --ml-glass-fallback: #faf5ee;
+  --ml-edge: rgba(255, 255, 255, 0.78);
+  --ml-edge-line: rgba(20, 21, 24, 0.08);
+  --ml-edge-glow: rgba(244, 164, 196, 0.8);
+  --ml-track: rgba(20, 21, 24, 0.06);
+  --ml-glow: rgba(253, 214, 170, 0.28);
+  --ml-sheen: rgba(255, 255, 255, 0.55);
+}
+:root[data-style='ice'] {
+  --paper: #e9f1f9;
+  --panel: #f3f8fd;
+  --panel-solid: #ffffff;
+  --ink: #0f172a;
+  --ink-soft: #334155;
+  --muted: #5b6b7f;
+  --line: rgba(15, 23, 42, 0.08);
+  --line-strong: rgba(15, 23, 42, 0.15);
+  --accent: #0369a1;
+  --accent-ink: #ffffff;
+  --ml-glass: rgba(255, 255, 255, 0.56);
+  --ml-glass-strong: rgba(255, 255, 255, 0.84);
+  --ml-glass-fallback: #f2f7fc;
+  --ml-edge: rgba(255, 255, 255, 0.76);
+  --ml-edge-line: rgba(15, 23, 42, 0.08);
+  --ml-edge-glow: rgba(56, 189, 248, 0.85);
+  --ml-track: rgba(15, 23, 42, 0.06);
+  --ml-glow: rgba(56, 189, 248, 0.2);
+  --ml-sheen: rgba(255, 255, 255, 0.7);
+}
+
+/* dark skins: an explicit dark theme applies everywhere; the media query
+   adds the system-dark case only when the user hasn't chosen light. */
+/* dark skins: an explicit dark theme applies everywhere; the media query
+   adds the system-dark case only when the user hasn't chosen light. */
+:root[data-theme='dark'][data-style='studio'] {
+  --paper: #0b0c0f;
+  --panel: #121317;
+  --panel-solid: #18191e;
+  --ink: #f4f4f5;
+  --ink-soft: #c6c8cf;
+  --muted: #8b8f9c;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --accent: #d7dae3;
+  --accent-ink: #101114;
+  --ml-glass: rgba(23, 24, 28, 0.62);
+  --ml-glass-strong: rgba(28, 29, 34, 0.88);
+  --ml-glass-fallback: #17181c;
+  --ml-edge: rgba(255, 255, 255, 0.12);
+  --ml-edge-line: rgba(255, 255, 255, 0.08);
+  --ml-edge-glow: rgba(170, 184, 210, 0.5);
+  --ml-track: rgba(255, 255, 255, 0.07);
+  --ml-glow: rgba(120, 140, 175, 0.14);
+  --ml-sheen: rgba(255, 255, 255, 0.1);
+}
+:root[data-theme='dark'][data-style='macaron'] {
+  --paper: #17141a;
+  --panel: #1d191f;
+  --panel-solid: #241f27;
+  --ink: #f6f0f4;
+  --ink-soft: #d8c9d2;
+  --muted: #a89aa5;
+  --line: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  --accent: #f3b6d8;
+  --accent-ink: #2a121f;
+  --ml-glass: rgba(29, 25, 31, 0.66);
+  --ml-glass-strong: rgba(40, 34, 43, 0.9);
+  --ml-glass-fallback: #1d191f;
+  --ml-edge: rgba(255, 255, 255, 0.12);
+  --ml-edge-line: rgba(255, 255, 255, 0.1);
+  --ml-edge-glow: rgba(243, 182, 216, 0.5);
+  --ml-track: rgba(255, 255, 255, 0.08);
+  --ml-glow: rgba(221, 214, 254, 0.12);
+  --ml-sheen: rgba(255, 255, 255, 0.1);
+}
+:root[data-theme='dark'][data-style='ice'] {
+  --paper: #0a101c;
+  --panel: #0f1a2b;
+  --panel-solid: #142238;
+  --ink: #f1f5f9;
+  --ink-soft: #cbd5e1;
+  --muted: #94a3b8;
+  --line: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  --accent: #7dd3fc;
+  --accent-ink: #082f49;
+  --ml-glass: rgba(15, 26, 43, 0.68);
+  --ml-glass-strong: rgba(20, 34, 56, 0.9);
+  --ml-glass-fallback: #0f1a2b;
+  --ml-edge: rgba(255, 255, 255, 0.1);
+  --ml-edge-line: rgba(255, 255, 255, 0.09);
+  --ml-edge-glow: rgba(125, 211, 252, 0.7);
+  --ml-track: rgba(255, 255, 255, 0.08);
+  --ml-glow: rgba(56, 189, 248, 0.14);
+  --ml-sheen: rgba(255, 255, 255, 0.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light'])[data-style='studio'] {
+    --paper: #0b0c0f;
+    --panel: #121317;
+    --panel-solid: #18191e;
+    --ink: #f4f4f5;
+    --ink-soft: #c6c8cf;
+    --muted: #8b8f9c;
+    --line: rgba(255, 255, 255, 0.08);
+    --line-strong: rgba(255, 255, 255, 0.16);
+    --accent: #d7dae3;
+    --accent-ink: #101114;
+    --ml-glass: rgba(23, 24, 28, 0.62);
+    --ml-glass-strong: rgba(28, 29, 34, 0.88);
+    --ml-glass-fallback: #17181c;
+    --ml-edge: rgba(255, 255, 255, 0.12);
+    --ml-edge-line: rgba(255, 255, 255, 0.08);
+    --ml-edge-glow: rgba(170, 184, 210, 0.5);
+    --ml-track: rgba(255, 255, 255, 0.07);
+    --ml-glow: rgba(120, 140, 175, 0.14);
+    --ml-sheen: rgba(255, 255, 255, 0.1);
+  }
+  :root:not([data-theme='light'])[data-style='macaron'] {
+    --paper: #17141a;
+    --panel: #1d191f;
+    --panel-solid: #241f27;
+    --ink: #f6f0f4;
+    --ink-soft: #d8c9d2;
+    --muted: #a89aa5;
+    --line: rgba(255, 255, 255, 0.1);
+    --line-strong: rgba(255, 255, 255, 0.18);
+    --accent: #f3b6d8;
+    --accent-ink: #2a121f;
+    --ml-glass: rgba(29, 25, 31, 0.66);
+    --ml-glass-strong: rgba(40, 34, 43, 0.9);
+    --ml-glass-fallback: #1d191f;
+    --ml-edge: rgba(255, 255, 255, 0.12);
+    --ml-edge-line: rgba(255, 255, 255, 0.1);
+    --ml-edge-glow: rgba(243, 182, 216, 0.5);
+    --ml-track: rgba(255, 255, 255, 0.08);
+    --ml-glow: rgba(221, 214, 254, 0.12);
+    --ml-sheen: rgba(255, 255, 255, 0.1);
+  }
+  :root:not([data-theme='light'])[data-style='ice'] {
+    --paper: #0a101c;
+    --panel: #0f1a2b;
+    --panel-solid: #142238;
+    --ink: #f1f5f9;
+    --ink-soft: #cbd5e1;
+    --muted: #94a3b8;
+    --line: rgba(255, 255, 255, 0.1);
+    --line-strong: rgba(255, 255, 255, 0.18);
+    --accent: #7dd3fc;
+    --accent-ink: #082f49;
+    --ml-glass: rgba(15, 26, 43, 0.68);
+    --ml-glass-strong: rgba(20, 34, 56, 0.9);
+    --ml-glass-fallback: #0f1a2b;
+    --ml-edge: rgba(255, 255, 255, 0.1);
+    --ml-edge-line: rgba(255, 255, 255, 0.09);
+    --ml-edge-glow: rgba(125, 211, 252, 0.7);
+    --ml-track: rgba(255, 255, 255, 0.08);
+    --ml-glow: rgba(56, 189, 248, 0.14);
+    --ml-sheen: rgba(255, 255, 255, 0.08);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light'])[data-style='studio'] {
+    --ink: #f4f4f5;
+    --ink-soft: #c6c8cf;
+    --muted: #8b8f9c;
+    --accent: #d7dae3;
+    --accent-ink: #101114;
+    --ml-glass: rgba(23, 24, 28, 0.62);
+    --ml-glass-strong: rgba(28, 29, 34, 0.88);
+    --ml-glass-fallback: #17181c;
+    --ml-edge: rgba(255, 255, 255, 0.12);
+    --ml-edge-glow: rgba(170, 184, 210, 0.5);
+    --ml-track: rgba(255, 255, 255, 0.07);
+    --ml-glow: rgba(120, 140, 175, 0.16);
+    --ml-sheen: rgba(255, 255, 255, 0.1);
+  }
+  :root:not([data-theme='light'])[data-style='macaron'] {
+    --paper: #17141a;
+    --panel: #1d191f;
+    --panel-solid: #241f27;
+    --ink: #f6f0f4;
+    --ink-soft: #d8c9d2;
+    --muted: #a89aa5;
+    --line: rgba(255, 255, 255, 0.1);
+    --line-strong: rgba(255, 255, 255, 0.18);
+    --accent: #f3b6d8;
+    --accent-ink: #2a121f;
+    --ml-glass: rgba(29, 25, 31, 0.64);
+    --ml-glass-strong: rgba(40, 34, 43, 0.88);
+    --ml-glass-fallback: #1d191f;
+    --ml-edge: rgba(255, 255, 255, 0.12);
+    --ml-edge-glow: rgba(243, 182, 216, 0.5);
+    --ml-track: rgba(255, 255, 255, 0.08);
+    --ml-glow: rgba(221, 214, 254, 0.14);
+    --ml-sheen: rgba(255, 255, 255, 0.1);
+  }
+  :root:not([data-theme='light'])[data-style='ice'] {
+    --paper: #0a101c;
+    --panel: #0f1a2b;
+    --panel-solid: #142238;
+    --ink: #f1f5f9;
+    --ink-soft: #cbd5e1;
+    --muted: #94a3b8;
+    --line: rgba(255, 255, 255, 0.1);
+    --line-strong: rgba(255, 255, 255, 0.18);
+    --accent: #7dd3fc;
+    --accent-ink: #082f49;
+    --ml-glass: rgba(15, 26, 43, 0.64);
+    --ml-glass-strong: rgba(20, 34, 56, 0.88);
+    --ml-glass-fallback: #0f1a2b;
+    --ml-edge: rgba(255, 255, 255, 0.1);
+    --ml-edge-glow: rgba(125, 211, 252, 0.7);
+    --ml-track: rgba(255, 255, 255, 0.08);
+    --ml-glow: rgba(56, 189, 248, 0.14);
+    --ml-sheen: rgba(255, 255, 255, 0.08);
+  }
+}
+
+/* ---------------- Glass primitives ---------------- */
+
+.ml-glass {
+  position: relative;
+  background: var(--ml-glass);
+  border: 1px solid var(--ml-edge-line);
+  box-shadow: var(--ml-shadow-2), inset 0 1px 0 var(--ml-sheen);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .ml-glass {
+    -webkit-backdrop-filter: blur(var(--ml-blur)) saturate(var(--ml-sat));
+    backdrop-filter: blur(var(--ml-blur)) saturate(var(--ml-sat));
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .ml-glass {
+    background: var(--ml-glass-fallback);
+  }
+}
+.ml-glass-strong {
+  background: var(--ml-glass-strong);
+}
+
+/* Pointer-following 1px edge light. The delegated listener in App.tsx writes
+   --mx/--my on the [data-specular] element. */
+.ml-specular {
+  position: relative;
+}
+.ml-specular::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: radial-gradient(
+    220px circle at var(--mx, 50%) var(--my, -40px),
+    var(--ml-edge-glow),
+    transparent 68%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: var(--ml-hot, 0.55);
+  transition: opacity var(--dur-2) var(--ease);
+}
+
+/* Segmented track + spring thumb (cols / view / theme / tabs) */
+.ml-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: var(--radius-2);
+  background: var(--ml-track);
+  border: 1px solid var(--ml-edge-line);
+}
+.ml-glider {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: var(--ml-glider-w, 0px);
+  border-radius: calc(var(--radius-2) - 3px);
+  background: var(--ml-glass-strong);
+  border: 1px solid var(--ml-edge);
+  box-shadow: var(--ml-shadow-1), 0 6px 16px -8px color-mix(in oklab, var(--accent) 40%, transparent);
+  transform: translateX(var(--ml-glider-x, 0px));
+  transition: transform var(--dur-2) var(--spring), width var(--dur-2) var(--spring);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Shell buttons/chips must win over demo CSS that is injected globally
+   (e.g. demo `.btn:hover` has specificity 0,2,0 — the .ml-shell prefix lifts
+   our rules to 0,3,0 without renaming the primitives). */
+.ml-shell .btn {
+  border-radius: var(--radius-2);
+}
+.ml-shell .btn:hover {
+  transform: translateY(-1px);
 }
 
 *,
@@ -320,6 +708,14 @@ button {
 
 /* Reduced motion -------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
+  .ml-glider,
+  .ml-specular::before {
+    transition: none !important;
+  }
+  .ml-specular {
+    --mx: 50%;
+    --my: -40px;
+  }
   *,
   *::before,
   *::after {

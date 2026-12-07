@@ -76,6 +76,46 @@ export default function App() {
     setNav({ view: 'studio', section: null });
   }, [selected]);
 
+  // Specular edge light: one passive listener writes --mx/--my on whichever
+  // [data-specular] surface the pointer is over (rAF-throttled, fine pointers only).
+  useEffect(() => {
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    let raf = 0;
+    let el: HTMLElement | null = null;
+    let x = 0;
+    let y = 0;
+    const onMove = (e: PointerEvent) => {
+      const target = (e.target as Element | null)?.closest<HTMLElement>('[data-specular]') ?? null;
+      if (target !== el) {
+        if (el) el.style.setProperty('--ml-hot', '0.35');
+        el = target;
+        if (el) el.style.setProperty('--ml-hot', '1');
+      }
+      if (!el) return;
+      x = e.clientX;
+      y = e.clientY;
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        el.style.setProperty('--mx', `${x - r.left}px`);
+        el.style.setProperty('--my', `${y - r.top}px`);
+      });
+    };
+    const onLeave = () => {
+      if (el) el.style.setProperty('--ml-hot', '0.35');
+      el = null;
+    };
+    document.addEventListener('pointermove', onMove, { passive: true });
+    document.documentElement.addEventListener('pointerleave', onLeave);
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener('pointermove', onMove);
+      document.documentElement.removeEventListener('pointerleave', onLeave);
+    };
+  }, []);
+
   // ⌘K focuses search (delegated to LibraryView input if present)
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -93,7 +133,7 @@ export default function App() {
   }, []);
 
   return (
-    <div className={`app${mobileNav ? ' nav-open' : ''}`}>
+    <div className={`app ml-shell${mobileNav ? ' nav-open' : ''}`}>
       <div
         className="app-sidebar"
         onClick={(e) => {
