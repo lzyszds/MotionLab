@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import type { Demo } from '../data';
+import type { DemoMeta } from '../data';
 import { useDemoMount } from '../lib/runtime';
 
 /* =========================================================================
@@ -47,8 +47,8 @@ export const ListPreview = memo(function ListPreview({
   demo,
   onOpenDetail,
 }: {
-  demo: Demo;
-  onOpenDetail: (demo: Demo) => void;
+  demo: DemoMeta;
+  onOpenDetail: (demo: DemoMeta) => void;
 }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);

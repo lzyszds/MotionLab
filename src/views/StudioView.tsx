@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   FileText,
   Braces,
@@ -10,8 +10,8 @@ import {
   Plus,
   FolderArchive,
 } from 'lucide-react';
-import JSZip from 'jszip';
-import { ALL_DEMOS, STYLES, demosOfStyle, type Demo, type StyleKey } from '../data';
+import { ALL_DEMOS, STYLES, demosOfStyle, type Demo, type DemoMeta, type StyleKey } from '../data';
+import { ensureDemo } from '../lib/runtime';
 import {
   collectionToMarkdown,
   demosToSkill,
@@ -41,7 +41,7 @@ interface Props {
   onClear: () => void;
 }
 
-export function StudioView({ style, picked, onRemove, onAdd, onClear }: Props) {
+export default function StudioView({ style, picked, onRemove, onAdd, onClear }: Props) {
   const [format, setFormat] = useState<Format>('md');
   const [title, setTitle] = useState('My Motion Pack');
   const [goal, setGoal] = useState('一个 AI 写作助手的输入与生成反馈界面');
@@ -51,19 +51,31 @@ export function StudioView({ style, picked, onRemove, onAdd, onClear }: Props) {
   const demos = useMemo(() => ALL_DEMOS.filter((d) => picked.includes(d.slug)), [picked]);
   const skillName = slugify(title) || 'motion-pack';
 
-  const output = useMemo(() => {
-    if (demos.length === 0) return '// 请先从左侧动效库选择动效加入工作台。';
+  /* payloads are fetched lazily, so the preview text fills in once they land.
+     Keyed by request, so a newer choice or format never shows a stale export. */
+  const [loaded, setLoaded] = useState<{ key: string; demos: Demo[] } | null>(null);
+  const outKey = `${skillName}\u0000${title}\u0000${goal}\u0000${format}\u0000${mcpFile}\u0000${picked.join(',')}`;
+  useEffect(() => {
+    if (demos.length === 0) return;
+    let live = true;
+    Promise.all(demos.map(ensureDemo)).then((full) => {
+      if (live) setLoaded({ key: outKey, demos: full });
+    });
+    return () => {
+      live = false;
+    };
+  }, [demos, outKey]);
+  const fresh = loaded?.key === outKey ? loaded.demos : null;
+  const output = fresh ? renderOutput(fresh) : demos.length === 0 ? '// 请先从左侧动效库选择动效加入工作台。' : '// 正在载入组件源码…';
+
+  function renderOutput(list: Demo[]): string {
     switch (format) {
-      case 'md':
-        return collectionToMarkdown(demos, { title, goal });
-      case 'skill':
-        return demosToSkill(demos, { name: skillName });
-      case 'mcp':
-        return mcpFile === 'config' ? demosToMcpConfig(demos) : demosToMcpServer(demos);
-      case 'html':
-        return demosToStandaloneHtml(demos, title);
+      case 'md': return collectionToMarkdown(list, { title, goal });
+      case 'skill': return demosToSkill(list, { name: skillName });
+      case 'mcp': return mcpFile === 'config' ? demosToMcpConfig(list) : demosToMcpServer(list);
+      case 'html': return demosToStandaloneHtml(list, title);
     }
-  }, [demos, format, title, goal, skillName, mcpFile]);
+  }
 
   const fileName =
     format === 'md'
@@ -90,28 +102,29 @@ export function StudioView({ style, picked, onRemove, onAdd, onClear }: Props) {
 
   async function downloadZip() {
     if (!demos.length) return;
+    const [{ default: JSZip }, full] = await Promise.all([import('jszip'), Promise.all(demos.map(ensureDemo))]);
     const zip = new JSZip();
     const root = zip.folder(skillName)!;
 
     // Skill bundle
     root.file(
       'SKILL.md',
-      demosToSkill(demos, { name: skillName }),
+      demosToSkill(full, { name: skillName }),
     );
     const refs = root.folder('references')!;
-    demos.forEach((d) => refs.file(`${d.slug}.md`, demoToMarkdown(d)));
+    full.forEach((d) => refs.file(`${d.slug}.md`, demoToMarkdown(d)));
 
     // MCP
     const mcp = root.folder('mcp')!;
-    mcp.file('motionlab-motion-server.mjs', demosToMcpServer(demos));
+    mcp.file('motionlab-motion-server.mjs', demosToMcpServer(full));
     mcp.file(
       'mcp-config.json',
-      demosToMcpConfig(demos).replace('/absolute/path/to/motionlab-motion-server.mjs', `\${workspaceFolder}/${skillName}/mcp/motionlab-motion-server.mjs`),
+      demosToMcpConfig(full).replace('/absolute/path/to/motionlab-motion-server.mjs', `\${workspaceFolder}/${skillName}/mcp/motionlab-motion-server.mjs`),
     );
 
     // Collection + standalone
-    root.file('COLLECTION.md', collectionToMarkdown(demos, { title, goal }));
-    root.file(`${skillName}-preview.html`, demosToStandaloneHtml(demos, title));
+    root.file('COLLECTION.md', collectionToMarkdown(full, { title, goal }));
+    root.file(`${skillName}-preview.html`, demosToStandaloneHtml(full, title));
 
     root.file(
       'README.md',
@@ -229,7 +242,7 @@ ${demos.map((d) => `- ${d.name} · ${d.cn} (\`${d.slug}\`)`).join('\n')}
               <h3>快速添加</h3>
             </div>
             <div className="quick-add">
-              {addable.slice(0, 12).map((d: Demo) => (
+              {addable.slice(0, 12).map((d: DemoMeta) => (
                 <button key={d.slug} type="button" className="quick-chip" onClick={() => onAdd(d.slug)}>
                   + {d.cn}
                 </button>

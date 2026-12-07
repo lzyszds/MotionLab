@@ -1,6 +1,6 @@
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X, CheckSquare, Download, Package, LayoutGrid, List, Rows3, Check, Plus, FileCode2, Sparkles, RotateCw, Sun, Moon } from 'lucide-react';
-import { STYLES, countOfStyle, demosOfStyle, searchText, sectionsOfStyle, type Demo, type DemoSection, type StyleKey } from '../data';
+import { STYLES, countOfStyle, demosOfStyle, searchText, sectionsOfStyle, type DemoMeta, type DemoSection, type StyleKey } from '../data';
 import { MotionCard } from '../components/MotionCard';
 import { ListPreview } from '../components/ListPreview';
 import { SplitThumb } from '../components/SplitThumb';
@@ -8,7 +8,7 @@ import { Segmented } from '../components/ui';
 import { collectionToMarkdown, demoToMarkdown } from '../lib/exporters';
 import { downloadFile } from '../lib/clipboard';
 import { useToast } from '../components/hooks';
-import { useDemoMount, replayDemo } from '../lib/runtime';
+import { useDemoMount, replayDemo, ensureDemo } from '../lib/runtime';
 
 type ViewMode = 'grid' | 'list' | 'split';
 const VIEW_KEY = 'motionlab.view';
@@ -44,8 +44,8 @@ function SplitPreview({
   demo,
   onOpenDetail,
 }: {
-  demo: Demo;
-  onOpenDetail: (demo: Demo) => void;
+  demo: DemoMeta;
+  onOpenDetail: (demo: DemoMeta) => void;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [light, setLight] = useState(false);
@@ -111,14 +111,14 @@ function SplitBody({
   onToggleSelect,
   onOpenDetail,
 }: {
-  list: Demo[];
+  list: DemoMeta[];
   splitSlug: string | null;
   setSplitSlug: (slug: string) => void;
   selected: string[];
   onToggleSelect: (slug: string) => void;
-  onOpenDetail: (demo: Demo) => void;
+  onOpenDetail: (demo: DemoMeta) => void;
 }) {
-  const splitDemo = useMemo<Demo | null>(() => {
+  const splitDemo = useMemo<DemoMeta | null>(() => {
     const found = splitSlug ? list.find((d) => d.slug === splitSlug) : undefined;
     return found ?? list[0] ?? null;
   }, [list, splitSlug]);
@@ -240,7 +240,7 @@ const LibraryResults = memo(function LibraryResults({
   onQuery: (q: string) => void;
   styleLabel: string;
   styleDesc: string;
-  demos: Demo[];
+  demos: DemoMeta[];
   total: number;
   sectionMeta: DemoSection | null;
   viewMode: ViewMode;
@@ -252,8 +252,8 @@ const LibraryResults = memo(function LibraryResults({
   selected: string[];
   lockedSplit: boolean;
   onToggleSelect: (slug: string) => void;
-  onOpenDetail: (demo: Demo) => void;
-  onAddToStudio: (demo: Demo) => void;
+  onOpenDetail: (demo: DemoMeta) => void;
+  onAddToStudio: (demo: DemoMeta) => void;
 }) {
   // the input renders every keystroke; the (heavier) list re-render trails it.
   // the deferred query is paired with the family list it was made for
@@ -459,8 +459,8 @@ const LibraryResults = memo(function LibraryResults({
                   <button
                     type="button"
                     className="mlist-icon"
-                    onClick={() => {
-                      downloadFile(`${demo.slug}.md`, demoToMarkdown(demo), 'text/markdown;charset=utf-8');
+                    onClick={async () => {
+                      downloadFile(`${demo.slug}.md`, demoToMarkdown(await ensureDemo(demo)), 'text/markdown;charset=utf-8');
                       toast(`已下载 ${demo.slug}.md`);
                     }}
                     title="下载 Markdown"
@@ -493,8 +493,8 @@ interface Props {
   selected: string[];
   onToggleSelect: (slug: string) => void;
   onClearSelection: () => void;
-  onOpenDetail: (demo: Demo) => void;
-  onAddToStudio: (demo: Demo) => void;
+  onOpenDetail: (demo: DemoMeta) => void;
+  onAddToStudio: (demo: DemoMeta) => void;
   onExportSelection: () => void;
 }
 
@@ -587,8 +587,8 @@ export function LibraryView({
             <button
               type="button"
               className="btn is-sm"
-              onClick={() => {
-                downloadFile('motionlab-selection.md', collectionToMarkdown(selectedDemos), 'text/markdown;charset=utf-8');
+              onClick={async () => {
+                downloadFile('motionlab-selection.md', collectionToMarkdown(await Promise.all(selectedDemos.map(ensureDemo))), 'text/markdown;charset=utf-8');
                 toast('已下载组合 Markdown');
               }}
             >

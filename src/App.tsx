@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Monitor, Moon, Sun, Command, BookOpen, Search, ChevronRight, ChevronDown, Plus, Check } from 'lucide-react';
 import { Sidebar, type NavState } from './components/Sidebar';
 import { LibraryView } from './views/LibraryView';
-import { StudioView } from './views/StudioView';
-import { DetailModal } from './components/DetailModal';
+import { StudioView } from './views/StudioView.lazy';
+import { DetailModal } from './components/DetailModal.lazy';
 import { Segmented } from './components/ui';
 import { FamilySwatch } from './components/FamilySwatch';
 import { useStyle, useTheme, useToast } from './components/hooks';
-import { DEMO_BY_SLUG, STYLE_KEYS, STYLES, type Demo, type StyleKey } from './data';
-import { setToastBridge } from './lib/runtime';
+import { DEMO_BY_SLUG, STYLE_KEYS, STYLES, type Demo, type DemoMeta, type StyleKey } from './data';
+import { ensureDemo, setToastBridge } from './lib/runtime';
 
 const STUDIO_KEY = 'motionlab.studio';
 
@@ -27,6 +27,10 @@ export default function App() {
   const [selected, setSelected] = useState<string[]>([]);
   const [picked, setPicked] = useState<string[]>(loadPicked);
   const [detail, setDetail] = useState<Demo | null>(null);
+  // the sheet needs the demo's payload; open it once that has loaded
+  const openDetail = useCallback(async (meta: DemoMeta) => {
+    setDetail(await ensureDemo(meta));
+  }, []);
   const [mobileNav, setMobileNav] = useState(false);
   const { theme, setTheme } = useTheme();
   const { style, setStyle } = useStyle();
@@ -76,7 +80,7 @@ export default function App() {
   }, []);
 
   const addToStudio = useCallback(
-    (demo: Demo) => {
+    (demo: DemoMeta) => {
       setPicked((prev) => (prev.includes(demo.slug) ? prev : [...prev, demo.slug]));
       toast(`已加入 Studio：${demo.cn}`, 'info');
     },
@@ -293,7 +297,7 @@ export default function App() {
               selected={selected}
               onToggleSelect={toggleSelect}
               onClearSelection={() => setSelected([])}
-              onOpenDetail={setDetail}
+              onOpenDetail={openDetail}
               onAddToStudio={addToStudio}
               onExportSelection={() => {
                 setPicked((prev) => [...new Set([...prev, ...selected])]);
@@ -302,18 +306,24 @@ export default function App() {
               }}
             />
           ) : (
-            <StudioView
-              style={style}
-              picked={picked}
-              onRemove={removeFromStudio}
-              onAdd={(slug) => setPicked((prev) => (prev.includes(slug) ? prev : [...prev, slug]))}
-              onClear={() => setPicked([])}
-            />
+            <Suspense fallback={null}>
+              <StudioView
+                style={style}
+                picked={picked}
+                onRemove={removeFromStudio}
+                onAdd={(slug) => setPicked((prev) => (prev.includes(slug) ? prev : [...prev, slug]))}
+                onClear={() => setPicked([])}
+              />
+            </Suspense>
           )}
         </div>
       </main>
 
-      <DetailModal demo={detail} onClose={() => setDetail(null)} />
+      {detail && (
+        <Suspense fallback={null}>
+          <DetailModal demo={detail} onClose={() => setDetail(null)} />
+        </Suspense>
+      )}
     </div>
   );
 }

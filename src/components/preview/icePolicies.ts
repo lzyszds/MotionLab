@@ -1,4 +1,4 @@
-import type { Demo } from '../../data';
+import type { DemoMeta } from '../../data';
 
 /* =========================================================================
    Ice preview policies — the large master-detail stage gives each component a
@@ -27,7 +27,7 @@ export const ICE_LIFT: ReadonlySet<string> = new Set(['ice-19-inbox']);
 /** Applies the policy to the root of `host` when `host` is the large split
     stage — gallery cards and the detail sheet keep their designed size. The
     root is the first child; fixed overlays are siblings and stay untouched. */
-export function applyIcePreview(host: HTMLElement, demo: Demo) {
+export function applyIcePreview(host: HTMLElement, demo: Pick<DemoMeta, 'style' | 'slug'>) {
   if (demo.style !== 'ice' || !host.closest('.split-stage')) return;
   const root = host.firstElementChild;
   if (!(root instanceof HTMLElement)) return;

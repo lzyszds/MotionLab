@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import type { Demo } from '../data';
+import type { Demo, DemoMeta, DemoPayload } from '../data';
 import { applyIcePreview } from '../components/preview/icePolicies';
 
 /* =========================================================================
@@ -16,35 +16,64 @@ export function setToastBridge(fn: ToastFn) {
   toastBridge = fn;
 }
 
+/* --- Payload: markup, CSS and init arrive as a per-family chunk ---------- */
+
+let studioLoad: Promise<typeof import('../data/demos.payload')> | null = null;
+let macaronLoad: Promise<typeof import('../data/macaron.payload')> | null = null;
+let iceLoad: Promise<typeof import('../data/ice.payload')> | null = null;
+
+const payloadPromises = new Map<string, Promise<DemoPayload>>();
+
+/** The demo's payload, fetching (once) the chunk of the demo's family. */
+export function loadPayload(meta: DemoMeta): Promise<DemoPayload> {
+  let p = payloadPromises.get(meta.slug);
+  if (p) return p;
+  const family = meta.style === 'ice' ? iceLoad ??= import('../data/ice.payload')
+    : meta.style === 'macaron' ? macaronLoad ??= import('../data/macaron.payload')
+      : studioLoad ??= import('../data/demos.payload');
+  p = family.then((mod) => {
+    const payload = mod.PAYLOAD_BY_SLUG[meta.slug];
+    if (!payload) throw new Error(`missing payload for ${meta.slug}`);
+    return payload;
+  });
+  payloadPromises.set(meta.slug, p);
+  return p;
+}
+
+/** Metadata + payload, for the callers that need both (detail sheet, exports). */
+export async function ensureDemo(meta: DemoMeta): Promise<Demo> {
+  return { ...meta, ...(await loadPayload(meta)) };
+}
+
 // Compiles init source once per demo. The source reads `toast` from its
 // enclosing scope, so it is injected as a parameter.
 const compiled = new Map<string, (toast: ToastFn) => InitFn>();
 
-function compile(demo: Demo): (toast: ToastFn) => InitFn {
-  const cached = compiled.get(demo.slug);
+function compile(meta: DemoMeta, payload: DemoPayload): (toast: ToastFn) => InitFn {
+  const cached = compiled.get(meta.slug);
   if (cached) return cached;
   // Accept both stored forms: method shorthand `init(root) {…}` (generated from
   // the HTML sources) and declaration `function init(root) {…}` (split records).
-  const src = /^\s*function\s+init\s*\(/.test(demo.init)
-    ? demo.init + '\nreturn init;'
-    : 'const __demo = {\n' + demo.init + '\n};\nreturn __demo.init;';
+  const src = /^\s*function\s+init\s*\(/.test(payload.init)
+    ? payload.init + '\nreturn init;'
+    : 'const __demo = {\n' + payload.init + '\n};\nreturn __demo.init;';
   const factory = new Function(
     'toast',
     '\n"use strict";\n' + src,
   ) as (toast: ToastFn) => InitFn;
-  compiled.set(demo.slug, factory);
+  compiled.set(meta.slug, factory);
   return factory;
 }
 
 /* --- CSS injection: each demo's scoped rules + the file's keyframes, once --- */
 
 const injectedCss = new Set<string>();
-function injectDemoCss(demo: Demo) {
-  if (injectedCss.has(demo.slug) || !demo.css) return;
-  injectedCss.add(demo.slug);
+function injectDemoCss(meta: DemoMeta, payload: DemoPayload) {
+  if (injectedCss.has(meta.slug) || !payload.css) return;
+  injectedCss.add(meta.slug);
   const style = document.createElement('style');
-  style.dataset.motionCss = demo.slug;
-  style.textContent = demo.css;
+  style.dataset.motionCss = meta.slug;
+  style.textContent = payload.css;
   document.head.appendChild(style);
 }
 
@@ -69,8 +98,8 @@ function markDemoRoot(host: HTMLElement) {
 }
 
 /** Unmount: empty the host and strip mount-time inline styles from the root
-    that was just discarded. The demo's CSS is shared by every instance, so it
-    is intentionally never removed here. */
+    that was just discarded. The demo's CSS is shared by every instance, so
+    it is intentionally never removed here. */
 export function clearMount(host: HTMLElement | null) {
   if (!host) return;
   const root = host.querySelector<HTMLElement>('[data-demo-root]');
@@ -81,46 +110,64 @@ export function clearMount(host: HTMLElement | null) {
   for (const prop of ['zoom', 'width', 'max-width']) root.style.removeProperty(prop);
 }
 
-export function mountDemo(host: HTMLElement, demo: Demo): () => void {
-  injectDemoCss(demo);
-  host.innerHTML = demo.html;
+function render(host: HTMLElement, meta: DemoMeta, payload: DemoPayload, init: boolean) {
+  injectDemoCss(meta, payload);
+  host.innerHTML = payload.html;
   markDemoRoot(host);
-  applyIcePreview(host, demo);
+  if (!init) return;
+  applyIcePreview(host, meta);
   try {
-    const init = compile(demo)(toastBridge);
-    init(host);
+    compile(meta, payload)(toastBridge)(host);
   } catch (err) {
-    console.error('[MotionLab] failed to mount', demo.slug, err);
+    console.error('[MotionLab] failed to mount', meta.slug, err);
   }
-  return () => clearMount(host);
+}
+
+/** Mounted demo roots, so the undo of an async mount can tell "cleared" apart
+    from "still mounted" when the payload lands after the card scrolled away. */
+const mounted = new WeakMap<HTMLElement, symbol>();
+
+/** Mounts a demo into `host` once its payload is loaded and `alive()` still
+    holds. Returns a cancel handle; a cancelled mount also undoes itself. */
+export function mountDemo(host: HTMLElement, meta: DemoMeta, alive: () => boolean = () => true) {
+  const token = Symbol(meta.slug);
+  mounted.set(host, token);
+  let cancelled = false;
+  loadPayload(meta).then(
+    (payload) => {
+      if (cancelled || !alive() || !host.isConnected || mounted.get(host) !== token) return;
+      render(host, meta, payload, true);
+    },
+    (err) => console.error('[MotionLab] payload failed', meta.slug, err),
+  );
+  return () => {
+    cancelled = true;
+    if (mounted.get(host) === token) clearMount(host);
+  };
 }
 
 /** Static rendering for thumbnails: the demo markup and CSS, no init. The
     root and its overlays are left in place; the caller crops the root. */
-export function staticDemo(host: HTMLElement, demo: Demo) {
-  injectDemoCss(demo);
-  host.innerHTML = demo.html;
-  markDemoRoot(host);
+export function staticDemo(host: HTMLElement, meta: DemoMeta) {
+  mountDemo(host, meta);
 }
 
 /** Re-run a demo from scratch (fresh DOM) — used by the replay button. */
-export function replayDemo(host: HTMLElement | null, demo: Demo) {
-  if (!host) return;
-  host.innerHTML = demo.html;
-  markDemoRoot(host);
-  applyIcePreview(host, demo);
-  try {
-    compile(demo)(toastBridge)(host);
-  } catch (err) {
-    console.error('[MotionLab] replay failed', demo.slug, err);
-  }
+export function replayDemo(host: HTMLElement | null, meta: DemoMeta | null) {
+  if (!host || !meta) return;
+  loadPayload(meta).then(
+    (payload) => {
+      if (host.isConnected) render(host, meta, payload, true);
+    },
+    (err) => console.error('[MotionLab] replay failed', meta.slug, err),
+  );
 }
 
 /** Mounts `demo` into the host while `active`; setting active false clears the
     host instead of mounting, so off-screen demos can be gated by callers. */
 export function useDemoMount(
   hostRef: React.RefObject<HTMLElement | null>,
-  demo: Demo | null,
+  demo: DemoMeta | null,
   mountKey = 0,
   active = true,
 ) {
@@ -129,6 +176,7 @@ export function useDemoMount(
     if (!host) return;
     if (!active || !demo) {
       if (host.firstChild) clearMount(host);
+      mounted.delete(host);
       return;
     }
     return mountDemo(host, demo);

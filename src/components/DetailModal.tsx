@@ -28,7 +28,7 @@ function LivePreview({ demo, light }: { demo: Demo; light: boolean }) {
   );
 }
 
-export function DetailModal({ demo, onClose }: { demo: Demo | null; onClose: () => void }) {
+export default function DetailModal({ demo, onClose }: { demo: Demo | null; onClose: () => void }) {
   const [tab, setTab] = useState<Tab>('live');
   const [light, setLight] = useState(false);
   const toast = useToast();

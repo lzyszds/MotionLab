@@ -1,28 +1,28 @@
 /* Composition root for demo data. UI imports from here, never from the
-   generated module directly, so new design families can be merged in. */
+   generated module directly, so new design families can be merged in.
+
+   Metadata (names, tags, sections) is static and tiny; a demo's markup, CSS
+   and init live in a per-family payload module that is fetched on demand by
+   `runtime.ensureDemo`, so the first paint never downloads all three
+   families' component sources. */
 
 import {
   DEMOS as STUDIO_DEMOS,
   SECTIONS as STUDIO_SECTIONS,
-  DEMO_BY_SLUG as STUDIO_BY_SLUG,
-  type Demo,
+  type DemoMeta,
   type DemoSection,
 } from './demos.generated';
 import { DEMOS as MACARON_DEMOS, SECTIONS as MACARON_SECTIONS } from './macaron.generated';
 import { DEMOS as ICE_DEMOS, SECTIONS as ICE_SECTIONS } from './ice.generated';
 import { STYLE_KEYS, type StyleKey } from './styles';
 
-export type { Demo, DemoSection, DemoType } from './demos.generated';
+export type { Demo, DemoInit, DemoMeta, DemoPayload, DemoSection, DemoType } from './demos.generated';
 export type { StyleKey, StyleMeta } from './styles';
 export { STYLES } from './styles';
 
-export const ALL_DEMOS: Demo[] = [...STUDIO_DEMOS, ...MACARON_DEMOS, ...ICE_DEMOS];
+export const ALL_DEMOS: DemoMeta[] = [...STUDIO_DEMOS, ...MACARON_DEMOS, ...ICE_DEMOS];
 
-export const DEMO_BY_SLUG: Record<string, Demo> = {
-  ...STUDIO_BY_SLUG,
-  ...Object.fromEntries(MACARON_DEMOS.map((d) => [d.slug, d])),
-  ...Object.fromEntries(ICE_DEMOS.map((d) => [d.slug, d])),
-};
+export const DEMO_BY_SLUG: Record<string, DemoMeta> = Object.fromEntries(ALL_DEMOS.map((d) => [d.slug, d]));
 
 const SECTIONS_BY_STYLE: Record<StyleKey, DemoSection[]> = {
   studio: STUDIO_SECTIONS,
@@ -30,13 +30,13 @@ const SECTIONS_BY_STYLE: Record<StyleKey, DemoSection[]> = {
   ice: ICE_SECTIONS,
 };
 
-const DEMOS_BY_STYLE: Record<StyleKey, Demo[]> = {
+const DEMOS_BY_STYLE: Record<StyleKey, DemoMeta[]> = {
   studio: STUDIO_DEMOS,
   macaron: MACARON_DEMOS,
   ice: ICE_DEMOS,
 };
 
-export function demosOfStyle(style: StyleKey): Demo[] {
+export function demosOfStyle(style: StyleKey): DemoMeta[] {
   return DEMOS_BY_STYLE[style];
 }
 
@@ -49,20 +49,15 @@ export function typesOfStyle(style: StyleKey): string[] {
   return [...new Set(sectionsOfStyle(style).map((s) => s.type))];
 }
 
-/** A family with no components yet still needs a nav entry; slug ids are stable. */
-export function getDemo(slug: string): Demo | undefined {
-  return DEMO_BY_SLUG[slug];
-}
-
 export function countOfStyle(style: StyleKey): number {
   return demosOfStyle(style).length;
 }
 
 /* Search helpers: the haystack is built once per demo and reused for every
    keystroke, so filtering only pays for `includes` on the deferred query. */
-const SEARCH_TEXT = new WeakMap<Demo, string>();
+const SEARCH_TEXT = new WeakMap<DemoMeta, string>();
 
-export function searchText(demo: Demo): string {
+export function searchText(demo: DemoMeta): string {
   let text = SEARCH_TEXT.get(demo);
   if (text === undefined) {
     text = `${demo.name} ${demo.cn} ${demo.cat} ${demo.code} ${demo.tags.join(' ')}`.toLowerCase();

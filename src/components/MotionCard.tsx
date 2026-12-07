@@ -1,17 +1,17 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { Check, Download, FileCode2, RotateCw, Sparkles, Sun, Moon, Plus, Maximize2 } from 'lucide-react';
-import type { Demo } from '../data';
-import { useDemoMount, replayDemo } from '../lib/runtime';
+import type { DemoMeta } from '../data';
+import { useDemoMount, replayDemo, ensureDemo } from '../lib/runtime';
 import { demoToMarkdown } from '../lib/exporters';
 import { downloadFile } from '../lib/clipboard';
 import { useToast } from './hooks';
 
 interface Props {
-  demo: Demo;
+  demo: DemoMeta;
   selected: boolean;
   onToggleSelect: (slug: string) => void;
-  onOpenDetail: (demo: Demo) => void;
-  onAddToStudio: (demo: Demo) => void;
+  onOpenDetail: (demo: DemoMeta) => void;
+  onAddToStudio: (demo: DemoMeta) => void;
   /** position in the grid — drives the staggered entrance */
   index?: number;
   /** key of the current view; a change replays the entrance */
@@ -345,8 +345,8 @@ export const MotionCard = memo(function MotionCard({
             className="ml-card-icon-btn"
             title="下载 Markdown"
             aria-label="下载 Markdown"
-            onClick={() => {
-              downloadFile(`${demo.slug}.md`, demoToMarkdown(demo), 'text/markdown;charset=utf-8');
+            onClick={async () => {
+              downloadFile(`${demo.slug}.md`, demoToMarkdown(await ensureDemo(demo)), 'text/markdown;charset=utf-8');
               toast(`已下载 ${demo.slug}.md`);
             }}
           >

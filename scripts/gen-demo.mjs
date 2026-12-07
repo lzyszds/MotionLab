@@ -142,7 +142,9 @@ const TYPE_UNION = `'feedback' | 'nav' | 'form' | 'data'
   | 'ai' | 'control' | 'layout'
   | 'picker' | 'pocket' | 'sticker' | 'tactile' | 'ui'`;
 
-const DEMO_IFACE = `export interface Demo {
+const DEMO_IFACE = `/** Everything the listing needs. The component's own markup, CSS and init
+    live in the family's payload (fetched on demand via runtime.ensureDemo). */
+export interface DemoMeta {
   slug: string;
   style: StyleKey;
   pack: string;
@@ -157,10 +159,19 @@ const DEMO_IFACE = `export interface Demo {
   sectionLabel: string;
   packLabel: string;
   tags: string[];
+}
+
+export interface DemoPayload {
   html: string;
   css: string;
   init: string;
 }
+
+/** Compiled init: receives the mount host, scoped by the runtime. */
+export type DemoInit = (root: Element) => void;
+
+/** Metadata joined with its payload — what the detail sheet and exports use. */
+export interface Demo extends DemoMeta, DemoPayload {}
 
 export interface DemoSection {
   key: string;
@@ -193,13 +204,23 @@ export type DemoType =
 
 ${DEMO_IFACE}
 
-export const DEMOS: Demo[] = ${JSON.stringify(list, null, 2)};
+export const DEMOS: DemoMeta[] = ${JSON.stringify(list.map(({ html: _html, css: _css, init: _init, ...meta }) => meta), null, 2)};
 
 export const SECTIONS: DemoSection[] = ${JSON.stringify(secs, null, 2)};
 
-export const DEMO_BY_SLUG: Record<string, Demo> = Object.fromEntries(DEMOS.map((d) => [d.slug, d]));
+export const DEMO_BY_SLUG: Record<string, DemoMeta> = Object.fromEntries(DEMOS.map((d) => [d.slug, d]));
 `;
   fs.writeFileSync(path, ts);
+
+  // Payload: the only heavy part, bundled as its own chunk per family.
+  const payload = Object.fromEntries(list.map((d) => [d.slug, { html: d.html, css: d.css, init: d.init }]));
+  const payloadTs = `// AUTO-GENERATED payload (markup, CSS, init). Do not edit by hand. Run: pnpm data
+/* eslint-disable */
+import type { DemoPayload } from './${path.split('/').pop().replace('.ts', '')}';
+
+export const PAYLOAD_BY_SLUG: Record<string, DemoPayload> = ${JSON.stringify(payload, null, 2)};
+`;
+  fs.writeFileSync(path.replace('.generated.ts', '.payload.ts'), payloadTs);
   return secs;
 }
 
