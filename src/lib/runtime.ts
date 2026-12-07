@@ -52,9 +52,33 @@ export function demoInitSource(demo: Demo): string {
   return `${demo.init}\n\n// usage\nconst root = document.querySelector('.stage');\ninit(root);`;
 }
 
+/* The demo's own root: the first element that is not a full-bleed overlay.
+   Fixed overlays (modals, toasts, drawers) are siblings of the root; they
+   must not be scaled or they would no longer cover the viewport. */
+export function demoRootOf(host: HTMLElement): HTMLElement | null {
+  for (const el of Array.from(host.children)) {
+    if (el instanceof HTMLElement && getComputedStyle(el).position !== 'fixed') return el;
+  }
+  return null;
+}
+
+function markDemoRoot(host: HTMLElement, demo: Demo) {
+  const root = demoRootOf(host);
+  if (!root) return;
+  root.dataset.demoRoot = '';
+  // A CSS `zoom` does not help a component that sizes itself with
+  // container-query units (they read the post-zoom box). Pair the scale with a
+  // container query at the component's own width so it still lays out as if
+  // it were at full size.
+  const q = demo.css?.match(/@container\s+[^{]*\{\s*min-width:\s*(\d+)px/);
+  if (!q || !demo.css?.includes('cqw') && !demo.css?.includes('cqi')) return;
+  root.style.setProperty('--cq-w', `${Number(q[1]) - 1}px`);
+}
+
 export function mountDemo(host: HTMLElement, demo: Demo): () => void {
   injectDemoCss(demo);
   host.innerHTML = demo.html;
+  markDemoRoot(host, demo);
   try {
     const init = compile(demo)(toastBridge);
     init(host);
@@ -70,6 +94,7 @@ export function mountDemo(host: HTMLElement, demo: Demo): () => void {
 export function replayDemo(host: HTMLElement | null, demo: Demo) {
   if (!host) return;
   host.innerHTML = demo.html;
+  markDemoRoot(host, demo);
   try {
     compile(demo)(toastBridge)(host);
   } catch (err) {

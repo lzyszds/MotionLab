@@ -828,6 +828,20 @@
   box-shadow: var(--shadow-md);
 }
 .split-stage .ml-card-host { padding: 40px; }
+/* the enlargement keeps halos, shadows and hover lift inside the stage */
+.split-stage.is-enlarged .ml-card-host { padding: 56px 48px; overflow: hidden; }
+.split-stage.is-enlarged [data-demo-root] {
+  animation: mlZoomIn var(--dur-3) var(--spring);
+}
+@container (min-width: var(--cq-w, 0px)) {
+  .split-stage.is-enlarged [data-demo-root] {
+    zoom: 1 !important;
+  }
+}
+@keyframes mlZoomIn {
+  from { opacity: 0; scale: 0.96; }
+  to { opacity: 1; scale: 1; }
+}
 
 /* ---------------- Motion card ---------------- */
 
