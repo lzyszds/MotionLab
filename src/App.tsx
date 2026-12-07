@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Monitor, Moon, Sun, Command, BookOpen } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Monitor, Moon, Sun, Command, BookOpen, Search, ChevronRight, ChevronDown, Plus, Check } from 'lucide-react';
 import { Sidebar, type NavState } from './components/Sidebar';
 import { LibraryView } from './views/LibraryView';
 import { StudioView } from './views/StudioView';
 import { DetailModal } from './components/DetailModal';
 import { Segmented } from './components/ui';
+import { FamilySwatch } from './components/FamilySwatch';
 import { useStyle, useTheme, useToast } from './components/hooks';
-import { DEMO_BY_SLUG, STYLES, type Demo, type StyleKey } from './data';
+import { DEMO_BY_SLUG, STYLE_KEYS, STYLES, type Demo, type StyleKey } from './data';
 import { setToastBridge } from './lib/runtime';
 
 const STUDIO_KEY = 'motionlab.studio';
@@ -30,6 +31,22 @@ export default function App() {
   const { theme, setTheme } = useTheme();
   const { style, setStyle } = useStyle();
   const toast = useToast();
+  const crumbRef = useRef<HTMLDivElement>(null);
+  const [crumbOpen, setCrumbOpen] = useState(false);
+
+  useEffect(() => {
+    if (!crumbOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (!crumbRef.current?.contains(e.target as Node)) setCrumbOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setCrumbOpen(false);
+    document.addEventListener('pointerdown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [crumbOpen]);
 
   // A pick from another family must not carry over: its ids only exist there.
   const switchStyle = useCallback(
@@ -118,20 +135,27 @@ export default function App() {
   }, []);
 
   // ⌘K focuses search (delegated to LibraryView input if present)
+  const focusSearch = useCallback(() => {
+    const input = document.querySelector<HTMLInputElement>('.search-field input');
+    if (input) {
+      input.focus();
+      input.select();
+    }
+  }, []);
+
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         const input = document.querySelector<HTMLInputElement>('.search-field input');
         if (input) {
           e.preventDefault();
-          input.focus();
-          input.select();
+          focusSearch();
         }
       }
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [focusSearch]);
 
   return (
     <div className={`app ml-shell${mobileNav ? ' nav-open' : ''}`}>
@@ -167,23 +191,70 @@ export default function App() {
           </button>
 
           <div className="topbar-crumb">
+            <span className="topbar-mark" aria-hidden>
+              <i />
+            </span>
             <span className="crumb-pill">MotionLab</span>
+            <ChevronRight className="crumb-sep" size={12} aria-hidden />
             <b className="crumb-pill is-current">
               {nav.view === 'studio' ? '导出 Studio' : nav.section ? '动效库' : '全部动效'}
             </b>
-            <span className="crumb-family">
-              <i className="crumb-swatch" aria-hidden />
-              {STYLES[style].label}
-            </span>
+
+            <div className="crumb-family-wrap" ref={crumbRef}>
+              <button
+                type="button"
+                className={`crumb-family${crumbOpen ? ' is-open' : ''}`}
+                aria-expanded={crumbOpen}
+                aria-haspopup="listbox"
+                onClick={() => setCrumbOpen((v) => !v)}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    setCrumbOpen(true);
+                  }
+                }}
+                title="切换设计家族"
+              >
+                <FamilySwatch family={style} size={12} />
+                {STYLES[style].label}
+                <ChevronDown size={12} className="crumb-caret" aria-hidden />
+              </button>
+              {crumbOpen && (
+                <div className="crumb-menu ml-glass ml-specular" data-specular role="listbox" aria-label="设计家族">
+                  {STYLE_KEYS.map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      role="option"
+                      aria-selected={k === style}
+                      className={`crumb-menu-item${k === style ? ' is-on' : ''}`}
+                      onClick={() => {
+                        setCrumbOpen(false);
+                        switchStyle(k);
+                      }}
+                    >
+                      <FamilySwatch family={k} size={16} />
+                      <span>{STYLES[k].label}</span>
+                      {k === style && <Check size={13} aria-hidden />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="topbar-spacer" />
 
-          <div className="topbar-kbd" aria-hidden>
-            <Command size={12} />
-            <span>K</span>
-            <small>搜索</small>
-          </div>
+          {nav.view === 'library' && (
+            <button type="button" className="topbar-search" onClick={focusSearch} title="聚焦搜索">
+              <Search size={13} aria-hidden />
+              <span>搜索动效</span>
+              <kbd aria-hidden>
+                <Command size={11} />
+                K
+              </kbd>
+            </button>
+          )}
 
           <div className="topbar-actions">
             {nav.view === 'library' && (
@@ -194,7 +265,8 @@ export default function App() {
                 disabled={!selected.length}
                 title="把已选动效加入 Studio"
               >
-                <span>加入 Studio{selected.length ? ` (${selected.length})` : ''}</span>
+                {selected.length ? <span className="studio-count">{selected.length}</span> : <Plus size={13} aria-hidden />}
+                <span>加入 Studio</span>
               </button>
             )}
 
