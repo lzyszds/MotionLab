@@ -175,7 +175,7 @@ ${demos.map((d) => `- ${d.name} · ${d.cn} (\`${d.slug}\`)`).join('\n')}
 
       <div className="studio-layout">
         <section className="studio-side">
-          <div className="studio-block">
+          <div className="studio-block ml-glass ml-specular" data-specular>
             <label className="field">
               <span>包名 / 标题</span>
               <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="My Motion Pack" />
@@ -191,7 +191,7 @@ ${demos.map((d) => `- ${d.name} · ${d.cn} (\`${d.slug}\`)`).join('\n')}
             </label>
           </div>
 
-          <div className="studio-block">
+          <div className="studio-block ml-glass ml-specular" data-specular>
             <div className="studio-block-head">
               <h3>
                 已选动效 <em>{demos.length}</em>
@@ -224,7 +224,7 @@ ${demos.map((d) => `- ${d.name} · ${d.cn} (\`${d.slug}\`)`).join('\n')}
             )}
           </div>
 
-          <div className="studio-block">
+          <div className="studio-block ml-glass ml-specular" data-specular>
             <div className="studio-block-head">
               <h3>快速添加</h3>
             </div>
@@ -280,7 +280,9 @@ ${demos.map((d) => `- ${d.name} · ${d.cn} (\`${d.slug}\`)`).join('\n')}
             </div>
           )}
 
-          <CodeBlock code={output} label={fileName} maxHeight={560} wrap={format !== 'mcp' || mcpFile === 'config'} />
+          <div className="studio-output">
+            <CodeBlock code={output} label={fileName} maxHeight={560} wrap={format !== 'mcp' || mcpFile === 'config'} />
+          </div>
         </section>
       </div>
     </div>

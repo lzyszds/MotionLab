@@ -82,7 +82,15 @@ function useStageZoom(hostRef: React.RefObject<HTMLDivElement | null>, stageRef:
   }, [fit, stageRef]);
 }
 
-function SplitPreview({ demo, enlarge }: { demo: Demo; enlarge: boolean }) {
+function SplitPreview({
+  demo,
+  enlarge,
+  onOpenDetail,
+}: {
+  demo: Demo;
+  enlarge: boolean;
+  onOpenDetail: (demo: Demo) => void;
+}) {
   const hostRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const [light, setLight] = useState(false);
@@ -102,6 +110,13 @@ function SplitPreview({ demo, enlarge }: { demo: Demo; enlarge: boolean }) {
             </div>
           </div>
           <div className="split-stage-tools">
+            <button
+              type="button"
+              className="btn is-sm"
+              onClick={() => onOpenDetail(demo)}
+            >
+              <FileCode2 size={13} aria-hidden /> 查看代码
+            </button>
             <button
               type="button"
               className="stage-th"
@@ -477,7 +492,14 @@ export function LibraryView({
             })}
           </div>
           {/* keyed by slug so switching demos remounts to a clean stage state */}
-          {splitDemo && <SplitPreview key={splitDemo.slug} demo={splitDemo} enlarge={lockedSplit} />}
+          {splitDemo && (
+            <SplitPreview
+              key={splitDemo.slug}
+              demo={splitDemo}
+              enlarge={lockedSplit}
+              onOpenDetail={onOpenDetail}
+            />
+          )}
         </div>
       )}
 

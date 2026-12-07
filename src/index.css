@@ -143,6 +143,7 @@
    glass surface: studio ink/muted 17.6:1 / 4.9:1, macaron 16.4:1 / 4.97:1,
    ice 16.4:1 / 5.15:1 (light); dark variants all ≥ 5.5:1. */
 :root[data-style='studio'] {
+  --ml-veil: #09090b;
   --paper: #eef0f4;
   --panel: #f5f7fa;
   --panel-solid: #fbfcfe;
@@ -164,6 +165,7 @@
   --ml-sheen: rgba(255, 255, 255, 0.6);
 }
 :root[data-style='macaron'] {
+  --ml-veil: #09090b;
   --paper: #f5efe7;
   --panel: #faf5ee;
   --panel-solid: #fffaf4;
@@ -185,6 +187,7 @@
   --ml-sheen: rgba(255, 255, 255, 0.55);
 }
 :root[data-style='ice'] {
+  --ml-veil: #09090b;
   --paper: #e9f1f9;
   --panel: #f3f8fd;
   --panel-solid: #ffffff;
@@ -211,6 +214,7 @@
 /* dark skins: an explicit dark theme applies everywhere; the media query
    adds the system-dark case only when the user hasn't chosen light. */
 :root[data-theme='dark'][data-style='studio'] {
+  --ml-veil: #09090b;
   --paper: #0b0c0f;
   --panel: #121317;
   --panel-solid: #18191e;
@@ -232,6 +236,7 @@
   --ml-sheen: rgba(255, 255, 255, 0.1);
 }
 :root[data-theme='dark'][data-style='macaron'] {
+  --ml-veil: #09090b;
   --paper: #17141a;
   --panel: #1d191f;
   --panel-solid: #241f27;
@@ -253,6 +258,7 @@
   --ml-sheen: rgba(255, 255, 255, 0.1);
 }
 :root[data-theme='dark'][data-style='ice'] {
+  --ml-veil: #09090b;
   --paper: #0a101c;
   --panel: #0f1a2b;
   --panel-solid: #142238;

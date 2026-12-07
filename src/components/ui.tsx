@@ -173,6 +173,16 @@ export function Segmented<T extends string | number>({
           type="button"
           className={`ml-seg-opt${item.value === value ? ' is-on' : ''}`}
           onClick={() => onChange(item.value)}
+          onKeyDown={(e) => {
+            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+            e.preventDefault();
+            const track = e.currentTarget.parentElement;
+            const dir = e.key === 'ArrowRight' ? 1 : -1;
+            const next = items[(items.findIndex((i) => i.value === value) + dir + items.length) % items.length];
+            onChange(next.value);
+            track?.querySelectorAll<HTMLElement>('.ml-seg-opt')
+              [items.findIndex((i) => i.value === next.value)]?.focus();
+          }}
           aria-label={item.ariaLabel}
           aria-pressed={item.value === value}
         >

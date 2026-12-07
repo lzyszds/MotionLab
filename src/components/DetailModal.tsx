@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { X, ExternalLink, Sun, Moon } from 'lucide-react';
 import type { Demo } from '../data';
-import { Modal, CodeBlock } from './ui';
+import { Modal, CodeBlock, Segmented } from './ui';
 import { demoToMarkdown, DESIGN_SYSTEM } from '../lib/exporters';
 import { copyText } from '../lib/clipboard';
 import { useDemoMount, demoInitSource } from '../lib/runtime';
@@ -62,14 +62,17 @@ ${demo.html}
     md: 'reference.md',
   };
 
+  const tabItems = TABS.map((t) => ({ value: t.key, label: t.label, ariaLabel: t.label }));
+
   return (
-    <Modal open={!!demo} onClose={onClose} labelledBy="detail-title">
+    <Modal open={!!demo} onClose={onClose} labelledBy="detail-dialog-title">
       {demo && contents && (
-        <div className="detail">
+        <div className="detail ml-glass ml-specular" data-specular>
+          <span id="detail-dialog-title" hidden>{`${demo.name} · ${demo.cn} 详情`}</span>
           <header className="detail-head">
             <div className="detail-titles">
               <span className="detail-code">{demo.code}</span>
-              <h2 id="detail-title">
+              <h2>
                 {demo.name}
                 <span>{demo.cn}</span>
               </h2>
@@ -117,42 +120,18 @@ ${demo.html}
             </div>
           </div>
 
-          <div className="detail-tabs" role="tablist" aria-label="视图">
-            {TABS.map((t) => (
-              <button
-                key={t.key}
-                type="button"
-                role="tab"
-                aria-selected={tab === t.key}
-                aria-controls={`detail-panel-${t.key}`}
-                className={`detail-tab${tab === t.key ? ' is-on' : ''}`}
-                onClick={() => setTab(t.key)}
-                onKeyDown={(e) => {
-                  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-                  e.preventDefault();
-                  const i = TABS.findIndex((x) => x.key === tab);
-                  const next = TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
-                  setTab(next.key);
-                  e.currentTarget.parentElement
-                    ?.querySelector<HTMLElement>(`[data-tab="${next.key}"]`)
-                    ?.focus();
-                }}
-                data-tab={t.key}
-                id={`detail-tab-${t.key}`}
-                tabIndex={tab === t.key ? 0 : -1}
-              >
-                {t.label}
-              </button>
-            ))}
+          <div className="detail-tabs">
+            <Segmented
+              items={tabItems}
+              value={tab}
+              onChange={setTab}
+              label="视图"
+              className="detail-seg"
+              thumb="neutral"
+            />
           </div>
 
-          <div
-            className="detail-body"
-            role="tabpanel"
-            id={`detail-panel-${tab}`}
-            aria-labelledby={`detail-tab-${tab}`}
-            tabIndex={0}
-          >
+          <div className="detail-body">
             {tab === 'live' ? (
               <LivePreview key={light ? 'l' : 'd'} demo={demo} light={light} />
             ) : (
