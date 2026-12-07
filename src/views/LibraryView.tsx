@@ -43,7 +43,7 @@ const ZOOM_MAX = 1.6;
    stage's padding leaves room for halos/hover lift, and fixed overlays are
    siblings of the root so they stay at viewport size. */
 function useStageZoom(hostRef: React.RefObject<HTMLDivElement | null>, stageRef: React.RefObject<HTMLDivElement | null>, on: boolean) {
-  const fit = useCallback(() => {
+  return useCallback(() => {
     const host = hostRef.current;
     const stage = stageRef.current;
     const root = host?.querySelector<HTMLElement>('[data-demo-root]');
@@ -66,20 +66,6 @@ function useStageZoom(hostRef: React.RefObject<HTMLDivElement | null>, stageRef:
     const next = zoom >= 1.05 ? zoom : 1;
     if (Math.abs(zNow - next) > 0.001) root.style.setProperty('zoom', String(next));
   }, [hostRef, stageRef, on]);
-  useLayoutEffect(fit, [fit]);
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage || typeof ResizeObserver === 'undefined') return;
-    // the demo's own resize (e.g. list reflow after scaling) must re-fit too
-    const ro = new ResizeObserver(fit);
-    ro.observe(stage.querySelector('.ml-card-host') ?? stage);
-    const mo = new MutationObserver(fit);
-    if (stageRef.current) mo.observe(stageRef.current, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
-    return () => {
-      ro.disconnect();
-      mo.disconnect();
-    };
-  }, [fit, stageRef]);
 }
 
 function SplitPreview({
@@ -96,7 +82,37 @@ function SplitPreview({
   const [light, setLight] = useState(false);
   const [mountKey, setMountKey] = useState(0);
   useDemoMount(hostRef, demo, mountKey);
-  useStageZoom(hostRef, stageRef, enlarge);
+  const fitZoom = useStageZoom(hostRef, stageRef, enlarge);
+  // Observers feed the fit through one frame, never synchronously: the fit
+  // reads layout and writes inline styles on the demo root, so fitting inside
+  // the MutationObserver callback is a fit -> mutation -> fit loop, and a
+  // burst of demo mutations costs a single fit.
+  const fitQueued = useRef(0);
+  const fit = useCallback(() => {
+    if (fitQueued.current) return;
+    fitQueued.current = requestAnimationFrame(() => {
+      fitQueued.current = 0;
+      fitZoom();
+    });
+  }, [fitZoom]);
+  useLayoutEffect(() => {
+    fitQueued.current = 0; // the host is new: drop any frame queued by the old one
+    fitZoom();
+  }, [fitZoom, mountKey]);
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(fit);
+    ro.observe(stage.querySelector('.ml-card-host') ?? stage);
+    const mo = new MutationObserver(fit);
+    mo.observe(stage, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+    return () => {
+      ro.disconnect();
+      mo.disconnect();
+      cancelAnimationFrame(fitQueued.current);
+      fitQueued.current = 0;
+    };
+  }, [fit, stageRef]);
 
   return (
     <div className="split">
@@ -491,14 +507,12 @@ export function LibraryView({
               );
             })}
           </div>
-          {/* keyed by slug so switching demos remounts to a clean stage state */}
+          {/* keyed by slug so switching demos unmounts the old host (its effect
+              cleanup clears the demo root) and remounts into a clean stage */}
           {splitDemo && (
-            <SplitPreview
-              key={splitDemo.slug}
-              demo={splitDemo}
-              enlarge={lockedSplit}
-              onOpenDetail={onOpenDetail}
-            />
+            <div key={splitDemo.slug} className="split-key" style={{ display: 'contents' }}>
+              <SplitPreview demo={splitDemo} enlarge={lockedSplit} onOpenDetail={onOpenDetail} />
+            </div>
           )}
         </div>
       )}
