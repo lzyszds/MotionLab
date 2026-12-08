@@ -184,7 +184,10 @@ export function clearMount(host: HTMLElement | null) {
 /** Runs the demo in a host that renders its markup (see HostMarkup). Many
     inits replace the host's content themselves (`root.innerHTML = …`): the
     root is tagged after the init, since that element is the final one. */
-function startRendered(host: HTMLElement, meta: DemoMeta, payload: DemoPayload) {
+function startRendered(host: HTMLElement, meta: DemoMeta, payload: DemoPayload, run: number) {
+  // only the host's current run starts: one superseded by a replay, a remount
+  // or another demo's mounting has nothing left of its own to run in
+  if (pending.get(host) !== run) return;
   injectDemoCss(meta, payload);
   try {
     compile(meta, payload)(toastBridge)(host);
@@ -197,59 +200,109 @@ function startRendered(host: HTMLElement, meta: DemoMeta, payload: DemoPayload) 
 }
 
 /** Renders `demo`'s markup in its host and runs the demo once it is there
-    (see HostMarkup); `mountKey` re-runs both on a fresh DOM. */
+    (see HostMarkup); `mountKey` starts it again in the same DOM. */
 export function useHostMount(host: HTMLElement | null, meta: DemoMeta | null, mountKey = 0) {
+  // The start runs once the rendering has landed. A re-render in place keeps
+  // running it in the root it already rendered; a replay (mountKey) or a host
+  // that moved to a new parent is a fresh run (see useRun).
+  const run = useRun(host, mountKey);
   // the markup arrives with the family payload; the host re-renders for it
-  const [markup, setMarkup] = useState<HostMarkup | null>(() => {
-    const payload = meta && payloadCache.get(meta.slug);
-    return payload ? hostMarkupOf(payload.html) : null;
+  const [state, setState] = useState<{ slug: string | null; markup: HostMarkup | null }>(() => {
+    const cached = meta && payloadCache.get(meta.slug);
+    return { slug: meta?.slug ?? null, markup: cached ? hostMarkupOf(cached.html) : null };
   });
+  // a host reused for another demo renders nothing from the previous one
+  const reset = state.slug !== (meta?.slug ?? null);
+  if (reset) setState({ slug: meta?.slug ?? null, markup: null });
+  const markup = reset ? null : state.markup;
   useEffect(() => {
     if (!meta) return;
     let alive = true;
     void loadPayload(meta).then(
       (payload) => {
-        if (alive) setMarkup(hostMarkupOf(payload.html));
+        if (alive) setState({ slug: meta.slug, markup: hostMarkupOf(payload.html) });
       },
       (err) => console.error('[MotionLab] payload failed', meta.slug, err),
     );
     return () => {
       alive = false;
     };
-  }, [meta]);
+  }, [meta, reset]);
   useEffect(() => {
-    if (!host || !meta) return;
+    if (!host || !meta || !run) return;
+    pending.set(host, run);
     void loadPayload(meta).then(
       (payload) => {
         // the host's root arrives with its rendering, a frame later at most
         const ready = () => {
-          if (!host.isConnected || pending.get(host) !== ready) return;
-          if (host.firstElementChild) startRendered(host, meta, payload);
+          if (!host.isConnected || pending.get(host) !== run) return;
+          if (host.firstElementChild) startRendered(host, meta, payload, run);
           else setTimeout(ready, 16);
         };
-        pending.set(host, ready);
         ready();
       },
       (err) => console.error('[MotionLab] payload failed', meta.slug, err),
     );
     return () => {
-      pending.delete(host);
+      if (pending.get(host) === run) pending.delete(host);
     };
-  }, [host, meta, mountKey, markup]);
+  }, [host, run, meta]);
   return markup;
 }
 
+/* A start's run number. The caller asks for a new one with mountKey; a host
+   that moved to another parent starts over, since its new parent renders it
+   afresh; a re-render in place keeps it (the start waits for that rendering). */
+function useRun(host: HTMLElement | null, mountKey: number) {
+  const [last, setLast] = useState<{ host: HTMLElement | null; key: number; run: number }>({ host, key: mountKey, run: 0 });
+  if (host && (last.key !== mountKey || (last.host !== host && owners.get(host) !== owner))) {
+    setLast({ host, key: mountKey, run: ++runs });
+  }
+  if (host) owners.set(host, owner);
+  return last.host && last.key === mountKey ? last.run : 0;
+}
+let runs = 0;
+/* one hook instance per call site: a host node moving to another parent takes
+   a new instance, and starts over (its new parent renders it afresh) */
+const owner = {};
+const owners = new WeakMap<HTMLElement, object>();
+
 /* The start waiting on a host's rendering, so a replaced host's start can tell
    it was abandoned (the payload may land after the host was re-rendered). */
-const pending = new WeakMap<HTMLElement, () => void>();
-
-/* A host renders its markup from React; re-running means rendering it afresh
-   (a new DOM and a fresh init), which `useHostMount`'s mountKey does. */
+const pending = new WeakMap<HTMLElement, number>();
 
 /** Mounts `demo` into a React-rendered host while `active` (see HostMarkup). */
-export function useDemoMount(hostRef: React.RefObject<HTMLElement | null>, demo: DemoMeta | null, mountKey = 0, active = true) {
+export function useDemoMount(
+  hostRef: React.RefObject<HTMLElement | null>,
+  demo: DemoMeta | null,
+  mountKey = 0,
+  active = true,
+  /** a frame for a thumb: the widget is scaled to fit it (see `.mlist-live`) */
+  frame?: React.RefObject<HTMLElement | null>,
+) {
   // the host is the ref's node; it is read here so the hook can key on it
   // eslint-disable-next-line react-hooks/refs
   const host = hostRef.current;
+  // after the start, when the widget has its designed size
+  // eslint-disable-next-line react-hooks/refs
+  useThumbFit(frame?.current ?? null, host);
   return useHostMount(host, active ? demo : null, mountKey);
+}
+
+/* The list view's thumb renders a widget at its designed size and a transform
+   shrinks it to fit: the scale is the fit in both directions. */
+function useThumbFit(frame: HTMLElement | null, host: HTMLElement | null) {
+  const fit = () => {
+    const root = host?.querySelector<HTMLElement>('[data-demo-root]');
+    if (!frame || !root) return;
+    const room = frame.getBoundingClientRect();
+    frame.style.setProperty('--live-scale', String(Math.min(1, room.height / Math.max(1, root.offsetHeight), room.width / Math.max(1, root.offsetWidth))));
+  };
+  useEffect(fit);
+  useEffect(() => {
+    if (!frame) return;
+    const ro = new ResizeObserver(fit);
+    ro.observe(frame);
+    return () => ro.disconnect();
+  });
 }

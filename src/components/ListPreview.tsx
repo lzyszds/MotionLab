@@ -105,17 +105,7 @@ export const ListPreview = memo(function ListPreview({
   }, [demo]);
   const active = useNearViewport(stageRef);
   const live = useIsLiveRow(stageRef, demo.slug);
-  const markup = useDemoMount(hostRef, demo, 0, live);
-  // the live widget is shrunk by a scale (it keeps the stage's proportions),
-  // so it is fitted to the thumb in both directions: it must not hold itself
-  // to the thumb's height either
-  useEffect(() => {
-    const el = live ? hostRef.current?.firstElementChild : null;
-    if (!(el instanceof HTMLElement)) return;
-    el.style.height = 'max-content';
-    el.style.maxHeight = 'none';
-  });
-
+  const markup = useDemoMount(hostRef, demo, 0, live, stageRef);
   return (
     <div
       ref={stageRef}

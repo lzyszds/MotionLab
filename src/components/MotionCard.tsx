@@ -116,7 +116,10 @@ const NEAR_PX = 240;
 const KEEP_PX = 720;
 const SETTLE_MS = 120;
 
-/* `active` = the demo should be mounted. */
+/* `active` = the demo should be mounted. Every card is measured from the
+   start; a far card is skipped for layout and paint (content-visibility: auto),
+   so its host finds its size last. The stage is a fixed box, so the placeholder
+   stands in without ever moving the cards around it. */
 function useProximity(ref: React.RefObject<HTMLElement | null>) {
   const [active, setActive] = useState(true);
   useEffect(() => {
@@ -223,7 +226,6 @@ export const MotionCard = memo(function MotionCard({
     <article
       ref={cardRef}
       className={`ml-card${selected ? ' is-selected' : ''}${isIn ? ' is-in' : ''}${far ? ' is-far' : ''}`}
-      data-demo-card
       data-slug={demo.slug}
       style={{ '--i': Math.min(index, 12) } as React.CSSProperties}
       onPointerEnter={glow}
@@ -296,17 +298,15 @@ export const MotionCard = memo(function MotionCard({
             <RotateCw size={12} aria-hidden />
           </button>
         </div>
-        {/* one host node for every card: near ones render and run their demo,
-            far ones show the placeholder instead. The keyed wrapper is not a
-            child of the host (the host itself renders the demo's root). */}
-        {active && markup ? (
-          <div className="ml-card-host" ref={hostRef} key={mountKey}>
-            {createElement(markup.tag, hostProps(markup))}
-          </div>
-        ) : (
-          <div className="ml-card-host" ref={hostRef} />
-        )}
-        {far && <div className="ml-card-skel" aria-hidden="true" />}
+        {/* one host node for every card, and it is not keyed: a replay is a
+            new start on the same root (see runtime), a navbar move keeps it.
+            The host renders the demo's markup; far cards show the placeholder. */}
+        <div className="ml-card-host" ref={hostRef}>
+          {active && markup && createElement(markup.tag, hostProps(markup))}
+        </div>
+        {/* the host starts empty until its start lands: the placeholder stands
+            in for the gap, and for a card that is skipped until it scrolls back */}
+        {(!active || !markup) && <div className="ml-card-skel" aria-hidden="true" />}
       </div>
 
       <div className="ml-card-body">

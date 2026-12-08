@@ -9,7 +9,7 @@ import { Segmented } from '../components/ui';
 import { collectionToMarkdown, demoToMarkdown } from '../lib/exporters';
 import { downloadFile } from '../lib/clipboard';
 import { useToast } from '../components/hooks';
-import { useDemoMount, ensureDemo, exposeDemoCss, hostProps } from '../lib/runtime';
+import { useDemoMount, ensureDemo, hostProps } from '../lib/runtime';
 
 type ViewMode = 'grid' | 'list' | 'split';
 const VIEW_KEY = 'motionlab.view';
@@ -147,9 +147,6 @@ function SplitBody({
   onOpenDetail: (demo: DemoMeta) => void;
 }) {
   const splitListRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    exposeDemoCss(list);
-  }, [list]);
   // tracks the active row in the master list, like the sidebar glider
   useEffect(() => {
     const list = splitListRef.current;
