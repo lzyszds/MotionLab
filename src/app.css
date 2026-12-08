@@ -818,29 +818,39 @@
   display: block;
   height: 96px !important;
   width: 168px;
+  /* a widget may paint its own canvas around the box: the thumb clips it */
   overflow: hidden;
   border-radius: 10px;
   border: 1px solid color-mix(in oklab, var(--s-fg) 10%, transparent);
   cursor: pointer;
 }
+/* the demo's picture: the widget laid out in its designed box (see
+   prepareThumb in runtime) and scaled to fit this frame: positioned from the
+   frame's centre and translated back by half its own box (`useThumb`) */
 .mlist-live-host {
   position: absolute;
-  inset: 0;
+  top: 50%;
+  left: 50%;
   z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 6px;
-  /* the demo is rendered at its designed size and shrunk by a transform: it
-     must neither size the host nor spill a scrollbar into it. Centred by
-     `margin: auto` on both axes (flex), since the host may have been sized
-     before the demo's content landed. */
-  min-width: 0;
-  max-width: 100%;
+  /* centred on the frame's middle at the designed stage's size (the min sizes
+     of prepareThumb); the fit shrinks the widget's root from its own centre */
+  translate: -50% -50%;
   overflow: hidden;
 }
-/* the row's snapshot: drawn at the demo's designed size and scaled to fit
-   (see lib/listShot.ts), centred in the thumb */
+.mlist-live-host > [data-demo-root] {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  /* overflow: hidden must not resolve the root's percentage widths against 0 */
+  width: max-content;
+  transform-origin: center;
+  /* the scale is set once the widget is measured: before that it is laid out
+     (its box is what is measured) but not seen */
+  visibility: hidden;
+}
+.mlist-live-host > [data-demo-root][data-thumb-fit] { visibility: visible; }
+/* the row's snapshot, until the widget lands: drawn at the demo's designed
+   size and scaled to fit (see lib/listShot.ts) */
 .mlist-shot {
   position: absolute;
   inset: 0;
@@ -851,19 +861,9 @@
   border-radius: 2px;
   background: #fff;
 }
-/* only the widget itself takes the pointer; the stage margin opens detail */
+/* a thumb is seen, not operated: clicks pass through to the stage, which
+   opens the detail sheet for the whole picture */
 .mlist-live .mlist-live-host { pointer-events: none; }
-.mlist-live :is([data-demo-root], [data-demo-root] *) { pointer-events: auto; }
-/* demo overlays (fixed dialogs, toasts) are siblings of the root inside the
-   host — hidden here, and their fixed positioning is clipped by overflow */
-.mlist-live .mlist-live-host > :not([data-demo-root]) { display: none; }
-/* the component keeps its own proportions: only a transform shrinks it */
-.mlist-live :is([data-demo-root], .mlist-live-skel) {
-  transform: scale(var(--live-scale, 0.3));
-}
-/* the live widget is centred by its own margin (see runtime fitToHost), and
-   its scale is the room it leaves; the grid stages' alignment must not clip it */
-.mlist-live .mlist-live-host > [data-demo-root] { align-self: start !important; }
 .mlist-live-skel {
   position: absolute;
   inset: 10px;
@@ -1151,6 +1151,20 @@
 }
 /* the stage box is stable without the demo inside it, so the skeleton is too */
 .mstage:has(> .ml-card-skel) { display: block; }
+/* a widget laid out at its designed size may be taller than a card's stage
+   (e.g. a keypad with its footer): it is clipped, never painted over the card
+   body or its neighbours */
+.ml-card-host > [data-demo-root] { max-width: 100%; }
+/* The card's stage is the designed 344×204 picture, centred in a card that may
+   be wider: a widget that sizes to its container would otherwise grow past its
+   designed size and break its proportions. */
+.ml-card-stage > .ml-card-host {
+  width: 344px;
+  height: 204px;
+  padding: 0;
+  align-self: center;
+  justify-self: center;
+}
 .mstage::before {
   content: '';
   position: absolute;
@@ -1199,6 +1213,18 @@
   height: 44px;
   border-radius: 12px;
   background: color-mix(in oklab, var(--s-fg) 8%, transparent);
+}
+/* the demo's painted picture in a grid card: stands in until the widget has
+   landed, and for a card whose demo is skipped (off-screen) */
+.ml-card-shot {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+  object-fit: contain;
+  pointer-events: none;
 }
 @keyframes mlCardSkel {
   from { background-position: 120% 0; }

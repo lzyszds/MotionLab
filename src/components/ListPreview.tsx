@@ -37,6 +37,44 @@ function useIsLiveRow(ref: React.RefObject<HTMLElement | null>, slug: string) {
   return live;
 }
 
+/** Whether a row's demo may be mounted: the page was reached by a reload (a
+    few thumb-sized hosts written during the first layout kept a stale size),
+    and no more than a band's worth of rows boot at once. */
+const RELOADED = (): boolean => {
+  try {
+    const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    return !!nav && nav.type === 'reload';
+  } catch {
+    return false;
+  }
+};
+const liveBudget = { used: 0, max: RELOADED() ? 6 : Infinity };
+/** Claims a slot to run a demo; null when the budget is spent. */
+function claimLive(): (() => void) | null {
+  if (liveBudget.used >= liveBudget.max) return null;
+  liveBudget.used++;
+  let done = false;
+  return () => {
+    if (!done) {
+      done = true;
+      liveBudget.used--;
+    }
+  };
+}
+/** Whether a row may (ever) run its demo: rows past the budget keep their
+    snapshot, so a list never boots more than a band of widgets. */
+function useLiveAllowed(near: boolean) {
+  const [spent, setSpent] = useState(false);
+  useEffect(() => {
+    if (!near || spent) return;
+    const release = claimLive();
+    if (release) return release;
+    // only a spent budget lands here; reading it inline races other rows
+    queueMicrotask(() => setSpent(true));
+  }, [near, spent]);
+  return !spent;
+}
+
 export function Markup({ markup }: { markup: HostMarkup }) {
   return createElement(markup.tag, hostProps(markup));
 }
@@ -92,7 +130,7 @@ export const ListPreview = memo(function ListPreview({
   const stageRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
 
-  // the row's snapshot; the row in the reading band swaps in the live demo
+  // the row's snapshot, for the frames before its demo lands
   const [shot, setShot] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
@@ -103,9 +141,13 @@ export const ListPreview = memo(function ListPreview({
       alive = false;
     };
   }, [demo]);
-  const active = useNearViewport(stageRef);
+  const near = useNearViewport(stageRef);
   const live = useIsLiveRow(stageRef, demo.slug);
-  const markup = useDemoMount(hostRef, demo, 0, live, stageRef);
+  const allowed = useLiveAllowed(near);
+  // a row near the viewport shows its widget designed-size and shrunk to fit
+  // (see runtime); one further away keeps its snapshot until it scrolls in
+  const mount = near && allowed;
+  const markup = useDemoMount(hostRef, demo, mount, stageRef);
   return (
     <div
       ref={stageRef}
@@ -117,14 +159,12 @@ export const ListPreview = memo(function ListPreview({
         if (host && (e.target === host || e.target === e.currentTarget)) onOpenDetail(demo);
       }}
     >
-      {live ? (
-        <div className="mlist-live-host" ref={hostRef}>
-          {markup && <Markup markup={markup} />}
-        </div>
-      ) : shot ? (
-        <img className="mlist-shot" src={shot} alt="" draggable={false} />
-      ) : null}
-      {!active && <span className="mlist-live-skel" aria-hidden />}
+      <div className="mlist-live-host" ref={hostRef}>
+        {markup && <Markup markup={markup} />}
+      </div>
+      {/* under the host, so a re-render never flashes the stage empty */}
+      {!markup && (shot ? <img className="mlist-shot" src={shot} alt="" draggable={false} /> : null)}
+      {!mount && <span className="mlist-live-skel" aria-hidden />}
     </div>
   );
 });

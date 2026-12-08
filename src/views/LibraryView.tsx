@@ -50,8 +50,9 @@ function SplitPreview({
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [light, setLight] = useState(false);
-  const [mountKey, setMountKey] = useState(0);
-  const markup = useDemoMount(hostRef, demo, mountKey);
+  const [run, setRun] = useState(0);
+  const replay = () => setRun((k) => k + 1);
+  const markup = useDemoMount(hostRef, demo);
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
@@ -76,7 +77,7 @@ function SplitPreview({
       clearTimeout(timer);
       ro.disconnect();
     };
-  }, [demo, mountKey]);
+  }, [demo, run]);
 
   return (
     <div className="split-stage-wrap">
@@ -103,7 +104,7 @@ function SplitPreview({
             aria-label={light ? '切到暗色舞台' : '切到亮色舞台'}
             onClick={() => {
               setLight((v) => !v);
-              setMountKey((k) => k + 1);
+              replay();
             }}
           >
             {light ? <Moon size={13} aria-hidden /> : <Sun size={13} aria-hidden />}
@@ -113,14 +114,17 @@ function SplitPreview({
             className="stage-th"
             title="重播"
             aria-label="重播动效"
-            onClick={() => setMountKey((k) => k + 1)}
+            onClick={replay}
           >
             <RotateCw size={13} aria-hidden />
           </button>
         </div>
       </div>
+      {/* No key on the host: the theme switch remounts the host, the replay is
+          a new start in the same root (see runtime). A keyed host would hand
+          React a node an init had rewritten in place. */}
       <div className={`stage mstage split-stage style-${demo.style}${light ? ' is-light' : ''}`}>
-        <div className="ml-card-host" ref={hostRef} key={mountKey}>
+        <div className="ml-card-host" ref={hostRef}>
           {markup && createElement(markup.tag, hostProps(markup))}
         </div>
       </div>

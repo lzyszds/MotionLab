@@ -60,8 +60,12 @@ export async function ensureDemo(meta: DemoMeta): Promise<Demo> {
 // enclosing scope, so it is injected as a parameter.
 const compiled = new Map<string, (toast: ToastFn) => InitFn>();
 
-function compile(meta: DemoMeta, payload: DemoPayload): (toast: ToastFn) => InitFn {
-  const cached = compiled.get(meta.slug);
+// The payload a host renders: what it starts with, plus the demo it belongs to
+// (a start runs in the markup that carried its own payload, not a later one).
+export type MountedPayload = DemoPayload & { slug: string; style: StyleKey };
+
+function compile(payload: MountedPayload): (toast: ToastFn) => InitFn {
+  const cached = compiled.get(payload.slug);
   if (cached) return cached;
   // Accept both stored forms: method shorthand `init(root) {…}` (generated from
   // the HTML sources) and declaration `function init(root) {…}` (split records).
@@ -71,27 +75,23 @@ function compile(meta: DemoMeta, payload: DemoPayload): (toast: ToastFn) => Init
     'toast',
     '\n"use strict";\n' + src,
   ) as (toast: ToastFn) => InitFn;
-  compiled.set(meta.slug, factory);
+  compiled.set(payload.slug, factory);
   return factory;
 }
 
 /* --- CSS injection: each demo's scoped rules + the file's keyframes, once --- */
 
 const injectedCss = new Map<string, string>();
-/* Every demo's rules are prefixed with its stage (`.stage.style-x`), except a
-   family prelude that may open with `:root`/`*`/`body` defaults — as a live
-   rule those would leak onto the app. A `body` rule is re-keyed to the stage
-   so it still reaches the demo's `body` copy in its markup. */
-function scopedRules(meta: DemoMeta, css: string) {
-  return css.replace(/(^|\})\s*(body)\s*(?=[,{])/g, `$1 .stage.style-${meta.style} body`);
-}
 /** Injects a demo's CSS now (its payload must be loaded). */
-export function injectDemoCss(meta: DemoMeta, payload: DemoPayload) {
-  if (injectedCss.has(meta.slug) || !payload.css) return;
-  injectedCss.set(meta.slug, payload.css);
+export function injectDemoCss(payload: MountedPayload) {
+  if (injectedCss.has(payload.slug) || !payload.css) return;
+  injectedCss.set(payload.slug, payload.css);
+  // the stored rules keep their own scope: each closes over its stage, some
+  // already scoped by the generator. Re-keying `body` here matched sentence
+  // ends in comments and broke every demo's stylesheet.
   const style = document.createElement('style');
-  style.dataset.motionCss = meta.slug;
-  style.textContent = scopedRules(meta, payload.css);
+  style.dataset.motionCss = payload.slug;
+  style.textContent = payload.css;
   document.head.appendChild(style);
 }
 
@@ -104,7 +104,7 @@ export function exposeDemoCss(metas: DemoMeta[]) {
   for (const meta of metas) {
     if (exposed.has(meta)) continue;
     exposed.add(meta);
-    void loadPayload(meta).then((payload) => injectDemoCss(meta, payload), () => {});
+    void loadPayload(meta).then((payload) => injectDemoCss({ ...payload, slug: meta.slug, style: meta.style }), () => {});
   }
 }
 export function demoCssOf(meta: DemoMeta): string {
@@ -181,46 +181,102 @@ export function clearMount(host: HTMLElement | null) {
   for (const prop of ['zoom', 'width', 'max-width']) root.style.removeProperty(prop);
 }
 
+/** The designed stage a preview measures its widget in, like the detail
+    stage's (a widget's own height is fixed once its styles are in). */
+const DOC_W = 344;
+const DOC_H = 204;
+
+/** Gives a preview host its picture before anything is shown: the demo's
+    styles and a box at the stage's designed size, so the widget lands at the
+    size it was designed for on the first paint (not a re-layout per frame).
+    Cleared by `releaseThumb` when the host goes back to a live stage. */
+export function prepareThumb(host: HTMLElement, payload: MountedPayload) {
+  injectDemoCss(payload);
+  host.style.minWidth = `${DOC_W}px`;
+  host.style.minHeight = `${DOC_H}px`;
+}
+
+/** The miniatures are seen, not operated: a widget's fixed dialogs and the
+    like must not ride on top of the app when it is rendered designed-size. */
+const OVERLAY_SEL = ':scope > .dialog-backdrop, :scope > .drawer-backdrop, :scope > .toast-deck';
+
+/** The thumbnails' inner room, inset by the frame's padding (see `.mlist-live`). */
+function innerSize(el: HTMLElement) {
+  const cs = getComputedStyle(el);
+  return {
+    w: el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
+    h: el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom),
+  };
+}
+
+/** A thumb shows the widget at its designed size shrunk by a transform: the
+    same picture on every row, the same proportions as the detail stage. Runs
+    after the start, with the markup it started. */
+function useThumb(host: HTMLElement | null, frame: HTMLElement | null, started: HostMarkup | null) {
+  useEffect(() => {
+    if (!host || !frame || !started) return;
+    const fit = () => {
+      const root = host.querySelector<HTMLElement>('[data-demo-root]');
+      // a start replacing the content takes its mark with it: measured again
+      if (!root) return;
+      for (const el of Array.from(host.children)) if (el !== root && el.matches(OVERLAY_SEL)) (el as HTMLElement).style.display = 'none';
+      const room = innerSize(frame);
+      const w = root.offsetWidth;
+      const h = root.offsetHeight;
+      if (w < 2 || h < 2) return;
+      // never upscaled: a small widget stays small, centred
+      root.style.transform = `translate(-50%, -50%) scale(${Math.min(1, room.w / (w + 24), room.h / (h + 24))})`;
+      root.setAttribute('data-thumb-fit', '');
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(frame);
+    ro.observe(host);
+    return () => ro.disconnect();
+  }, [host, frame, started]);
+}
+
 /** Runs the demo in a host that renders its markup (see HostMarkup). Many
     inits replace the host's content themselves (`root.innerHTML = …`): the
     root is tagged after the init, since that element is the final one. */
-function startRendered(host: HTMLElement, meta: DemoMeta, payload: DemoPayload, run: number) {
-  // only the host's current run starts: one superseded by a replay, a remount
-  // or another demo's mounting has nothing left of its own to run in
-  if (pending.get(host) !== run) return;
-  injectDemoCss(meta, payload);
+export function startRendered(host: HTMLElement, payload: MountedPayload) {
+  injectDemoCss(payload);
   try {
-    compile(meta, payload)(toastBridge)(host);
+    compile(payload)(toastBridge)(host);
   } catch (err) {
-    console.error('[MotionLab] failed to mount', meta.slug, err);
+    console.error('[MotionLab] failed to mount', payload.slug, err);
   }
   const root = host.firstElementChild;
   if (root instanceof HTMLElement) root.setAttribute('data-demo-root', '');
-  applyIcePreview(host, meta);
+  applyIcePreview(host, payload);
 }
 
+/* Starts that have run in a host, per demo: a render of the same demo renders
+   the same markup, and the start must not run twice in that markup. Cleared
+   when the host changes demo, and when a start leaves the host empty (the next
+   render of the demo runs it again instead of the card showing nothing). */
+const started = new WeakMap<HTMLElement, string>();
+
 /** Renders `demo`'s markup in its host and runs the demo once it is there
-    (see HostMarkup); `mountKey` starts it again in the same DOM. */
-export function useHostMount(host: HTMLElement | null, meta: DemoMeta | null, mountKey = 0) {
-  // The start runs once the rendering has landed. A re-render in place keeps
-  // running it in the root it already rendered; a replay (mountKey) or a host
-  // that moved to a new parent is a fresh run (see useRun).
-  const run = useRun(host, mountKey);
-  // the markup arrives with the family payload; the host re-renders for it
-  const [state, setState] = useState<{ slug: string | null; markup: HostMarkup | null }>(() => {
-    const cached = meta && payloadCache.get(meta.slug);
-    return { slug: meta?.slug ?? null, markup: cached ? hostMarkupOf(cached.html) : null };
+    (see HostMarkup). */
+function useHostMount(host: HTMLElement | null, meta: DemoMeta | null, thumb: boolean) {
+  const slug = meta?.slug ?? null;
+  // the markup and its payload (CSS and init) arrive with the family chunk; a
+  // start needs the payload that came with the markup it runs in
+  const [state, setState] = useState<{ slug: string | null; markup: HostMarkup | null; payload: MountedPayload | null }>(() => {
+    const found = meta ? payloadCache.get(meta.slug) : undefined;
+    const payload = found && meta ? { ...found, slug: meta.slug, style: meta.style } : null;
+    return { slug, markup: payload ? hostMarkupOf(payload.html) : null, payload };
   });
   // a host reused for another demo renders nothing from the previous one
-  const reset = state.slug !== (meta?.slug ?? null);
-  if (reset) setState({ slug: meta?.slug ?? null, markup: null });
-  const markup = reset ? null : state.markup;
+  const reset = state.slug !== slug;
+  if (reset) setState({ slug, markup: null, payload: null });
   useEffect(() => {
     if (!meta) return;
     let alive = true;
     void loadPayload(meta).then(
       (payload) => {
-        if (alive) setState({ slug: meta.slug, markup: hostMarkupOf(payload.html) });
+        if (alive) setState({ slug: meta.slug, markup: hostMarkupOf(payload.html), payload: { ...payload, slug: meta.slug, style: meta.style } });
       },
       (err) => console.error('[MotionLab] payload failed', meta.slug, err),
     );
@@ -228,81 +284,38 @@ export function useHostMount(host: HTMLElement | null, meta: DemoMeta | null, mo
       alive = false;
     };
   }, [meta, reset]);
+  const markup = reset ? null : state.markup;
+  const payload = reset ? null : state.payload;
   useEffect(() => {
-    if (!host || !meta || !run) return;
-    pending.set(host, run);
-    void loadPayload(meta).then(
-      (payload) => {
-        // the host's root arrives with its rendering, a frame later at most
-        const ready = () => {
-          if (!host.isConnected || pending.get(host) !== run) return;
-          if (host.firstElementChild) startRendered(host, meta, payload, run);
-          else setTimeout(ready, 16);
-        };
-        ready();
-      },
-      (err) => console.error('[MotionLab] payload failed', meta.slug, err),
-    );
-    return () => {
-      if (pending.get(host) === run) pending.delete(host);
-    };
-  }, [host, run, meta]);
+    if (!host || !payload) return;
+    if (started.get(host) === payload.slug) return;
+    started.set(host, payload.slug);
+    // a thumb's picture is sized before it is shown; the stage waits for the
+    // root, which sizes itself
+    if (thumb) prepareThumb(host, payload);
+    startRendered(host, payload);
+    // a start that leaves nothing behind (its init threw on a hand-over) may
+    // run again on the next render, which renders this markup afresh
+    if (!host.firstElementChild) started.delete(host);
+  }, [host, payload, thumb]);
   return markup;
 }
 
-/* A start's run number. The caller asks for a new one with mountKey; a host
-   that moved to another parent starts over, since its new parent renders it
-   afresh; a re-render in place keeps it (the start waits for that rendering). */
-function useRun(host: HTMLElement | null, mountKey: number) {
-  const [last, setLast] = useState<{ host: HTMLElement | null; key: number; run: number }>({ host, key: mountKey, run: 0 });
-  if (host && (last.key !== mountKey || (last.host !== host && owners.get(host) !== owner))) {
-    setLast({ host, key: mountKey, run: ++runs });
-  }
-  if (host) owners.set(host, owner);
-  return last.host && last.key === mountKey ? last.run : 0;
-}
-let runs = 0;
-/* one hook instance per call site: a host node moving to another parent takes
-   a new instance, and starts over (its new parent renders it afresh) */
-const owner = {};
-const owners = new WeakMap<HTMLElement, object>();
-
-/* The start waiting on a host's rendering, so a replaced host's start can tell
-   it was abandoned (the payload may land after the host was re-rendered). */
-const pending = new WeakMap<HTMLElement, number>();
-
-/** Mounts `demo` into a React-rendered host while `active` (see HostMarkup). */
+/** Mounts `demo` into a React-rendered host while `active` (see HostMarkup);
+    the markup to render comes back with it. */
 export function useDemoMount(
   hostRef: React.RefObject<HTMLElement | null>,
   demo: DemoMeta | null,
-  mountKey = 0,
   active = true,
-  /** a frame for a thumb: the widget is scaled to fit it (see `.mlist-live`) */
+  /** a thumb: the host is a fixed frame that shows the widget shrunk to fit */
   frame?: React.RefObject<HTMLElement | null>,
 ) {
-  // the host is the ref's node; it is read here so the hook can key on it
+  // the host is the ref's node; it is read here so the hooks can key on it
   // eslint-disable-next-line react-hooks/refs
   const host = hostRef.current;
-  // after the start, when the widget has its designed size
+  const markup = useHostMount(host, active ? demo : null, !!frame);
+  // after the start, while the widget is designed-size: the thumb fits it
   // eslint-disable-next-line react-hooks/refs
-  useThumbFit(frame?.current ?? null, host);
-  return useHostMount(host, active ? demo : null, mountKey);
-}
-
-/* The list view's thumb renders a widget at its designed size and a transform
-   shrinks it to fit: the scale is the fit in both directions. */
-function useThumbFit(frame: HTMLElement | null, host: HTMLElement | null) {
-  const fit = () => {
-    const root = host?.querySelector<HTMLElement>('[data-demo-root]');
-    if (!frame || !root) return;
-    const room = frame.getBoundingClientRect();
-    frame.style.setProperty('--live-scale', String(Math.min(1, room.height / Math.max(1, root.offsetHeight), room.width / Math.max(1, root.offsetWidth))));
-  };
-  useEffect(fit);
-  useEffect(() => {
-    if (!frame) return;
-    const ro = new ResizeObserver(fit);
-    ro.observe(frame);
-    return () => ro.disconnect();
-  });
+  useThumb(frame ? host : null, frame?.current ?? null, markup);
+  return markup;
 }

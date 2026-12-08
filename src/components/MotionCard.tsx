@@ -4,7 +4,25 @@ import type { DemoMeta } from '../data';
 import { useDemoMount, ensureDemo, hostProps } from '../lib/runtime';
 import { demoToMarkdown } from '../lib/exporters';
 import { downloadFile } from '../lib/clipboard';
+import { loadListShot } from '../lib/listShot';
 import { useToast } from './hooks';
+
+/* The demo's painted picture (see lib/listShot.ts), shown while the card has
+   its demo skipped or still mounting: the same picture whether or not the
+   instance is live, so scrolling never re-arranges a card. */
+const CardShot = memo(function CardShot({ demo }: { demo: DemoMeta }) {
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void loadListShot(demo).then((s) => {
+      if (alive && s) setSrc(s.svg);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [demo]);
+  return src ? <img className="ml-card-shot" src={src} alt="" draggable={false} /> : null;
+});
 
 interface Props {
   demo: DemoMeta;
@@ -210,10 +228,11 @@ export const MotionCard = memo(function MotionCard({
   // Remembers where/what the gesture started on, so operating an inner widget
   // (slider, fader, draggable card) never opens the detail sheet by accident.
   const pd = useRef({ x: 0, y: 0, t: 0, onWidget: false });
-  // remount key forces a fresh DOM + init() so theme switches start clean
-  const [mountKey, setMountKey] = useState(0);
+  const [, rerender] = useState(0);
+  // a replay is a new start in the same root (see runtime)
+  const replay = () => rerender((k) => k + 1);
   const toast = useToast();
-  const markup = useDemoMount(hostRef, demo, mountKey, active);
+  const markup = useDemoMount(hostRef, demo, active);
 
   // Entrance runs once per view switch: two frames to let the browser paint
   // the hidden state, then the CSS animation takes over.
@@ -282,7 +301,7 @@ export const MotionCard = memo(function MotionCard({
             aria-label={light ? '切到暗色舞台' : '切到亮色舞台'}
             onClick={() => {
               setLight((v) => !v);
-              setMountKey((k) => k + 1);
+              replay();
             }}
           >
             {light ? <Moon size={12} aria-hidden /> : <Sun size={12} aria-hidden />}
@@ -293,20 +312,22 @@ export const MotionCard = memo(function MotionCard({
             title="重播"
             aria-label="重播动效"
             // a card whose demo is not mounted has nothing to replay
-            onClick={() => active && setMountKey((k) => k + 1)}
+            onClick={() => active && replay()}
           >
             <RotateCw size={12} aria-hidden />
           </button>
         </div>
-        {/* one host node for every card, and it is not keyed: a replay is a
-            new start on the same root (see runtime), a navbar move keeps it.
-            The host renders the demo's markup; far cards show the placeholder. */}
+        {/* one host node for every card, and it is not keyed: a start runs in
+            the markup React rendered, and a keyed host would hand React a node
+            an init had rewritten in place (its removal then threw). Far cards
+            show the placeholder instead. */}
         <div className="ml-card-host" ref={hostRef}>
-          {active && markup && createElement(markup.tag, hostProps(markup))}
+          {markup && createElement(markup.tag, hostProps(markup))}
         </div>
+        <CardShot demo={demo} />
         {/* the host starts empty until its start lands: the placeholder stands
             in for the gap, and for a card that is skipped until it scrolls back */}
-        {(!active || !markup) && <div className="ml-card-skel" aria-hidden="true" />}
+        {!markup && <div className="ml-card-skel" aria-hidden="true" />}
       </div>
 
       <div className="ml-card-body">

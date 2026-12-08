@@ -2,13 +2,13 @@
 
 把一套手工打磨的 UI 微动效库，做成**可以直接喂给 AI** 的格式：浏览 / 体验 / 选中 / 导出为 Markdown、Claude Skill、MCP 服务端，或一个可独立运行的单文件预览。
 
-> 62 个生产级微交互 · 3 套动效集（Pro / Curated / Pro Vol.2）· 为 Claude Code、Cursor 与任意智能体而设计。
+> 6 大设计家族（Studio / 马卡龙毛玻璃 / 冰蓝瑞士玻璃 / 陶瓷拟物 / 撞色几何 / 波普漫画）· 为 Claude Code、Codex、Cursor 与任意智能体而设计。
 
 ---
 
 ## 它是什么
 
-- **动效库**：62 个真实可交互的生产级微交互，来自三套动效集——**Pro**（24 实战：提交/确认/撤销/复制、导航、表单、列表浮层）、**Curated**（14 精选高定：FLIP 流式重排、推理折叠、物理控制）、**Pro Vol.2**（24 进阶：开关、双端滑块、色板、组合框、数据卡）。点击直接交互，每张卡片可单独切明 / 暗舞台、重播。
+- **动效库**：覆盖 6 个独立设计家族的真实可交互微交互（`studio` 黑白高定 · `macaron` 马卡龙毛玻璃 · `ice` 冰蓝瑞士玻璃 · `neu` 陶瓷拟物 · `geo` 撞色几何 · `comic` 波普漫画）。支持网格、列表与分栏大舞台预览，点击直接交互，每张卡片可单独切明 / 暗舞台、重播。
 - **导出 Studio**：把任意组合的动效打包成 AI 可消费的产物——
   - **Markdown**：组合参考卡（HTML + CSS + JS + 可直接粘贴的 Prompt）
   - **Skill**：Anthropic Agent Skill 格式（`SKILL.md` + `references/` + 渐进式披露）
@@ -109,30 +109,37 @@ node my-motion-pack/mcp/motionlab-motion-server.mjs
 
 ```
 src/
-├── data/demos.generated.ts   # 62 个动效（HTML/CSS/init + 分类元数据）
+├── data/
+│   ├── index.ts              # 统一数据出口（合并 6 个设计家族）
+│   ├── styles.ts             # 6 个设计家族注册表
+│   ├── *.generated.ts        # 静态元数据（按家族生成）
+│   └── *.payload.ts          # 懒加载源码（HTML / CSS / init）
 ├── lib/
-│   ├── runtime.ts            # 把原始 init(el) 挂到 React 卡片，隔离定时器
+│   ├── runtime.ts            # 按需加载 payload、注入 CSS 并用 new Function 执行 init(root)
 │   ├── exporters.ts          # Markdown / Skill / MCP / HTML 生成器
+│   ├── filmShot.ts           # 分栏舞台快照（SVG）
+│   ├── listShot.ts           # 列表缩略图离屏快照（SVG）
 │   └── clipboard.ts          # 复制 & 下载
-├── components/               # MotionCard / DetailModal / Sidebar / UI 原子
+├── components/               # MotionCard / ListPreview / SplitThumb / DetailModal / Sidebar / preview/icePolicies
 ├── views/                    # LibraryView / StudioView
 └── App.tsx                   # 路由状态（库 / Studio）+ 选择 + 主题
 scripts/
-├── extract-demos.mjs         # 从 references/ 的原始 HTML 抽取
-└── gen-demo.mjs              # 生成 demos.generated.ts
-references/                   # 三份原始 motion-studio 文件（数据来源）
+├── extract-demos.mjs         # 从 references/ 与 scripts/ice/ 抽取原始动效
+├── gen-demo.mjs              # 生成 *.generated.ts 与 *.payload.ts
+└── ice/*.json                # ice / neu / geo / comic 家族数据源
+references/                   # studio / macaron 原始 HTML 数据源
 ```
 
 ### 数据是怎么来的
 
-`demos.generated.ts` 不是手写的。`scripts/extract-demos.mjs` 解析 `references/` 下三份原始 motion-studio HTML，按每个动效的类名前缀切出**只属于它自己的 CSS**，连同 HTML 片段和 `init` 源码一起抽出；`scripts/gen-demo.mjs` 再补上分类、类型、标签、slug，生成带类型的静态数据。
+`*.generated.ts` 和 `*.payload.ts` 都不是手写的。`scripts/extract-demos.mjs` 解析 `references/` 下的原始 HTML 与 `scripts/ice/` 下的结构化 JSON，切出每个动效自己的 CSS、HTML 片段与 `init(root)` 源码；`scripts/gen-demo.mjs` 再按 6 个设计家族分别生成轻量的静态元数据（`*.generated.ts`）和按需懒加载的源码块（`*.payload.ts`）。
 
 ```bash
 node scripts/extract-demos.mjs        # → scripts/demos.json
-node scripts/gen-demo.mjs             # → src/data/demos.generated.ts
+node scripts/gen-demo.mjs             # → src/data/*.generated.ts & *.payload.ts
 ```
 
-运行时（`src/lib/runtime.ts`）把每段原始 `init(root)` 源码用 `new Function` 编译一次，把全局 `toast()` 桥接到应用的 toast 系统后执行；每个卡片的 CSS 按需注入（按 slug 去重），卸载即清理 DOM。demo 的 HTML 片段用到 Tailwind 工具类，因此项目内置 **Tailwind CSS v4**（编译期生成，无 CDN、关闭 preflight 以免覆盖应用自身设计系统）。
+运行时（`src/lib/runtime.ts`）按家族懒加载对应 `*.payload.ts`，把每段原始 `init(root)` 源码用 `new Function` 编译后桥接全局 `toast()` 执行，并把对应 CSS 按 `slug` 去重注入 `<head>`。demo 的 HTML 片段用到 Tailwind 工具类，因此项目内置 **Tailwind CSS v4**（编译期生成，无 CDN、关闭 preflight 以免覆盖应用自身设计系统）。
 
 ## 技术栈
 
