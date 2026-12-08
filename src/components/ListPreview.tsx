@@ -48,7 +48,7 @@ const RELOADED = (): boolean => {
     return false;
   }
 };
-const liveBudget = { used: 0, max: RELOADED() ? 6 : Infinity };
+const liveBudget = { used: 0, max: RELOADED() ? 6 : 16 };
 /** Claims a slot to run a demo; null when the budget is spent. */
 function claimLive(): (() => void) | null {
   if (liveBudget.used >= liveBudget.max) return null;
@@ -144,9 +144,12 @@ export const ListPreview = memo(function ListPreview({
   const near = useNearViewport(stageRef);
   const live = useIsLiveRow(stageRef, demo.slug);
   const allowed = useLiveAllowed(near);
-  // a row near the viewport shows its widget designed-size and shrunk to fit
-  // (see runtime); one further away keeps its snapshot until it scrolls in
-  const mount = near && allowed;
+  // A row near the viewport shows its widget designed-size and shrunk to fit
+  // (see runtime); one further away keeps its snapshot. A mounted demo stays
+  // while the row scrolls away (a hidden one costs nothing) up to the budget,
+  // so scrolling back and forth never re-arranges the list.
+  const armed = near || live;
+  const mount = armed && allowed;
   const markup = useDemoMount(hostRef, demo, mount, stageRef);
   return (
     <div
