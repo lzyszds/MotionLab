@@ -29,7 +29,10 @@ export interface DemoMeta {
 
 export interface DemoPayload {
   html: string;
+  /** the demo's slice of the family sheet (scoped rules, snapshots) */
   css: string;
+  /** the demo's own CSS as written, class names unprefixed (the CSS tab) */
+  cssSrc: string;
   init: string;
 }
 

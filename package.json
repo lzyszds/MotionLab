@@ -10,7 +10,8 @@
     "typecheck": "tsc -b",
     "lint": "oxlint",
     "preview": "vite preview",
-    "data": "node scripts/extract-demos.mjs && node scripts/gen-demo.mjs"
+    "data": "node scripts/extract-demos.mjs && node scripts/gen-demo.mjs",
+    "deploy": "pnpm build && wrangler deploy"
   },
   "dependencies": {
     "clsx": "^2.1.1",
@@ -28,7 +29,8 @@
     "oxlint": "^1.94.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~7.0.2",
-    "vite": "^8.4.0"
+    "vite": "^8.4.0",
+    "wrangler": "^4.172.1"
   },
   "description": "UI 微动效库 → AI 可消费格式（Markdown / Skill / MCP）"
 }

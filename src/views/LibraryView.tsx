@@ -1,83 +1,96 @@
-import { createElement, memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { Search, X, CheckSquare, Download, Package, LayoutGrid, List, Rows3, Check, Plus, FileCode2, Sparkles, RotateCw, Sun, Moon } from 'lucide-react';
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { Search, X, FileCode2, RotateCw, Sun, Moon, ChevronLeft, ChevronRight } from 'lucide-react';
 import { STYLES, countOfStyle, demosOfStyle, searchText, sectionsOfStyle, type DemoMeta, type DemoSection, type StyleKey } from '../data';
-import { MotionCard } from '../components/MotionCard';
-import { ListPreview } from '../components/ListPreview';
-import { FilmThumb, SplitThumb } from '../components/SplitThumb';
-import { captureFilmShot } from '../lib/filmShot';
-import { Segmented } from '../components/ui';
-import { collectionToMarkdown, demoToMarkdown } from '../lib/exporters';
-import { downloadFile } from '../lib/clipboard';
-import { useToast } from '../components/hooks';
-import { useDemoMount, ensureDemo, hostProps } from '../lib/runtime';
+import { useDemoMount } from '../lib/runtime';
 
-type ViewMode = 'grid' | 'list' | 'split';
+/* The library has one view: the master-detail stage. */
 const VIEW_KEY = 'motionlab.view';
-const COLS_KEY = 'motionlab.gridCols';
-const GRID_COLS = [2, 3, 4, 5] as const;
-type GridCols = (typeof GRID_COLS)[number];
 
-function readView(): ViewMode {
-  try {
-    const v = localStorage.getItem(VIEW_KEY);
-    if (v === 'list' || v === 'split') return v;
-  } catch {
-    /* noop */
-  }
-  return 'grid';
-}
+/** A drag longer than this (px) over the stage pages to the demo above/below. */
+const SWIPE = 110;
 
-function readCols(): GridCols {
-  try {
-    const n = Number(localStorage.getItem(COLS_KEY));
-    if ((GRID_COLS as readonly number[]).includes(n)) return n as GridCols;
-  } catch {
-    /* noop */
-  }
-  return 4;
-}
-
-/* Master-detail preview: the selected demo on a large stage, its own light /
-   replay controls, and a compact picking list on the left. Type stays at the
-   designed size; the ice preview policies (components/preview/icePolicies.ts)
-   give each component a roomier root instead of scaling it. */
+/* Master-detail preview, one demo at a time: the family's demos are a tab row
+   across the top (the names only, paged by the arrows, the wheel or a drag), and
+   the stage under it shows the picked demo — which also pages by a drag up or
+   down (a widget's own buttons never start a page). Type stays at the designed
+   size; the ice preview policies (components/preview/icePolicies.ts) give each
+   component a roomier root instead of scaling it. */
 function SplitPreview({
   demo,
+  onPage,
+  flash,
   onOpenDetail,
 }: {
   demo: DemoMeta;
+  /** the picked tab this demo sits at: a page moves one family row either way */
+  onPage: (dir: 1 | -1) => void;
+  /** whether more waits in a direction (the stage's hover arrows) */
+  flash: { prev: boolean; next: boolean };
   onOpenDetail: (demo: DemoMeta) => void;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [light, setLight] = useState(false);
-  const [run, setRun] = useState(0);
-  const replay = () => setRun((k) => k + 1);
-  const markup = useDemoMount(hostRef, demo);
+  const [, rerender] = useState(0);
+  // Switching demos unmounts this stage (keyed per demo, see the caller) and
+  // reboots only the newly picked one. A replay takes the widget away on the
+  // next commit and starts the demo again the one after (see the effect).
+  const wipe = useRef(false);
+  const replay = () => {
+    wipe.current = true;
+    rerender((k) => k + 1);
+  };
+  useDemoMount(hostRef, demo);
   useEffect(() => {
-    const host = hostRef.current;
-    if (!host) return;
-    // the active row's thumb shows a snapshot of exactly this box; the demo
-    // settles a frame or two after its init runs
-    let timer = 0;
-    const snap = () => {
-      const root = host.querySelector<HTMLElement>('[data-demo-root]');
-      const stage = host.closest<HTMLElement>('.split-stage');
-      if (!root || !stage) return false;
-      return captureFilmShot(root, stage, demo);
+    if (!wipe.current) return;
+    wipe.current = false;
+    if (hostRef.current) hostRef.current.innerHTML = '';
+    rerender((k) => k + 1);
+  }, []);
+
+  // A drag over the stage pages up/down. A widget's own press (its buttons,
+  // its slider) is its own: only a press on the stage's empty space starts a
+  // page, as with the tapping cards. The host is not meant to swallow events,
+  // so the listener is on the document and skips every other stage.
+  const stageRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ y: number; active: boolean } | null>(null);
+  const [dragY, setDragY] = useState(0);
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const down = (e: PointerEvent) => {
+      if (e.pointerType === 'touch' || !stage.contains(e.target as Node)) return;
+      if ((e.target as HTMLElement).closest('button, a, input, textarea, select, [role="button"], [role="slider"], [contenteditable]')) return;
+      drag.current = { y: e.clientY, active: false };
     };
-    const schedule = () => {
-      clearTimeout(timer);
-      timer = window.setTimeout(snap, 120);
+    const move = (e: PointerEvent) => {
+      const d = drag.current;
+      if (!d) return;
+      const dy = e.clientY - d.y;
+      if (!d.active && Math.abs(dy) > 6) d.active = true;
+      if (d.active) setDragY(dy);
     };
-    const raf = requestAnimationFrame(() => requestAnimationFrame(schedule));
-    const ro = new ResizeObserver(schedule);
-    ro.observe(host);
+    const up = () => {
+      const d = drag.current;
+      const dy = (d?.active && dragY) || 0;
+      drag.current = null;
+      setDragY(0);
+      if (Math.abs(dy) > SWIPE) onPage(dy < 0 ? 1 : -1);
+    };
+    const cancel = () => {
+      drag.current = null;
+      setDragY(0);
+    };
+    document.addEventListener('pointerdown', down, true);
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+    document.addEventListener('pointercancel', cancel);
     return () => {
-      cancelAnimationFrame(raf);
-      clearTimeout(timer);
-      ro.disconnect();
+      document.removeEventListener('pointerdown', down, true);
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      document.removeEventListener('pointercancel', cancel);
     };
-  }, [demo, run]);
+  }, [onPage, dragY]);
 
   return (
     <div className="split-stage-wrap">
@@ -102,10 +115,7 @@ function SplitPreview({
             className="stage-th"
             title={light ? '切到暗色舞台' : '切到亮色舞台'}
             aria-label={light ? '切到暗色舞台' : '切到亮色舞台'}
-            onClick={() => {
-              setLight((v) => !v);
-              replay();
-            }}
+            onClick={() => setLight((v) => !v)}
           >
             {light ? <Moon size={13} aria-hidden /> : <Sun size={13} aria-hidden />}
           </button>
@@ -120,120 +130,199 @@ function SplitPreview({
           </button>
         </div>
       </div>
-      {/* No key on the host: the theme switch remounts the host, the replay is
-          a new start in the same root (see runtime). A keyed host would hand
-          React a node an init had rewritten in place. */}
-      <div className={`stage mstage split-stage style-${demo.style}${light ? ' is-light' : ''}`}>
-        <div className="ml-card-host" ref={hostRef}>
-          {markup && createElement(markup.tag, hostProps(markup))}
+      {/* the demo is started once per host: a new light changes the stage's
+          tokens, and the widget's own CSS reads them as it paints */}
+      <div
+        ref={stageRef}
+        className={`stage split-stage style-${demo.style}${light ? ' is-light' : ''}${dragY ? ' is-dragging' : ''}`}
+      >
+        {/* the widget follows a drag a little, up to its page's distance */}
+        <div
+          className="split-stage-pane"
+          style={dragY ? { transform: `translateY(${Math.max(-40, Math.min(40, dragY * 0.35))}px)` } : undefined}
+        >
+          {/* no children: the start writes the demo's markup (see runtime) */}
+          <div className="ml-card-host" ref={hostRef} />
         </div>
+        {/* hover paging: the tab row's arrows over the stage's sides, so a
+            demo can be stepped through without going back up to the row */}
+        <button type="button" className="split-stage-page is-prev" tabIndex={-1} disabled={!flash.prev} aria-label="上一个" onClick={() => onPage(-1)}>
+          <ChevronLeft size={16} aria-hidden />
+        </button>
+        <button type="button" className="split-stage-page is-next" tabIndex={-1} disabled={!flash.next} aria-label="下一个" onClick={() => onPage(1)}>
+          <ChevronRight size={16} aria-hidden />
+        </button>
       </div>
     </div>
   );
 }
 
-/* Split view master list. Rows are native (metadata + a static miniature
-   each); only the stage beside them mounts a live demo, so a family switch
-   never boots every component at once. */
-function SplitBody({
+/* Split view tab row. The tabs are the demo names only; a family wider than
+   the content area pages by one tab at a time — with the arrow buttons on
+   either side, the mouse wheel (which would otherwise scroll the page under
+   the row), or a drag. The picked tab is kept in view as the stage changes. */
+function SplitTabs({
   list,
   activeSlug,
   onPick,
-  selected,
-  onToggleSelect,
-  onOpenDetail,
+  edges,
+  onEdges,
+  pagerRef,
 }: {
   list: DemoMeta[];
   activeSlug: string;
   onPick: (slug: string) => void;
-  selected: string[];
-  onToggleSelect: (slug: string) => void;
-  onOpenDetail: (demo: DemoMeta) => void;
+  edges: { start: boolean; more: boolean };
+  onEdges: (edges: { start: boolean; more: boolean }) => void;
+  /** the stage's arrows page the same way as this row's own */
+  pagerRef: React.RefObject<((dir: 1 | -1) => void) | null>;
 }) {
-  const splitListRef = useRef<HTMLDivElement>(null);
-  // tracks the active row in the master list, like the sidebar glider
+  const rowRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; left: number; moved: boolean; id: number } | null>(null);
+  const dragged = useRef(false);
+
+  // one tab's step (its width and the row's gap), read off the row itself
+  const step = () => {
+    const row = rowRef.current;
+    const tab = row?.querySelector<HTMLElement>('.split-tab');
+    return tab ? tab.offsetWidth + 4 : 160;
+  };
+  const page = (dir: 1 | -1) => {
+    const row = rowRef.current;
+    if (!row) return;
+    const n = Math.max(1, Math.floor(row.clientWidth / step()) - 1);
+    row.scrollBy({ left: dir * n * step(), behavior: 'smooth' });
+  };
+
+  // the listeners bind the newest callbacks without re-subscribing per render
+  const latest = useRef({ onEdges, page });
   useEffect(() => {
-    const list = splitListRef.current;
-    const glider = list?.querySelector<HTMLElement>('.split-glider');
-    if (!list || !glider) return;
-    let raf = 0;
-    const measure = () => {
-      raf = 0;
-      const item = list.querySelector<HTMLElement>(`[data-slug="${CSS.escape(activeSlug)}"]`);
-      if (!item || item.offsetParent === null) {
-        glider.style.setProperty('--g-vis', '0');
-        return;
-      }
-      glider.style.setProperty('--g-top', `${item.offsetTop}px`);
-      glider.style.setProperty('--g-h', `${item.offsetHeight}px`);
-      glider.style.setProperty('--g-vis', '1');
+    latest.current = { onEdges, page };
+  });
+  useEffect(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    const sync = () => {
+      const start = row.scrollLeft > 1;
+      const more = row.scrollLeft + row.clientWidth < row.scrollWidth - 1;
+      latest.current.onEdges({ start, more });
     };
-    const schedule = () => {
-      if (!raf) raf = requestAnimationFrame(measure);
-    };
-    measure();
-    list.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
-    // the glider's own spring re-renders nothing, so only layout changes re-measure
-    const ro = new ResizeObserver(schedule);
-    ro.observe(list);
+    row.querySelector<HTMLElement>('[aria-current="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+    sync();
+    row.addEventListener('scroll', sync, { passive: true });
+    const ro = new ResizeObserver(sync);
+    ro.observe(row);
     return () => {
-      cancelAnimationFrame(raf);
-      list.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
+      row.removeEventListener('scroll', sync);
       ro.disconnect();
     };
-  }, [activeSlug]);
+  }, [activeSlug, list]);
+
+  useEffect(() => {
+    pagerRef.current = page;
+  });
+
+  // the wheel pages the row, on a trackpad's sideways swipe as on a mouse
+  useEffect(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    const onWheel = (e: WheelEvent) => {
+      if (row.scrollWidth <= row.clientWidth) return;
+      const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (!d) return;
+      const atStart = row.scrollLeft <= 0 && d < 0;
+      const atEnd = row.scrollLeft + row.clientWidth >= row.scrollWidth - 1 && d > 0;
+      if (atStart || atEnd) return;
+      e.preventDefault();
+      row.scrollLeft += e.deltaMode === 1 ? d * 16 : d;
+    };
+    row.addEventListener('wheel', onWheel, { passive: false });
+    return () => row.removeEventListener('wheel', onWheel);
+  }, []);
 
   return (
-    <div className="split-list" role="list" aria-label="动效列表" ref={splitListRef}>
-      <span className="split-glider" aria-hidden />
-      {list.map((demo) => {
-        const active = activeSlug === demo.slug;
-        const isSel = selected.includes(demo.slug);
-        return (
-          <div
-            key={demo.slug}
-            role="listitem"
-            className={`split-item${active ? ' is-active' : ''}${isSel ? ' is-selected' : ''}`}
-            data-slug={demo.slug}
-          >
+    <div className="split-tabs-wrap">
+      <button
+        type="button"
+        className="split-tabs-page is-prev"
+        tabIndex={-1}
+        disabled={!edges.start}
+        onClick={() => page(-1)}
+      >
+        <ChevronLeft size={15} aria-hidden />
+      </button>
+      <div
+        ref={rowRef}
+        className="split-tabs"
+        role="tablist"
+        aria-label="动效列表"
+        onPointerDown={(e) => {
+          const row = rowRef.current;
+          if (e.pointerType === 'touch' || !row || row.scrollWidth <= row.clientWidth) return;
+          // a capture takes the release (and so the click) from the tab under
+          // the pointer: the row only takes it once the drag has moved
+          drag.current = { x: e.clientX, left: row.scrollLeft, moved: false, id: e.pointerId };
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current;
+          const row = rowRef.current;
+          if (!d || !row) return;
+          const dx = e.clientX - d.x;
+          if (!d.moved && Math.abs(dx) > 3) {
+            d.moved = true;
+            row.setPointerCapture(d.id);
+          }
+          if (d.moved) row.scrollLeft = d.left - dx;
+        }}
+        onPointerUp={(e) => {
+          const d = drag.current;
+          dragged.current = !!d?.moved;
+          drag.current = null;
+          if (d?.moved) rowRef.current?.releasePointerCapture(e.pointerId);
+        }}
+        onPointerCancel={() => {
+          dragged.current = !!drag.current?.moved;
+          drag.current = null;
+        }}
+        // a drag that ends on a tab must not also pick that tab
+        onClickCapture={(e) => {
+          if (dragged.current) {
+            e.stopPropagation();
+            dragged.current = false;
+          }
+        }}
+      >
+        {list.map((demo) => {
+          const active = activeSlug === demo.slug;
+          return (
             <button
+              key={demo.slug}
               type="button"
-              className="split-item-main"
-              onClick={() => onPick(demo.slug)}
+              role="tab"
+              className="split-tab"
+              data-slug={demo.slug}
+              aria-selected={active}
               aria-current={active}
+              tabIndex={active ? 0 : -1}
+              onClick={() => onPick(demo.slug)}
+              aria-label={`${demo.code} ${demo.cn}`}
+              title={`${demo.code} · ${demo.name}`}
             >
-              {active ? <FilmThumb demo={demo} /> : <SplitThumb demo={demo} />}
-              <span className="split-item-num">{demo.num}</span>
-              <span className="split-item-text">
-                <b>{demo.cn}</b>
-                <small>{demo.name}</small>
-              </span>
+              <span className="split-tab-code">{demo.code}</span>
+              {demo.cn}
             </button>
-            <div className="split-item-actions">
-              <button
-                type="button"
-                className={`mlist-select is-sm${isSel ? ' is-on' : ''}`}
-                onClick={() => onToggleSelect(demo.slug)}
-                aria-pressed={isSel}
-                aria-label={isSel ? '取消选择' : '选择'}
-              >
-                {isSel ? <Check size={13} aria-hidden /> : <Plus size={13} aria-hidden />}
-              </button>
-              <button
-                type="button"
-                className="mlist-icon is-sm"
-                onClick={() => onOpenDetail(demo)}
-                title="详情与导出"
-                aria-label="详情与导出"
-              >
-                <FileCode2 size={14} aria-hidden />
-              </button>
-            </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
+      <button
+        type="button"
+        className="split-tabs-page is-next"
+        tabIndex={-1}
+        disabled={!edges.more}
+        onClick={() => page(1)}
+      >
+        <ChevronRight size={15} aria-hidden />
+      </button>
     </div>
   );
 }
@@ -250,17 +339,7 @@ const LibraryResults = memo(function LibraryResults({
   demos,
   total,
   sectionMeta,
-  viewMode,
-  cols,
-  onCols,
-  view,
-  onView,
-  viewTick,
-  selected,
-  lockedSplit,
-  onToggleSelect,
   onOpenDetail,
-  onAddToStudio,
 }: {
   query: string;
   onQuery: (q: string) => void;
@@ -269,23 +348,12 @@ const LibraryResults = memo(function LibraryResults({
   demos: DemoMeta[];
   total: number;
   sectionMeta: DemoSection | null;
-  viewMode: ViewMode;
-  cols: GridCols;
-  onCols: (n: GridCols) => void;
-  view: ViewMode;
-  onView: (v: ViewMode) => void;
-  viewTick: number;
-  selected: string[];
-  lockedSplit: boolean;
-  onToggleSelect: (slug: string) => void;
   onOpenDetail: (demo: DemoMeta) => void;
-  onAddToStudio: (demo: DemoMeta) => void;
 }) {
   // the input renders every keystroke; the (heavier) list re-render trails it.
   // the deferred query is paired with the family list it was made for
   const deferredQuery = useDeferredValue(query);
   const results = useMemo(() => ({ q: deferredQuery, demos }), [deferredQuery, demos]);
-  const toast = useToast();
   // a stale result set (previous query still rendering) is not "no results yet"
   const pending = query !== deferredQuery;
   const [splitSlug, setSplitSlug] = useState<string | null>(null);
@@ -337,6 +405,35 @@ const LibraryResults = memo(function LibraryResults({
     });
   }, [results, sectionMeta]);
 
+  // The stage's paging: the picked demo steps through the list, the tab row's
+  // arrows page the same way, and both directions report whether anything
+  // waits there (the buttons on the stage hover follow the row's edges).
+  const [edges, setEdges] = useState({ start: false, more: false });
+  const pagerRef = useRef<((dir: 1 | -1) => void) | null>(null);
+  const pick = useCallback(
+    (dir: 1 | -1) => {
+      const at = list.findIndex((d) => d.slug === splitDemo?.slug);
+      const next = at < 0 ? 0 : at + dir;
+      if (next < 0 || next >= list.length) return false;
+      setSplitSlug(list[next].slug);
+      return true;
+    },
+    [list, splitDemo],
+  );
+  // both ways page the same row: the stage's steps the demo on, the row's
+  // arrows scroll by a screenful
+  const page = useCallback(
+    (dir: 1 | -1) => {
+      pagerRef.current?.(dir);
+      pick(dir);
+    },
+    [pick],
+  );
+  // the stage's arrows are about the picked demo, which the tab row is kept
+  // scrolled to: they are usable whenever the list has one either side
+  const at = list.findIndex((d) => d.slug === splitDemo?.slug);
+  const canPage = { prev: at > 0, next: at >= 0 && at < list.length - 1 };
+
   return (
     <>
       <header className={`library-head${stuck ? ' is-stuck' : ''}`}>
@@ -364,30 +461,6 @@ const LibraryResults = memo(function LibraryResults({
             </span>
           </label>
 
-          {viewMode === 'grid' && (
-            <Segmented
-              className="cols-switch"
-              label="每行列数"
-              thumb="accent"
-              value={cols}
-              onChange={onCols}
-              items={GRID_COLS.map((n) => ({ value: n, label: String(n), ariaLabel: `每行 ${n} 个` }))}
-            />
-          )}
-
-          {!lockedSplit && (
-            <Segmented
-              className="view-switch"
-              label="视图方式"
-              value={view}
-              onChange={onView}
-              items={[
-                { value: 'grid', ariaLabel: '网格视图', icon: <LayoutGrid size={15} aria-hidden /> },
-                { value: 'list', ariaLabel: '列表视图', icon: <List size={15} aria-hidden /> },
-                { value: 'split', ariaLabel: '主从预览', icon: <Rows3 size={15} aria-hidden /> },
-              ]}
-            />
-          )}
         </div>
       </header>
 
@@ -395,9 +468,7 @@ const LibraryResults = memo(function LibraryResults({
         <span className="chip mono" aria-busy={pending || undefined}>
           {list.length} / {sectionMeta?.count ?? total}
         </span>
-        <span className="library-hint">
-          {lockedSplit ? '冰蓝家族使用主从预览 · 左侧挑选，右侧直接交互' : '点击组件直接交互 · 舞台右上角切换明暗与重播'}
-        </span>
+        <span className="library-hint">顶部或上下拖拽切换组件 · 舞台右侧切换明暗与重播</span>
       </div>
 
       {total === 0 ? (
@@ -412,113 +483,19 @@ const LibraryResults = memo(function LibraryResults({
             清空搜索
           </button>
         </div>
-      ) : viewMode === 'grid' ? (
-        <div
-          className="mgrid mgrid-fixed"
-          style={{ '--grid-cols': cols } as React.CSSProperties}
-          aria-busy={pending || undefined}
-        >
-          {list.map((demo, i) => (
-            <MotionCard
-              key={demo.slug}
-              demo={demo}
-              index={i}
-              viewKey={viewTick}
-              selected={selected.includes(demo.slug)}
-              onToggleSelect={onToggleSelect}
-              onOpenDetail={onOpenDetail}
-              onAddToStudio={onAddToStudio}
-            />
-          ))}
-        </div>
-      ) : viewMode === 'list' ? (
-        <div className="mlist" role="list">
-          {list.map((demo) => {
-            const isSel = selected.includes(demo.slug);
-            return (
-              <div
-                key={demo.slug}
-                role="listitem"
-                className={`mlist-row${isSel ? ' is-selected' : ''}`}
-                data-slug={demo.slug}
-              >
-                <ListPreview demo={demo} onOpenDetail={onOpenDetail} />
-                <span className="mlist-code">{demo.code}</span>
-                <button
-                  type="button"
-                  className="mlist-name"
-                  onClick={() => onOpenDetail(demo)}
-                  title="打开体验与代码"
-                >
-                  <b>{demo.name}</b>
-                  <small>{demo.cn}</small>
-                </button>
-                <span className="mlist-cat chip mono is-quiet">{demo.sectionLabel}</span>
-                <span className="mlist-tags">
-                  {demo.tags.slice(0, 2).map((t) => (
-                    <span key={t} className="chip mono is-quiet">#{t}</span>
-                  ))}
-                </span>
-                <div className="mlist-actions">
-                  <button
-                    type="button"
-                    className={`mlist-select${isSel ? ' is-on' : ''}`}
-                    onClick={() => onToggleSelect(demo.slug)}
-                    aria-pressed={isSel}
-                    aria-label={isSel ? '取消选择' : '选择'}
-                  >
-                    {isSel ? <Check size={14} aria-hidden /> : <Plus size={14} aria-hidden />}
-                  </button>
-                  <button
-                    type="button"
-                    className="mlist-icon"
-                    onClick={() => onOpenDetail(demo)}
-                    title="查看详情与导出"
-                    aria-label="查看详情与导出"
-                  >
-                    <FileCode2 size={15} aria-hidden />
-                  </button>
-                  <button
-                    type="button"
-                    className="mlist-icon"
-                    onClick={() => onAddToStudio(demo)}
-                    title="加入 Studio"
-                    aria-label="加入工作台"
-                  >
-                    <Sparkles size={15} aria-hidden />
-                  </button>
-                  <button
-                    type="button"
-                    className="mlist-icon"
-                    onClick={async () => {
-                      downloadFile(`${demo.slug}.md`, demoToMarkdown(await ensureDemo(demo)), 'text/markdown;charset=utf-8');
-                      toast(`已下载 ${demo.slug}.md`);
-                    }}
-                    title="下载 Markdown"
-                    aria-label="下载 Markdown"
-                  >
-                    <Download size={15} aria-hidden />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
       ) : (
         <div className="split-layout">
-          <SplitBody
-            list={list}
-            activeSlug={splitDemo?.slug ?? ''}
-            onPick={setSplitSlug}
-            selected={selected}
-            onToggleSelect={onToggleSelect}
-            onOpenDetail={onOpenDetail}
-          />
+          <SplitTabs list={list} activeSlug={splitDemo?.slug ?? ''} onPick={setSplitSlug} edges={edges} onEdges={setEdges} pagerRef={pagerRef} />
           {/* One stage, keyed per demo: switching unmounts the old demo (its
               cleanup clears the host) and boots only the newly picked one. */}
           {splitDemo && (
-            <div key={splitDemo.slug} className="split-key" style={{ display: 'contents' }}>
-              <SplitPreview demo={splitDemo} onOpenDetail={onOpenDetail} />
+            <div key={splitDemo.slug} style={{ display: 'contents' }}>
+              <SplitPreview
+                demo={splitDemo}
+                flash={canPage}
+                onPage={page}
+                onOpenDetail={onOpenDetail}
+              />
             </div>
           )}
         </div>
@@ -530,63 +507,24 @@ const LibraryResults = memo(function LibraryResults({
 interface Props {
   style: StyleKey;
   section: string | null;
-  selected: string[];
-  onToggleSelect: (slug: string) => void;
-  onClearSelection: () => void;
   onOpenDetail: (demo: DemoMeta) => void;
-  onAddToStudio: (demo: DemoMeta) => void;
-  onExportSelection: () => void;
 }
 
-export function LibraryView({
-  style,
-  section,
-  selected,
-  onToggleSelect,
-  onClearSelection,
-  onOpenDetail,
-  onAddToStudio,
-  onExportSelection,
-}: Props) {
+export function LibraryView({ style, section, onOpenDetail }: Props) {
   const [query, setQuery] = useState('');
-  const [view, setView] = useState<ViewMode>(readView);
-  const [cols, setCols] = useState<GridCols>(readCols);
-  const toast = useToast();
 
+  // a store from before the single view still names a view: it is cleared
   useEffect(() => {
     try {
-      localStorage.setItem(VIEW_KEY, view);
+      localStorage.removeItem(VIEW_KEY);
     } catch {
       /* noop */
     }
-  }, [view]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(COLS_KEY, String(cols));
-    } catch {
-      /* noop */
-    }
-  }, [cols]);
-
-  // ice is a full-bleed glass family: its components only read well in the
-  // master-detail stage, so the family pins the split view and hides others.
-  const lockedSplit = style === 'ice';
-  const viewMode: ViewMode = lockedSplit ? 'split' : view;
-  const [viewTick, setViewTick] = useState(0);
-  const onView = useCallback((v: ViewMode) => {
-    setView(v);
-    // replay the grid entrance on every switch, even back to the same view
-    setViewTick((t) => t + 1);
   }, []);
 
   const demos = useMemo(() => demosOfStyle(style), [style]);
   const total = countOfStyle(style);
   const sectionMeta = useMemo(() => sectionsOfStyle(style).find((s) => s.key === section) ?? null, [style, section]);
-
-  // the selection bar lists the whole family in its original order, whether or
-  // not a row is hidden by search/filter (kept from before the search moved out)
-  const selectedDemos = useMemo(() => demos.filter((d) => selected.includes(d.slug)), [demos, selected]);
 
   return (
     <div className="library">
@@ -601,45 +539,8 @@ export function LibraryView({
         demos={demos}
         total={total}
         sectionMeta={sectionMeta}
-        viewMode={viewMode}
-        cols={cols}
-        onCols={setCols}
-        view={view}
-        onView={onView}
-        viewTick={viewTick}
-        selected={selected}
-        lockedSplit={lockedSplit}
-        onToggleSelect={onToggleSelect}
         onOpenDetail={onOpenDetail}
-        onAddToStudio={onAddToStudio}
       />
-
-      {selected.length > 0 && (
-        <div className="selbar" role="region" aria-label="已选动效操作">
-          <span className="selbar-count">
-            <CheckSquare size={15} aria-hidden />
-            已选 <b>{selected.length}</b> 个动效
-          </span>
-          <div className="selbar-actions">
-            <button type="button" className="btn is-sm is-ghost" onClick={onClearSelection}>
-              清空
-            </button>
-            <button
-              type="button"
-              className="btn is-sm"
-              onClick={async () => {
-                downloadFile('motionlab-selection.md', collectionToMarkdown(await Promise.all(selectedDemos.map(ensureDemo))), 'text/markdown;charset=utf-8');
-                toast('已下载组合 Markdown');
-              }}
-            >
-              <Download size={13} aria-hidden /> Markdown
-            </button>
-            <button type="button" className="btn is-sm is-accent" onClick={onExportSelection}>
-              <Package size={13} aria-hidden /> 导出给 AI
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

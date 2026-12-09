@@ -1,4 +1,5 @@
 import type { Demo } from '../data/demos.generated.ts';
+import { styleLabel } from '../data';
 
 /* =========================================================================
    Shared motion design system — the "prompt contract" every export uses.
@@ -63,6 +64,9 @@ export const DESIGN_SYSTEM = {
   ],
 };
 
+/* Every family's stage carries its `style-<family>` key (the sheets are keyed
+   to it); the studio family has always painted on the bare `.stage` token set,
+   which the export's CSS already provides for it. */
 function stageHtml(demo: Demo, theme: 'dark' | 'light'): string {
   const marker = demo.style === 'studio' ? '' : ` style-${demo.style}`;
   return `<div class="stage${marker}${theme === 'light' ? ' is-light' : ''}" data-motion="${demo.slug}">
@@ -107,7 +111,7 @@ ${DESIGN_SYSTEM.tokens}
 ${demo.css}
 \`\`\`
 
-> 该组件属于「${demo.packLabel}」设计家族，其 CSS 以 \`.stage.style-${demo.style}\` 为作用域（下文已展开），并读取该舞台的 \`--s-*\` / \`--ink\` / \`--ice\` 等 token。
+> 该组件属于「${styleLabel(demo.style)}」设计家族。它的每个选择器都限定在 \`.stage.style-${demo.style}\` 之内，类名与动画名都带 ${demo.style} 家族前缀，因此与其他家族的组件放在同一页面也不会互相覆盖。
 
 ## 行为 (JS)
 
@@ -416,40 +420,64 @@ function handle(msg) {
    Standalone single-file HTML — directly runnable
    ========================================================================= */
 
-// Family palettes the demos were designed on (mirrors src/index.css stage scopes).
-const STAGE_STYLES = `.mstage.style-macaron {
+/* The stage every family is designed on: its palette, its canvas and the
+   foundation tokens its CSS reads. Mirrors the `.stage.style-<f>` rules in
+   src/index.css (the export has nobody to inherit from, so it carries them). */
+const STAGE_STYLES = `.stage { font-family: var(--font-sans); }
+.stage, .stage * { box-sizing: border-box; }
+.stage.style-macaron {
   --s-bg: #f7f6f2; --s-surface: #fff; --s-surface-2: #e9e8e3; --s-fg: #141518; --s-inv: #fff;
   --s-muted: #767882; --s-border: rgba(20,21,24,.09); --s-border-strong: rgba(20,21,24,.18);
   --s-glow: rgba(20,21,24,.05); --s-shadow: 20,21,24;
   --p-butter: #fde68a; --p-mint: #bbf7d0; --p-blush: #fbcfe8; --p-lilac: #ddd6fe; --p-sky: #bae6fd; --p-peach: #fed7aa;
   --ink: #141518; --muted: #767882; --line: rgba(20,21,24,.08); --line-strong: rgba(20,21,24,.16);
+  --flow: cubic-bezier(0.22, 1, 0.36, 1);
   background-image: radial-gradient(rgba(20,21,24,.065) 1px, transparent 1px); background-size: 16px 16px;
 }
-.mstage.style-ice {
+.stage.style-ice {
   --s-bg: #f4f6fa; --s-surface: #fff; --s-surface-2: #f8fafc; --s-fg: #0f172a; --s-inv: #fff;
   --s-muted: #64748b; --s-border: rgba(15,23,42,.08); --s-border-strong: rgba(15,23,42,.14);
   --s-ok: #10b981; --s-danger: #ef4444; --s-warn: #f59e0b; --s-info: #0ea5e9;
   --ink: #0f172a; --ink-2: #334155; --subtle: #94a3b8; --line: rgba(15,23,42,.08); --line-strong: rgba(15,23,42,.14);
   --ice: #38bdf8; --ice-deep: #0ea5e9; --ice-ink: #0369a1; --ice-bg: rgba(56,189,248,.12); --ice-ring: rgba(56,189,248,.24);
+  --ok: #10b981; --warn: #f59e0b; --err: #ef4444; --flow: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.stage.style-neu, .stage.style-geo, .stage.style-comic {
+  --s-bg: #eaeff5; --s-surface: #f4f8fc; --s-surface-2: #e6ecf3; --s-fg: #1e293b; --s-inv: #fff;
+  --s-muted: #64748b; --s-border: rgba(30,41,59,.1); --s-border-strong: rgba(30,41,59,.2);
+  --s-glow: rgba(59,130,246,.08); --s-shadow: 30,41,59;
+  --ink: #1e293b; --muted: #64748b; --line: rgba(30,41,59,.1); --line-strong: rgba(30,41,59,.2);
+}
+.stage.style-geo {
+  --s-bg: #f2f1ec; --s-fg: #141418; --s-surface-2: #e8e7e0; --s-shadow: 20,20,24;
+  --s-glow: rgba(255,224,71,.16); --ink: #141418; --muted: #64646e; --line: rgba(20,20,24,.08); --line-strong: rgba(20,20,24,.16);
+}
+.stage.style-comic {
+  --s-bg: #fff3cc; --s-fg: #121212; --s-surface: #fff; --s-surface-2: #fff3cc; --s-shadow: 18,18,18;
+  --s-border: rgba(18,18,18,.6); --s-border-strong: #121212; --ink: #121212; --muted: #5a5a5a;
+  --line: rgba(18,18,18,.5); --line-strong: #121212;
+  background-image: radial-gradient(rgba(18,18,18,.1) 1.2px, transparent 1.2px); background-size: 14px 14px;
 }`;
 
 export function demosToStandaloneHtml(demos: Demo[], title = 'MotionLab Export'): string {
   const cards = demos
     .map(
       (d) => `  <article class="mcard">
-    <div class="mstage${d.style === 'studio' ? '' : ' style-' + d.style}" data-idx>${d.html}</div>
+    <div class="stage mstage style-${d.style}" data-idx data-motion="${d.slug}">${d.html}</div>
     <div class="mmeta"><b>${d.name}</b><span>${d.cn}</span></div>
   </article>`,
     )
     .join('\n');
 
-  // studio demos' rules are stage-scoped when the payload is built (see
-  // scripts/gen-demo.mjs): the standalone page shares one sheet
-  const css = demos.map((d) => `/* ${d.name} */\n${d.css}`).join('\n\n');
+  // Each family's rules are keyed to `.stage.style-<family>` and carry the
+  // family's own class and animation names (see scripts/gen-demo.mjs), so one
+  // sheet per family serves every demo of it.
+  const families = [...new Set(demos.map((d) => d.style))];
+  const css = families.map((f) => `/* ---- family: ${f} ---- */\n${demos.find((d) => d.style === f)!.css}`).join('\n\n');
   const runners = demos
     .map(
-      (d, i) =>
-        `// ${d.name}\n(() => {\n  const el = document.querySelectorAll('.mstage')[${i}];\n  ${d.init.replace(/\n/g, '\n  ')}\n  init(el);\n})();`,
+      (d) =>
+        `// ${d.name}\n(() => {\n  const el = document.querySelector('[data-motion="${d.slug}"]');\n  ${d.init.replace(/\n/g, '\n  ')}\n  init(el);\n})();`,
     )
     .join('\n\n');
 

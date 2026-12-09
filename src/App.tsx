@@ -1,5 +1,5 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Monitor, Moon, Sun, Command, BookOpen, Search, ChevronRight, ChevronDown, Plus, Check } from 'lucide-react';
+import { Monitor, Moon, Sun, Command, BookOpen, Search, ChevronRight, ChevronDown, Check } from 'lucide-react';
 import { Sidebar, type NavState } from './components/Sidebar';
 import { LibraryView } from './views/LibraryView';
 import { StudioView } from './views/StudioView.lazy';
@@ -24,7 +24,6 @@ function loadPicked(): string[] {
 
 export default function App() {
   const [nav, setNav] = useState<NavState>({ view: 'library', section: null });
-  const [selected, setSelected] = useState<string[]>([]);
   const [picked, setPicked] = useState<string[]>(loadPicked);
   const [detail, setDetail] = useState<Demo | null>(null);
   // the sheet needs the demo's payload; open it once that has loaded
@@ -57,7 +56,6 @@ export default function App() {
     (next: StyleKey) => {
       if (next === style) return;
       setStyle(next);
-      setSelected([]);
       setNav({ view: 'library', section: null });
     },
     [style, setStyle],
@@ -75,28 +73,9 @@ export default function App() {
     setToastBridge((msg) => toast(msg, 'info'));
   }, [toast]);
 
-  const toggleSelect = useCallback((slug: string) => {
-    setSelected((prev) => (prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug]));
-  }, []);
-
-  const addToStudio = useCallback(
-    (demo: DemoMeta) => {
-      setPicked((prev) => (prev.includes(demo.slug) ? prev : [...prev, demo.slug]));
-      toast(`已加入 Studio：${demo.cn}`, 'info');
-    },
-    [toast],
-  );
-
   const removeFromStudio = useCallback((slug: string) => {
     setPicked((prev) => prev.filter((s) => s !== slug));
   }, []);
-
-  const addAllSelected = useCallback(() => {
-    if (!selected.length) return;
-    setPicked((prev) => [...new Set([...prev, ...selected])]);
-    setSelected([]);
-    setNav({ view: 'studio', section: null });
-  }, [selected]);
 
   // Specular edge light: one passive listener writes --mx/--my on whichever
   // [data-specular] surface the pointer is over (rAF-throttled, fine pointers only).
@@ -261,18 +240,6 @@ export default function App() {
           )}
 
           <div className="topbar-actions">
-            {nav.view === 'library' && (
-              <button
-                type="button"
-                className={`btn is-sm topbar-studio-btn${selected.length ? ' is-primary is-live' : ''}`}
-                onClick={addAllSelected}
-                disabled={!selected.length}
-                title="把已选动效加入 Studio"
-              >
-                {selected.length ? <span className="studio-count">{selected.length}</span> : <Plus size={13} aria-hidden />}
-                <span>加入 Studio</span>
-              </button>
-            )}
 
             <Segmented
               className="theme-switch"
@@ -291,20 +258,7 @@ export default function App() {
 
         <div className="app-scroll">
           {nav.view === 'library' ? (
-            <LibraryView
-              style={style}
-              section={nav.section}
-              selected={selected}
-              onToggleSelect={toggleSelect}
-              onClearSelection={() => setSelected([])}
-              onOpenDetail={openDetail}
-              onAddToStudio={addToStudio}
-              onExportSelection={() => {
-                setPicked((prev) => [...new Set([...prev, ...selected])]);
-                setSelected([]);
-                setNav({ view: 'studio', section: null });
-              }}
-            />
+            <LibraryView style={style} section={nav.section} onOpenDetail={openDetail} />
           ) : (
             <Suspense fallback={null}>
               <StudioView

@@ -21,7 +21,8 @@ import { STYLE_KEYS, type StyleKey } from './styles';
 
 export type { Demo, DemoInit, DemoMeta, DemoPayload, DemoSection, DemoType } from './demos.generated';
 export type { StyleKey, StyleMeta } from './styles';
-export { STYLES } from './styles';
+import { STYLES } from './styles';
+export { STYLES };
 
 export const ALL_DEMOS: DemoMeta[] = [...STUDIO_DEMOS, ...MACARON_DEMOS, ...ICE_DEMOS, ...NEU_DEMOS, ...GEO_DEMOS, ...COMIC_DEMOS];
 
@@ -60,6 +61,10 @@ export function typesOfStyle(style: StyleKey): string[] {
 
 export function countOfStyle(style: StyleKey): number {
   return demosOfStyle(style).length;
+}
+
+export function styleLabel(style: StyleKey): string {
+  return STYLES[style].label;
 }
 
 /* Search helpers: the haystack is built once per demo and reused for every

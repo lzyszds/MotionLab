@@ -117,8 +117,305 @@ for (const d of all) {
     tags: tags(d),
     html: d.html,
     css: d.cssScoped ? d.css.replace(/(^|\})\s*body\s*(?=[,{])/g, '$1 .mstage body') : d.css,
+    cssSrc: d.css,
     init: d.init,
   });
+}
+
+/* =========================================================================
+   Family isolation.
+
+   Every mount of a demo's markup carries its family's stage class
+   (`.stage.style-<f>`: the app's previews, the detail stage, the snapshots
+   and every export). A family's stylesheet is keyed to its own family — and
+   to nothing else — so any number of families can share one document.
+
+   The sources were not isolated: the ceramic / geo / comic records each
+   shipped the same stylesheet (every `.neu-*`, `.geo-*`, `.comic-*` rule),
+   the studio / macaron rules were bare classes (`.d01-btn`, `.is-on`), and
+   the injected sheets all target `.stage.…` — so a page holding two families
+   simply let the last sheet win. Every family now gets:
+
+   1. Prefixed class names: `.d01-btn` → `.st-d01-btn`. The app's own classes
+      (`is-*`, `has-*`, `mstage`, `ml-*`, `split-*`, `detail-*`, Tailwind's
+      `w-*` / `hover:…`) are left as they are, as is anything already prefixed.
+   2. Prefixed `@keyframes` names, and the same rename in every `animation:`
+      / `animation-name:` reference (CSS, markup, `init`).
+   3. Prefixed `@property` / `@counter-style` names: a second declaration
+      under the same name is dropped, so the first family would otherwise own
+      the others' custom properties.
+   4. Scoping: each selector is keyed to `.stage.style-<f>` through
+      `:where()`, so the specificity each rule was written with is kept.
+   ========================================================================= */
+
+const FAMILY_PREFIX = { studio: 'st', macaron: 'mc', ice: 'ic', neu: 'nu', geo: 'go', comic: 'cm' };
+
+/** The app's own classes, which a snapshot's or an export's stage may share. */
+const APP_CLASSES = /^(is-|has-|mstage$|style-|mcat$|ml-|split-|detail-)/;
+
+/* The demos use Tailwind utilities in their markup (`text-xs`, `rounded-full`,
+   `text-[10px]`, `hover:bg-…`). The page loads Tailwind, and the exports ship
+   it too, so these names are shared on purpose: prefixing them would leave
+   the markup wearing a class no Tailwind build has. The list is the utility
+   families the sources use; `tw-…` below is matched by its first segment. */
+const TAILWIND = new Set([
+  'flex', 'grid', 'block', 'inline', 'inline-block', 'inline-flex', 'hidden', 'contents', 'table', 'list-item',
+  'static', 'fixed', 'absolute', 'relative', 'sticky', 'isolate', 'container', 'columns', 'float', 'clear',
+  'object', 'overflow', 'overscroll', 'visible', 'invisible', 'collapse', 'z', 'col', 'row', 'grid-cols',
+  'grid-rows', 'auto-rows', 'gap', 'space-x', 'space-y', 'divide', 'place', 'items', 'justify', 'content',
+  'self', 'order', 'basis', 'grow', 'shrink', 'font', 'text', 'leading', 'tracking', 'list', 'decoration',
+  'underline', 'overline', 'line-through', 'no-underline', 'uppercase', 'lowercase', 'capitalize', 'normal-case',
+  'truncate', 'whitespace', 'break', 'hyphens', 'w', 'h', 'min-w', 'min-h', 'max-w', 'max-h', 'size',
+  'p', 'px', 'py', 'pt', 'pb', 'pl', 'pr', 'm', 'mx', 'my', 'mt', 'mb', 'ml', 'mr', 'rounded', 'border',
+  'ring', 'outline', 'bg', 'from', 'via', 'to', 'fill', 'stroke', 'shadow', 'opacity', 'mix-blend', 'backdrop',
+  'filter', 'blur', 'brightness', 'contrast', 'drop-shadow', 'grayscale', 'hue-rotate', 'invert', 'saturate',
+  'sepia', 'transition', 'duration', 'ease', 'delay', 'animate', 'origin', 'scale', 'rotate', 'translate',
+  'skew', 'transform', 'accent', 'appearance', 'cursor', 'caret', 'pointer-events', 'select', 'snap',
+  'scroll', 'touch', 'will-change', 'aspect', 'backface', 'perspective', 'prose', 'sr-only', 'not-sr-only',
+  'sr',
+]);
+
+/** Single-word layout utilities: no other family uses them as components. */
+const TW_WORDS = new Set([
+  'flex', 'grid', 'block', 'inline', 'hidden', 'contents', 'table', 'relative', 'absolute', 'fixed', 'sticky', 'static',
+  'truncate', 'underline', 'italic', 'uppercase', 'lowercase', 'capitalize', 'isolate', 'container', 'rounded', 'shadow',
+  'ring', 'border', 'outline', 'grow', 'shrink', 'transition', 'transform', 'resize', 'antialiased', 'invisible', 'visible',
+]);
+/** A Tailwind utility: a single-word layout keyword, or a dashed utility whose
+    first segment is a known utility family (`text-xs`, `bg-[…]`, `hover:…`).
+    The literal literals are matched whole, so `resize-none` and `touch-pan-y`
+    are utilities too. */
+const TW_WHOLE = new Set([
+  'resize-none', 'resize-x', 'resize-y', 'cursor-pointer', 'cursor-default', 'cursor-not-allowed',
+  'pointer-events-none', 'pointer-events-auto', 'select-none', 'select-all', 'select-text',
+  'touch-auto', 'touch-none', 'touch-pan-x', 'touch-pan-y', 'touch-pan-left', 'touch-pan-right',
+  'touch-pan-up', 'touch-pan-down', 'touch-manipulation', 'will-change-auto', 'will-change-scroll',
+]);
+function isTailwind(name) {
+  if (/^-?[a-z]+:/.test(name)) return true;
+  if (TW_WORDS.has(name) || TW_WHOLE.has(name)) return true;
+  const first = name.replace(/^-/, '').split('-')[0];
+  return TAILWIND.has(first) && /-/.test(name);
+}
+
+/** `animation:` / `animation-name:` values. */
+const ANIM_NAME = /(^|[\s;{,])(animation(?:-name)?\s*:\s*)([A-Za-z0-9_-]+)/g;
+const ANIM_IGNORE = new Set(['none', 'inherit', 'initial', 'unset', 'revert']);
+
+/** The selectors of a selector list (a comma inside `:is(…)` stays inline). */
+function splitSelectors(list) {
+  const parts = [];
+  let depth = 0;
+  let quote = null;
+  let start = 0;
+  for (let i = 0; i < list.length; i++) {
+    const c = list[i];
+    if (quote) {
+      if (c === '\\') i++;
+      else if (c === quote) quote = null;
+      continue;
+    }
+    if (c === '"' || c === "'") quote = c;
+    else if (c === '(' || c === '[') depth++;
+    else if (c === ')' || c === ']') depth = Math.max(depth - 1, 0);
+    else if (c === ',' && depth === 0) {
+      parts.push(list.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(list.slice(start));
+  return parts.map((s) => s.trim()).filter(Boolean);
+}
+
+/** Trades every class name for its prefixed form, in CSS and in markup. Ids
+    stay as written: every copy of a demo in one page shares them. */
+function classRenamer(style) {
+  const prefix = FAMILY_PREFIX[style] + '-';
+  const cache = new Map();
+  const map = (name) => {
+    let hit = cache.get(name);
+    if (hit === undefined) {
+      hit = APP_CLASSES.test(name) || isTailwind(name) || name.startsWith(prefix) ? name : prefix + name;
+      cache.set(name, hit);
+    }
+    return hit;
+  };
+  /** Every class a selector names gets the family's prefix (the app's and
+      Tailwind's names stay): the text that opens a rule is a selector list,
+      so the whole piece is renamed there. A selector re-keyed to the stage
+      by the source (`.stage .x`) keeps its `.stage` key. `[class="…"]`
+      attribute values are renamed as lists too. */
+  const inCss = (css) =>
+    renameInSelector(css, map).replace(
+      /(\[\s*class(~?\*?[$^|]?)=\s*)(["'])([^"']*)\3/g,
+      (_, head, op, q, value) => head + q + value.split(/\s+/).filter(Boolean).map(map).join(' ') + q,
+    );
+  const inHtml = (html) => html.replace(/(\sclass\s*=\s*)(["'])(.*?)\2/g, (_, head, q, value) =>
+    head + q + value.split(/\s+/).filter(Boolean).map(map).join(' ') + q,
+  );
+  /** The same rename over a demo's `init` source: selectors in its queries
+      (`'.d19-item'`, `'#d19 .is-on'`) and class names it writes into markup
+      (`classList.add('is-drag')`, ``className = 'd05-spark'``) name the
+      demo's prefixed markup. Ids stay: every copy of a demo shares them. */
+  const inInit = (src) =>
+    src
+      .replace(/(querySelector(?:All)?\(\s*)(['"])([^'"]*)\2/g, (_, head, q, sel) => head + q + renameInSelector(sel, map) + q)
+      .replace(/(classList\.(?:add|remove|toggle|contains)\(\s*)(['"])([^'"]*)\2/g, (_, head, q, list) =>
+        head + q + list.split(/\s+/).filter(Boolean).map(map).join(' ') + q,
+      )
+      .replace(/(\.className\s*=\s*)(['"])([^'"]*)\2/g, (_, head, q, list) =>
+        head + q + list.split(/\s+/).filter(Boolean).map(map).join(' ') + q,
+      );
+  return { map, inCss, inHtml, inInit, renameSelector: (sel) => renameInSelector(sel, map) };
+}
+
+/** Prefixes every class a selector names — the stage's own key
+    (`.stage.style-<f>`) and the app's classes excepted. */
+function renameInSelector(selector, map) {
+  return selector
+    .split('.stage')
+    .map((part) => part.replace(/(?<!&)\.([A-Za-z_][\w-]*)/g, (_, c) => '.' + map(c)))
+    .join('.stage');
+}
+
+/** `@keyframes` names, and the `animation:` references to them. */
+function animator(style) {
+  const prefix = FAMILY_PREFIX[style] + '-';
+  const names = new Map();
+  const name = (n) => {
+    if (!names.has(n)) names.set(n, prefix + n);
+    return names.get(n);
+  };
+  const rename = (text, pattern = ANIM_NAME) =>
+    text.replace(pattern, (all, head, prop, n) => (ANIM_IGNORE.has(n) || !names.has(n) ? all : head + prop + names.get(n)));
+  const inCss = (css) => {
+    for (const m of css.matchAll(/@keyframes\s+([A-Za-z0-9_-]+)/g)) name(m[1]);
+    for (const m of css.matchAll(ANIM_NAME)) if (!ANIM_IGNORE.has(m[3])) name(m[3]);
+    return rename(css.replace(/@keyframes\s+([A-Za-z0-9_-]+)/g, (_, n) => `@keyframes ${names.get(n) ?? n}`));
+  };
+  // markup and `init` source name animations too (inline styles, `.style.animation`)
+  const inText = (text) => rename(text);
+  return { inCss, inText };
+}
+
+/** Keys one selector to the family's stage. `:scope` names the host itself
+    (its padding is stage space), and `&` a nested rule's parent: both stay. */
+function scopeSelector(sel, style) {
+  if (!sel || sel.startsWith('@')) return sel;
+  if (sel.startsWith(':scope') || sel.startsWith('&')) return sel;
+  // a sheet that already keys a selector to its stage is taken as written
+  if (sel.startsWith('.stage') || /[,>+~]\s*\.stage\b/.test(sel)) return sel;
+  return `.stage.style-${style} :where(${sel})`;
+}
+
+/** A family's source, made its own. `cssOf` / `htmlOf` / `initOf` rewrite a
+    single demo's original against the names the family's sheet defines. */
+function isolateFamily(style) {
+  const anim = animator(style);
+  // a family's own @property / @counter-style names (a duplicate is dropped)
+  const props = new Map();
+  const propName = (n) => {
+    if (!props.has(n)) props.set(n, `--${FAMILY_PREFIX[style]}-${n.replace(/^--/, '')}`);
+    return props.get(n);
+  };
+  const propText = (text) => text.replace(/(?<![\w-])(--[\w-]+)/g, (_, n) => props.get(n) ?? n);
+
+  /* Scoping: the text that opens each rule (its selector list) gets the
+     family's stage in front; at-rule preludes, declarations and comments are
+     passed through untouched. Comments are cut out of a selector list before
+     it is split, so their commas never split one. */
+  const scopeRules = (text) => {
+    const scope = (list) => {
+      // comments are taken out first (they may carry `.stage`, commas or a
+      // stray `:where(`), then each selector of the list gets the stage key.
+      // A keyframe step (`from`, `to`, `40%`) is not a selector.
+      const bare = list.replace(/\/[/*][\s\S]*?(?:\*\/|$)/g, ' ').trim();
+      if (!bare || /^(from|to|[\d.]+%)(\s*,\s*(from|to|[\d.]+%))*$/.test(bare)) return list;
+      return splitSelectors(bare)
+        .map((sel) => scopeSelector(sel, style))
+        .join(', ');
+    };
+    const prelude = (buf) => {
+      if (!buf.trim() || buf.trim().startsWith('@')) return buf;
+      const close = buf.lastIndexOf('}');
+      const head = close < 0 ? '' : buf.slice(0, close + 1);
+      const rest = close < 0 ? buf : buf.slice(close + 1);
+      const at = rest.search(/(^|[\s}])@[a-zA-Z-]/);
+      if (at < 0) return head + scope(rest);
+      const open = rest.indexOf('{', at);
+      return head + rest.slice(0, at + 1) + scope(rest.slice(at + 1, open + 1)) + rest.slice(open + 1);
+    };
+    let out = '';
+    let buf = '';
+    let quote = null;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quote) {
+        buf += c;
+        if (c === '\\') buf += text[++i] ?? '';
+        else if (c === quote) quote = null;
+        continue;
+      }
+      if (c === '"' || c === "'") quote = c;
+      if (c === '{') {
+        out += prelude(buf) + '{';
+        buf = '';
+      } else if (c === '}') {
+        out += buf + '}';
+        buf = '';
+      } else {
+        buf += c;
+      }
+    }
+    return out + buf;
+  };
+
+  /** A single demo's sheet: its classes, animations and properties renamed;
+      the scoping pass then keys every rule to the family's stage. No check
+      on the rule text here: `extract-demos` folds comments into it, and a
+      rule may sit inside one. */
+  const cssOf = (page) => {
+    let body = classRenamer(style).inCss(page.replace(/:root\b/g, `.stage.style-${style}`));
+    body = anim.inCss(body);
+    body = body.replace(/@(property|counter-style)\s+(--[\w-]+)/g, (_, at, n) => `@${at} ${propName(n)}`);
+    return propText(scopeRules(body));
+  };
+
+  const htmlOf = (page) => propText(anim.inText(classRenamer(style).inHtml(page)));
+  const initOf = (page) => propText(anim.inText(classRenamer(style).inInit(page)));
+
+  return { cssOf, htmlOf, initOf };
+}
+
+// One stylesheet per family: the demos' own sheets are consecutive slices of
+// it, so the sheet the runtime injects is exactly the union of them.
+const FAMILY = Object.fromEntries(
+  Object.keys(FAMILY_PREFIX).map((style) => {
+    return [style, isolateFamily(style)];
+  }),
+);
+
+for (const d of out) {
+  d.cssSrc = FAMILY[d.style].cssOf(d.cssSrc);
+  d.css = FAMILY[d.style].cssOf(d.css);
+  d.html = FAMILY[d.style].htmlOf(d.html);
+  d.init = FAMILY[d.style].initOf(d.init);
+}
+
+for (const style of Object.keys(FAMILY_PREFIX)) {
+  const sheet = out
+    .filter((x) => x.style === style)
+    .map((x) => x.css)
+    .join('\n');
+  for (const d of out) if (d.style === style) d.sheet = sheet;
+}
+
+/** A family's whole stylesheet (see isolateFamily). */
+function familySheet(style) {
+  return out
+    .filter((x) => x.style === style)
+    .map((x) => x.css)
+    .join('\n');
 }
 
 const PACKS = Object.keys(PACK_META);
@@ -181,7 +478,10 @@ export interface DemoMeta {
 
 export interface DemoPayload {
   html: string;
+  /** the demo's slice of the family sheet (scoped rules, snapshots) */
   css: string;
+  /** the demo's own CSS as written, class names unprefixed (the CSS tab) */
+  cssSrc: string;
   init: string;
 }
 
@@ -222,7 +522,7 @@ export type DemoType =
 
 ${DEMO_IFACE}
 
-export const DEMOS: DemoMeta[] = ${JSON.stringify(list.map(({ html: _html, css: _css, init: _init, ...meta }) => meta), null, 2)};
+export const DEMOS: DemoMeta[] = ${JSON.stringify(list.map(({ html: _html, css: _css, cssSrc: _cssSrc, init: _init, sheet: _sheet, ...meta }) => meta), null, 2)};
 
 export const SECTIONS: DemoSection[] = ${JSON.stringify(secs, null, 2)};
 
@@ -231,7 +531,9 @@ export const DEMO_BY_SLUG: Record<string, DemoMeta> = Object.fromEntries(DEMOS.m
   fs.writeFileSync(path, ts);
 
   // Payload: the only heavy part, bundled as its own chunk per family.
-  const payload = Object.fromEntries(list.map((d) => [d.slug, { html: d.html, css: d.css, init: d.init }]));
+  // `css` is the demo's slice of the family sheet (snapshots), `cssSrc` its
+  // own original rules as written (the CSS tab), `init` the demo's own JS.
+  const payload = Object.fromEntries(list.map((d) => [d.slug, { html: d.html, css: d.css, cssSrc: d.cssSrc, init: d.init }]));
   const payloadTs = `// AUTO-GENERATED payload (markup, CSS, init). Do not edit by hand. Run: pnpm data
 /* eslint-disable */
 import type { DemoPayload } from './${path.split('/').pop().replace('.ts', '')}';
@@ -239,6 +541,19 @@ import type { DemoPayload } from './${path.split('/').pop().replace('.ts', '')}'
 export const PAYLOAD_BY_SLUG: Record<string, DemoPayload> = ${JSON.stringify(payload, null, 2)};
 `;
   fs.writeFileSync(path.replace('.generated.ts', '.payload.ts'), payloadTs);
+
+  // The family's whole stylesheet (isolated: prefixed classes and animations,
+  // keyed to `.stage.style-<f>`) in a chunk of its own: it is small and needed
+  // before every demo of the family, so the runtime injects it while the
+  // large payload chunk is still loading.
+  const sheetTs = `// AUTO-GENERATED stylesheet. Do not edit by hand. Run: pnpm data
+/* eslint-disable */
+/** The family's own stylesheet: scoped to \`.stage.style-${style}\`, with its
+    class and animation names prefixed so no other family can reach them. */
+const SHEET: string = ${JSON.stringify(familySheet(style))};
+export default SHEET;
+`;
+  fs.writeFileSync(path.replace('.generated.ts', '.sheet.ts'), sheetTs);
   return secs;
 }
 
